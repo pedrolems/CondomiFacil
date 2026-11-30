@@ -86,7 +86,7 @@ paths:
     get:
       operationId: proprietarioNaoResidenteConsultarUnidade
       summary: Consulta a unidade acompanhada
-      description: Unidade do cabeçalho `X-Unidade-Id` (obrigatório), alugada ou desocupada. Quando o proprietário volta a morar, a administradora muda o vínculo e ele passa a usar as rotas de `morador` (RN-CD-25).
+      description: Unidade do cabeçalho `X-Unidade-Id` (obrigatório), alugada ou desocupada. Quando o proprietário volta a morar, a administradora muda o vínculo e ele passa a usar as rotas de `morador` (RN-CD-25). `X-Unidade-Id` sem vínculo, de outro condomínio ou inexistente responde `403 VINCULO_INVALIDO` com o mesmo corpo (C21-11). Traz início e fim do contrato (RN-CD-19); a situação aceita só `alugada` e `desocupada`, subconjunto do enum de `UnidadeAdministradora.situacao_ocupacao`.
       tags:
       - condominio
       security:
@@ -110,12 +110,15 @@ paths:
                 identificacao: Apto 101
                 bloco: Bloco A
                 situacao_ocupacao: alugada
+                contrato_inicio: '2025-07-01'
                 contrato_fim: '2027-06-30'
                 contrato_vence_em_dias: 232
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -130,6 +133,7 @@ paths:
       - RN-CD-24
       - RN-CD-25
       - US-AD-11
+      - RN-CD-03
   /v1/proprietario-nao-residente/contrato-locacao:
     get:
       operationId: proprietarioNaoResidenteConsultarContratoDeLocacao
@@ -1955,6 +1959,11 @@ components:
           enum:
           - alugada
           - desocupada
+        contrato_inicio:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/Data
+          - type: 'null'
+          description: Início do contrato de locação vigente (RN-CD-19); nulo em unidade desocupada (C21-24).
         contrato_fim:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Data

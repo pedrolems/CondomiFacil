@@ -333,7 +333,7 @@ sequenceDiagram
 
 Os caminhos `/v1/acesso/codigo`, `/ativar`, `/entrar`, `/redefinir-senha`, `/renovar`, `/sair` e `/aceites`, e `/v1/eu/sessoes` e `/v1/eu/senha`, estão fixados (Pedro, 24/11/2026) e definidos em `openapi/comum.yaml`. `X-App-Version` e a versão mínima seguem lacuna, fora do RM-20.
 
-Bloqueio por aceite pendente (RN-CD-03; Pedro, 24/11/2026): um guard no servidor recusa com `403 ACEITES_PENDENTES` todas as rotas de negócio enquanto houver aceite pendente. Ficam liberados `/v1/acesso/*` (inclusive aceites), `/v1/eu` (perfil e tema), `/v1/eu/sessoes*`, `/v1/eu/senha` e saúde. O código está no contrato; o guard é implementado no RM-21.
+Bloqueio por aceite pendente (RN-CD-03; Pedro, 24/11/2026): um guard no servidor recusa com `403 ACEITES_PENDENTES` todas as rotas de negócio enquanto houver aceite pendente. Ficam liberados `/v1/acesso/*` (inclusive aceites), `/v1/eu` (perfil e tema), `/v1/eu/sessoes*`, `/v1/eu/senha` e saúde; `/v1/eu/contextos` não está entre eles. Decidido por Pedro em 29/11/2026 (C21-10): a ordem das checagens é autenticação, aceites, contexto e papel, e o código é declarado em todas as operações de negócio do recorte do RM-21 pela resposta `Erro403AceitesPendentes`, que também traz `VINCULO_INVALIDO` e `SEM_PERMISSAO`. O guard é implementado no RM-21.
 
 ## 3. Contexto e autorização
 
@@ -343,6 +343,7 @@ Cadeia de guards do fluxo oficial de `01-backend.md` 4.1 (Proposta). A pasta org
 | --- | --- | --- |
 | 1. Versão mínima | Compara `X-App-Version` com o mínimo | `426` |
 | 2. Autenticação | JWT com `sub` e `sid`, sessão válida | `401` |
+| 2b. Aceites pendentes | Há aceite de documento pendente (RN-CD-03); as rotas liberadas estão na seção 2 | `403` `ACEITES_PENDENTES` |
 | 3. Contexto | Vínculo do usuário com `X-Condominio-Id` e `X-Unidade-Id` | `403` |
 | 4. Perfil e papel por mandato | Papel efetivo naquele condomínio, hoje. A substituição do síndico é dado (RN-CD-12, RN-CD-28) | `403` |
 | 5. Unidade | Dono do dado (por exemplo, situação financeira só a quem a SEG-17 permite) | `403` |
@@ -361,6 +362,8 @@ Cadeia de guards do fluxo oficial de `01-backend.md` 4.1 (Proposta). A pasta org
 | Demais perfis em funções de gestão (`sindico`, `conselho-fiscal`, `portaria`, `limpeza`, `administradora`, `plataforma`) | Sim | Sim (a `plataforma` e a administradora abrem contexto por condomínio, arquitetura 4.4) | Não |
 
 Por isso o componente `CondominioId` é `required: true`: vale para as operações que o declaram, e as rotas dos dois primeiros grupos simplesmente não o referenciam. `UnidadeId` é a forma opcional (`required: false`); `UnidadeIdObrigatorio` é a forma obrigatória, para as operações que dependem da unidade. A operação escolhe um dos dois por `$ref`.
+
+`X-Unidade-Id` de unidade sem vínculo do usuário, de outro condomínio ou inexistente responde `403 VINCULO_INVALIDO` com o mesmo corpo (decisão de Pedro em 29/11/2026, C21-11); só o recurso de outro condomínio, dentro do condomínio aberto, responde `404`. O 403 de `/v1/sindico/gestao/*` em condomínio com administradora ou Gestão + Suporte é `MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06, RN-PL-08).
 
 **Lacuna:** o comportamento quando `X-App-Version` falta não está definido (recusar com `426`, aceitar ou tratar como versão desconhecida). O componente `AppVersion` é opcional até o Pedro decidir.
 
@@ -395,6 +398,7 @@ Lacuna: a política de versão mínima do app (qual número, por quanto tempo, c
 | Identificadores | UUID (esquema `Uuid`) |
 | Data e hora | ISO 8601 com deslocamento de fuso, por exemplo `2026-11-10T14:30:00-03:00` (esquema `DataHora`) |
 | Data | ISO 8601 sem hora, `2026-11-10` (esquema `Data`). Nos textos de interface vale dd/mm/aaaa |
+| Datas contratuais e de admissão | `Data` no fuso do condomínio (`condominio.fuso_horario`, E3). O fim contratual é inclusivo na API e guardado como fim exclusivo, na convenção `[inicio, fim)`; a vigência de morador, mandato e substituição usa `DataHora` (decisão de Pedro em 29/11/2026, C21-13) |
 | Dinheiro | Inteiro em centavos, sufixo `_centavos` (esquema `Centavos`). R$ 150,00 é `15000` |
 | Estados | Códigos de `enums.yaml`, sem acento, que correspondem aos nomes oficiais das regras de negócio; os códigos não são novos estados |
 | Recurso único | Sem envelope |
@@ -532,7 +536,7 @@ Em `SNAKE_MAIUSCULO`, definidos no contrato e gerados em `shared-types`. Textos 
 | `REQUISICAO_INVALIDA` | `400` | "Confira os campos destacados e tente de novo." | Proposta |
 | `SESSAO_EXPIRADA` | `401` | "Por segurança, entre de novo na sua conta." | UF 15 |
 | `SEM_PERMISSAO` | `403` | "Esta área é só para [perfil]." (por exemplo, "Esta área é só para síndico.") | UF 15 |
-| `VINCULO_INVALIDO` | `403` | Sem texto em UF 15 para usuário sem vínculo com o condomínio ou a unidade; usa o de `SEM_PERMISSAO` até o Pedro definir outro. Proposta (23/11/2026, a validar por Pedro): "Esta área não está disponível para o seu acesso." | Proposta |
+| `VINCULO_INVALIDO` | `403` | "Esta área não está disponível para o seu acesso." Usuário sem vínculo com o condomínio ou a unidade, existente ou não, com corpo idêntico (E8) | Código Proposta; texto aprovado por Pedro em 29/11/2026 |
 | `RECURSO_NAO_ENCONTRADO` | `404` | "Não encontramos o que você procurou." | Proposta |
 | `CONFLITO_DADO_ALTERADO` | `409` | "Estas informações mudaram. Atualizamos a tela." | UF 15 |
 | `REGRA_DE_NEGOCIO_VIOLADA` | `422` | Texto da regra no caso concreto (cada operação define o código específico, seção abaixo) | Proposta |
@@ -543,6 +547,7 @@ Em `SNAKE_MAIUSCULO`, definidos no contrato e gerados em `shared-types`. Textos 
 | `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` | `422` | Proposta (23/11/2026, a validar por Pedro): "Esta chave de idempotência já foi usada com outros dados." Mesma `Idempotency-Key` com corpo diferente (seção 9) | Proposta |
 | `ORIGEM_NAO_PERMITIDA` | `403` | "Não foi possível concluir a operação por este endereço." Cliente web sem `X-CondomiFacil-Web` ou com `Origin` fora da lista; proteção CSRF; o token não é consumido (ADR-007) | Aprovado por Pedro em 24/11/2026 |
 | `ACEITES_PENDENTES` | `403` | "Aceite os documentos atualizados para continuar." Há aceite pendente; recusa as rotas de negócio (seção 2) | RN-CD-03; aprovado por Pedro em 24/11/2026 |
+| `MODALIDADE_NAO_PERMITE_ACAO` | `403` | "Esta ação não está disponível na forma de gestão do seu condomínio." Síndico que chama `/v1/sindico/gestao/*` em condomínio com administradora ou Gestão + Suporte (RN-CD-06, RN-PL-08) | Proposta (29/11/2026, C21-09, a validar por Pedro) |
 | `ACESSO_PAUSADO` | `429` | "Por segurança, o acesso foi pausado por 15 minutos. Você pode redefinir a senha agora." (na troca de senha: "...a troca de senha foi pausada..."). A partir da 5ª senha errada seguida, a própria 5ª já responde assim; mesmo contador do login e da troca de senha; traz `Retry-After` em segundos inteiros (SEG-04, RN-CD-07, RN-CD-29) | UF 3.2 e 3.4 |
 | `CODIGO_PAUSADO` | `429` | "Por segurança, novos códigos foram pausados por 24 horas. Tente de novo mais tarde." 10 códigos errados em 24 horas para o e-mail pausam o pedido e o uso de código (ativar e redefinir senha) por 24 horas; a própria 10ª tentativa errada já responde assim; igual para e-mail não cadastrado; traz `Retry-After` em segundos inteiros (RN-CD-02) | UF 3.1; código e regra aprovados por Pedro em 24/11/2026 |
 | `SENHA_ATUAL_INCORRETA` | `422` | "Senha atual incorreta." Senha atual errada na troca de senha; conta para a pausa de SEG-04 (RN-CD-29) | UF 3.4; código aprovado por Pedro em 24/11/2026 |
@@ -562,13 +567,25 @@ Os arquivos de perfil acrescentam códigos de `422` e `409` próprios da regra d
 
 Em uso no contrato: `RESERVA_ESTADO_INVALIDO`, `VISITA_ESTADO_INVALIDO`, `ENCOMENDA_ESTADO_INVALIDO`, `CHAMADO_ESTADO_INVALIDO`, `VINCULO_ESTADO_INVALIDO`, `SOLICITACAO_ESTADO_INVALIDO`, `CONTRATO_ESTADO_INVALIDO`, `BLOQUEIO_ESTADO_INVALIDO`, `MANDATO_ESTADO_INVALIDO`, `SUBSTITUICAO_ESTADO_INVALIDO`, `COBRANCA_ESTADO_INVALIDO`, `DUPLICIDADE_ESTADO_INVALIDO`, `DIVERGENCIA_ESTADO_INVALIDO`, `LANCAMENTO_ESTADO_INVALIDO`, `MES_FINANCEIRO_ESTADO_INVALIDO`, `RECORRENCIA_ESTADO_INVALIDO`, `AUTORIZACAO_ESTADO_INVALIDO`, `ACESSO_ESTADO_INVALIDO`, `VOTACAO_ESTADO_INVALIDO`, `REUNIAO_ESTADO_INVALIDO`, `ENTREGA_ESTADO_INVALIDO`, `RECLAMACAO_ESTADO_INVALIDO`, `SUGESTAO_ESTADO_INVALIDO` e `RECURSO_ESTADO_INVALIDO`. Substituíram `VOTO_UNIDADE_JA_VOTOU`, `UNIDADE_JA_VOTOU` (motivo do voto presencial), `CHAMADO_TRANSICAO_INVALIDA`, `CHAMADO_ESTADO_NAO_PERMITE_ATENDIMENTO`, `VISITA_ESTADO_NAO_PERMITE_ENTRADA`, `VISITA_ESTADO_NAO_PERMITE_SAIDA`, `ENCOMENDA_ESTADO_NAO_PERMITE_CORRECAO`, `ENCOMENDA_ESTADO_NAO_PERMITE_RETIRADA`, `RESERVA_ESTADO_NAO_ADMITE_USO` e `RESERVA_ESTADO_NAO_ADMITE_VISTORIA` (os de estado estavam em `422`), e o `CONFLITO_DADO_ALTERADO` usado para reserva já cancelada. Na padronização dos `*_JA_<ESTADO>` e afins (decisão de Pedro em 16/11/2026), todos antes em `422`, substituíram também: `VINCULO_JA_ENCERRADO`, `SOLICITACAO_JA_RESOLVIDA`, `CONTRATO_JA_ENCERRADO`, `BLOQUEIO_JA_ENCERRADO`, `MANDATO_JA_ENCERRADO`, `SUBSTITUICAO_JA_ATIVA` e `SUBSTITUICAO_NAO_ATIVA` (na administradora), `COBRANCA_PAGA_NAO_PODE_SER_CANCELADA`, `COBRANCA_CANCELADA_NAO_ADMITE_BAIXA`, `COBRANCA_NAO_PAGAVEL`, `DUPLICIDADE_JA_TRATADA`, `DIVERGENCIA_JA_RESOLVIDA`, `LANCAMENTO_JA_ESTORNADO`, `MES_JA_FECHADO`, `RECORRENCIA_JA_ENCERRADA`, `AUTORIZACAO_JA_ENCERRADA`, `ACESSO_JA_ENCERRADO`, `VOTACAO_ENCERRADA`, `VOTO_PRESENCIAL_REUNIAO_ENCERRADA`, `ATA_REUNIAO_NAO_ENCERRADA` (vira `REUNIAO_ESTADO_INVALIDO`), `ENTREGA_NAO_EDITAVEL`, `RESERVA_NAO_AGUARDA_PAGAMENTO` e `VISTORIA_NAO_COMPARECIMENTO_EM_ANDAMENTO` (viram `RESERVA_ESTADO_INVALIDO`), `CHAMADO_NAO_CONCLUIDO` e `CHAMADO_URGENCIA_NAO_AJUSTAVEL` (viram `CHAMADO_ESTADO_INVALIDO`) e `ENCOMENDA_NAO_ESTA_COM_PRAZO_VENCIDO` (vira `ENCOMENDA_ESTADO_INVALIDO`). `CONFLITO_DADO_ALTERADO` continua para dado alterado por outra pessoa. Regra temporal, de prazo ou de cadastro que não é conflito de estado (por exemplo, `RESERVA_JA_INICIADA`, RN-CA-01; `PROCURACAO_UNIDADE_JA_VOTOU`, cujo significado mudaria) segue em `422`. Na padronização dos códigos de estado que já respondiam `409` com nome fora do padrão (decisão de Pedro em 16/11/2026), substituíram ainda: `RECLAMACAO_JA_DECIDIDA` e `RECLAMACAO_CONVERSA_JA_INICIADA` (viram `RECLAMACAO_ESTADO_INVALIDO`, em `sindico.yaml` e `conselho-fiscal.yaml`), `SUGESTAO_JA_DECIDIDA` (vira `SUGESTAO_ESTADO_INVALIDO`), `REUNIAO_JA_ENCERRADA` (vira `REUNIAO_ESTADO_INVALIDO`), `SUBSTITUICAO_JA_ATIVA` e `SUBSTITUICAO_JA_INATIVA` (viram `SUBSTITUICAO_ESTADO_INVALIDO`, em `sindico.yaml`, alinhado à administradora), `RECURSO_JA_DECIDIDO` (vira `RECURSO_ESTADO_INVALIDO`), `EVENTO_JA_DESFEITO` (vira `VISITA_ESTADO_INVALIDO`) e `DIVERGENCIA_JA_CONFIRMADA` (vira `DIVERGENCIA_ESTADO_INVALIDO`). Os textos de `mensagem` desses códigos continuam Proposta. Códigos ainda a decidir estão nas pendências do `README.md` (atualização de 16/11/2026, itens 7 e 8).
 
+**Códigos do RM-21 decididos por Pedro em 29/11/2026 (C21-07, C21-12, C21-17); o texto de `mensagem` é Proposta:**
+
+| `codigo` | HTTP | Quando | Texto (Proposta) | Origem |
+| --- | --- | --- | --- | --- |
+| `UNIDADE_IDENTIFICACAO_JA_EXISTE` | `409` | Identificação repetida no mesmo bloco, ou no condomínio sem bloco (criar e atualizar unidade) | "Já existe uma unidade com esta identificação." | MER, UQ condomínio/bloco/identificação |
+| `MANDATO_VIGENTE_JA_EXISTE` | `409` | Já há mandato vigente da mesma função de síndico ou subsíndico | "Já existe um mandato vigente para esta função." | RN-VO-15 |
+| `CONTRATO_ATIVO_JA_EXISTE` | `409` | A unidade já tem contrato de locação ativo | "Esta unidade já tem um contrato de locação ativo." | RN-CD-20 |
+| `CONTRATO_DATAS_INVALIDAS` | `422` | `fim_contratual` anterior a `inicio_contratual` | "A data de fim do contrato não pode ser anterior à de início." | RN-CD-20 |
+| `SUBSTITUICAO_PERIODO_INVALIDO` | `422` | `fim_previsto` não posterior a `inicio` | "O fim previsto precisa ser depois do início." | RN-CD-12 |
+
+Continuam em `422` por regra violada, e não por estado, `UNIDADE_COM_CONTRATO_ATIVO` e `UNIDADE_COM_INQUILINO_ATIVO` (desocupar ou registrar o retorno sem encerrar o contrato antes): são pré-condições que dizem ao app qual operação oferecer (`administradoraEncerrarContratoDeLocacao`).
+
 **Exceção documentada: mês financeiro fechado em `422`** (decisão de Pedro em 16/11/2026). `LANCAMENTO_EM_MES_FECHADO`, `LANCAMENTO_DE_MES_FECHADO_SO_ESTORNA` e `ESTORNO_SO_EM_MES_FECHADO` dependem do estado do mês, mas ficam em `422` com os nomes atuais: são regras que dizem ao app qual ação oferecer (editar ou estornar, RN-FI-25 e RN-FI-28), não conflito de estado genérico. Não viram `MES_FINANCEIRO_ESTADO_INVALIDO`.
 
 ## 9. Idempotência
 
 | Ponto | Mecanismo | Origem |
 | --- | --- | --- |
-| POST que cobra ou reserva | Cabeçalho `Idempotency-Key` opcional (componente `IdempotencyKey`), guardado por 24 h (E17, 20/11/2026). Mesma chave e mesmo corpo devolvem a resposta original sem repetir o efeito | **Proposta técnica, fora das RN** (`01-backend.md` 4.6). A reserva já tem trava por `EXCLUDE` no banco |
+| POST que cobra, reserva ou altera estado | Cabeçalho `Idempotency-Key` opcional (componente `IdempotencyKey`), guardado por 24 h (E17, 20/11/2026). Mesma chave e mesmo corpo devolvem a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. No recorte do RM-21 vale para todo POST de cadastro e de estado (unidades, mudança, desocupação, retorno, pré-cadastro, desligamento, contrato de locação, mandatos e substituição, na administradora e em `/v1/sindico/gestao/*`); `PUT` é idempotente por natureza e não usa a chave (decisão de Pedro em 29/11/2026, C21-14) | **Proposta técnica, fora das RN** (`01-backend.md` 4.6). A reserva já tem trava por `EXCLUDE` no banco |
 | Sincronização offline | `op_id` único por condomínio; reenvio não duplica; carga diferente com o mesmo `op_id` é recusada | ADR-003, MER/DER 4.12 |
 | Webhook | Unicidade por provedor e id do evento; repetição responde `200` sem reprocessar | `01-backend.md` 4.6, arquitetura 3.6, SEG-17 |
 | Pagamento em duplicidade | Alerta à administradora, devolução ou abatimento auditados | RN-FI-19 |

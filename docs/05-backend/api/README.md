@@ -333,3 +333,13 @@ Divergência BL-DV-03 da [baseline de escopo do MVP](../../baseline-de-escopo-mv
 - **Recorte de geração da primeira entrega:** a saúde mais `comum.yaml` inteiro, só gerado (ADR-015), sem implementar as demais operações de `comum.yaml`. Gerador e versão continuam dependentes de PoC.
 - **Contagem:** `comum.yaml` 36 -> 37; total 430 -> 431.
 - **Pendência:** o guia (`01-guia-da-api.md`, seção 4) diz que todo caminho de `comum/` fora de `/v1/acesso/*` e `/v1/eu/*` leva `X-Condominio-Id`; `/v1/saude` é exceção ainda não registrada no guia. Resolvida em 18/11/2026: exceção registrada no guia (seção 1 e tabela de cabeçalhos de contexto da seção 3).
+
+## Contrato do RM-21 fixado antes do código — 29/11/2026
+
+Pedro aprovou em 29/11/2026 o inventário de lacunas do contrato de condomínios, unidades e vínculos (opção A em C21-01 a C21-18, exceto C21-09 na opção B, e os ajustes mecânicos C21-20 a C21-28; E9 A). Contagem e tabela de cobertura RF -> operação **não mudam**: nenhuma operação foi criada nem removida; `administradoraEncerrarContratoDeLocacao` e `sindicoAutogestaoEncerrarContratoDeLocacao` já existiam e entram no recorte (C21-03).
+
+- **Substituição do síndico:** forma única para administradora (`/v1/administradora/substituicao*`) e síndico (`/v1/sindico/substituicao*`, fora de `/gestao`), só para ausência programada (`inicio`, `fim_previsto`, estado derivado de `[inicio, fim_previsto)` na leitura, retorno pela desativação, `201` ao ativar nos dois perfis). Emergência e vacância ficam para o RM-22.
+- **Respostas de erro:** `Erro403AceitesPendentes` (traz `ACEITES_PENDENTES`, `VINCULO_INVALIDO` e `SEM_PERMISSAO`) em todas as operações de negócio do recorte; `Erro403Gestao` (traz `MODALIDADE_NAO_PERMITE_ACAO`) em `/v1/sindico/gestao/*`; `Idempotency-Key` em todo POST do recorte.
+- **Códigos novos, texto Proposta:** `MODALIDADE_NAO_PERMITE_ACAO`, `UNIDADE_IDENTIFICACAO_JA_EXISTE`, `MANDATO_VIGENTE_JA_EXISTE`, `CONTRATO_ATIVO_JA_EXISTE`, `CONTRATO_DATAS_INVALIDAS` e `SUBSTITUICAO_PERIODO_INVALIDO` (guia, seção 8). O texto de `VINCULO_INVALIDO` está aprovado.
+- **Divergência aberta (C21-19):** o bloco opcional (E2 A) contraria o texto de RN-CD-17 e RF-AD-17, que não foram alterados; registrada em `x-lacunas` de `administradora.yaml`.
+- **Geração de tipos:** `packages/shared-types` precisa ser regenerado (E10) e cobre agora `administradora.yaml`, `sindico.yaml`, `morador.yaml` e `proprietario-nao-residente.yaml`; tarefa à parte.

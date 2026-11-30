@@ -289,7 +289,7 @@ paths:
                     mensagem: E-mail ou senha incorretos.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '403':
-          description: Conta desativada por mudança de morador ou desligamento (RN-CD-07), que só sai depois de credenciais corretas (SEG-04, RN-CD-02); ou cliente web com origem não permitida (`ORIGEM_NAO_PERMITIDA`, sem consumir tentativa de senha).
+          description: 'Sem nenhum vínculo vigente: a conta não tem unidade, condomínio nem função vigente por mudança de morador ou desligamento (RN-CD-07, RN-CD-05; decisão de Pedro em 29/11/2026, C21-05), o que só sai depois de credenciais corretas (SEG-04, RN-CD-02). Quem ainda tem vínculo em outra unidade ou condomínio entra normalmente e não vê o contexto encerrado. Também responde 403 o cliente web com origem não permitida (`ORIGEM_NAO_PERMITIDA`, sem consumir tentativa de senha).'
           headers:
             X-Request-Id:
               $ref: ./componentes/comum.yaml#/components/headers/XRequestId
@@ -299,10 +299,10 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 acessoEncerrado:
-                  summary: Acesso encerrado (texto de UF 3.2)
+                  summary: Acesso encerrado sem nenhum vínculo vigente (texto ajustado em 29/11/2026, Proposta; antes "a este condomínio", UF 3.2)
                   value:
                     codigo: ACESSO_ENCERRADO
-                    mensagem: Seu acesso a este condomínio foi encerrado. Se for um engano, fale com a administradora.
+                    mensagem: Seu acesso foi encerrado. Se for um engano, fale com a administradora.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 origemNaoPermitida:
                   summary: Origem não permitida (código e texto aprovados por Pedro em 24/11/2026)
@@ -809,7 +809,7 @@ paths:
     get:
       operationId: comumListarContextos
       summary: Lista os contextos disponíveis do usuário
-      description: 'Devolve, por condomínio, os papéis efetivos hoje (mandatos e substituição vigentes são dado, RN-CD-12 e RN-CD-28) e as unidades vinculadas, para o cliente montar o seletor de condomínio e de unidade e saber quais cabeçalhos `X-Condominio-Id` e `X-Unidade-Id` enviar. Quem tem uma única unidade não vê seletor (RN-CD-05). A lista é informativa: a autorização é validada a cada requisição pelos guards e pela RLS, nunca por esta resposta. Exige `Authorization`, sem cabeçalhos de contexto. O contexto do suporte e do admin da plataforma abre pelas rotas de `plataforma`.'
+      description: 'Devolve, por condomínio, os papéis efetivos hoje (mandatos e substituição vigentes são dado, RN-CD-12 e RN-CD-28) e as unidades vinculadas, para o cliente montar o seletor de condomínio e de unidade e saber quais cabeçalhos `X-Condominio-Id` e `X-Unidade-Id` enviar. Quem tem uma única unidade não vê seletor (RN-CD-05). A lista é informativa: a autorização é validada a cada requisição pelos guards e pela RLS, nunca por esta resposta. Exige `Authorization`, sem cabeçalhos de contexto. O contexto do suporte e do admin da plataforma abre pelas rotas de `plataforma`. Esta rota não está entre as liberadas do guard de aceites pendentes (`/v1/acesso/*`, `/v1/eu` perfil e tema, `/v1/eu/sessoes*`, `/v1/eu/senha`, saúde): com aceite pendente responde `403 ACEITES_PENDENTES`, e o cliente aceita os documentos em `/v1/acesso/aceites` (C21-10).'
       tags:
       - condominio
       security:
@@ -843,6 +843,7 @@ paths:
                 - condominio_id: e6f7a8b9-c0d1-4e2f-a3b4-c5d6e7f8a9b0
                   condominio_nome: Residencial Jardim das Acácias
                   vinculo_condominio_id: 7a1d3c55-0e2b-4c8f-b1a4-9d6e5f302b18
+                  modalidade_gestao: com_administradora
                   papeis:
                   - papel: morador
                     interface: morador
@@ -866,7 +867,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -882,6 +883,7 @@ paths:
       - RN-CD-28
       - US-AC-05
       - SEG-05
+      - RN-CD-03
   /v1/eu/sessoes:
     get:
       operationId: comumListarSessoes
@@ -3133,7 +3135,13 @@ components:
           type:
           - string
           - 'null'
-          description: Função do mandato vigente, quando houver (MER `mandato.funcao`).
+          enum:
+          - sindico_morador
+          - sindico_profissional
+          - subsindico
+          - conselho_fiscal
+          - null
+          description: Função do mandato vigente, quando houver (MER `mandato.funcao`); mesmos valores de `MandatoAdministradora.funcao` em `administradora.yaml`.
         em_substituicao:
           type:
           - boolean
@@ -3170,6 +3178,7 @@ components:
       required:
       - condominio_id
       - condominio_nome
+      - modalidade_gestao
       - vinculo_condominio_id
       - papeis
       - unidades
@@ -3180,6 +3189,15 @@ components:
           type: string
         vinculo_condominio_id:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        modalidade_gestao:
+          type: string
+          enum:
+          - com_administradora
+          - autogestao_essencial
+          - gestao_suporte
+          description: 'Forma de gestão do condomínio (RN-CD-06, RN-PL-08), informativa: o cliente a usa para decidir se o síndico opera `/v1/sindico/gestao/*` (autogestão) ou apenas solicita à administradora. O guard de papel e de modalidade continua sendo a verdade (códigos Proposta, C21-16).'
+          examples:
+          - com_administradora
         papeis:
           type: array
           items:

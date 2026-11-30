@@ -118,6 +118,7 @@ components:
         **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
         não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
         senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+        Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
       schema:
         $ref: '#/components/schemas/Uuid'
     UnidadeId:
@@ -129,6 +130,7 @@ components:
         indispensável à operação. Onde a operação depende da unidade, use `UnidadeIdObrigatorio`.
         Só existe nos perfis com unidade (morador, proprietário não residente e, quando agem como
         morador, síndico, subsíndico e conselho fiscal). A API valida o vínculo do usuário com a unidade.
+        Unidade sem vínculo do usuário, ou de outro condomínio, responde `403 VINCULO_INVALIDO` com o mesmo corpo da unidade inexistente (C21-11, 29/11/2026).
       schema:
         $ref: '#/components/schemas/Uuid'
     UnidadeIdObrigatorio:
@@ -139,6 +141,7 @@ components:
         **Proposta.** Forma **obrigatória** do cabeçalho de unidade ativa, para as operações de
         perfis com unidade (morador, proprietário não residente) que dependem da unidade, como as de
         dono do dado por unidade (SEG-17). A API valida o vínculo do usuário com a unidade.
+        Unidade sem vínculo do usuário, ou de outro condomínio, responde `403 VINCULO_INVALIDO` com o mesmo corpo da unidade inexistente (C21-11, 29/11/2026).
       schema:
         $ref: '#/components/schemas/Uuid'
     AppVersion:
@@ -173,14 +176,12 @@ components:
       in: header
       required: false
       description: |
-        Chave de idempotência por requisição, opcional, nos POST que cobram ou reservam
-        (**Proposta técnica, fora das RN**; `01-backend.md` 4.6). Repetir a mesma chave com o mesmo
-        corpo devolve a resposta original sem repetir o efeito. O tempo de guarda é lacuna.
+        Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave.
       schema:
         type: string
         minLength: 1
         examples:
-          - 7d4b1c9e-2a51-4f7e-9c3a-0b6e8f1a2d34
+        - 7d4b1c9e-2a51-4f7e-9c3a-0b6e8f1a2d34
     Limite:
       name: limite
       in: query
@@ -285,7 +286,7 @@ components:
                 mensagem: Não foi possível concluir a operação por este endereço.
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
     Erro403AceitesPendentes:
-      description: Há aceite de documento pendente (RN-CD-03); o guard recusa as rotas de negócio. Liberados `/v1/acesso/*`, `/v1/eu`, `/v1/eu/sessoes*`, `/v1/eu/senha` e saúde. x-lacunas - ainda não aplicada às operações dos demais arquivos nem implementada; entra no RM-21.
+      description: '403 das rotas de negócio (decisão de Pedro em 29/11/2026, C21-10). A ordem das checagens é autenticação, aceites pendentes, contexto e papel (guia, seção 3): há aceite de documento pendente (`ACEITES_PENDENTES`, RN-CD-03), ou o usuário não tem vínculo com o condomínio ou a unidade (`VINCULO_INVALIDO`, E8, corpo idêntico para existente e inexistente), ou não tem permissão para o papel efetivo (`SEM_PERMISSAO`). Ficam liberados do guard de aceites `/v1/acesso/*`, `/v1/eu` (perfil e tema), `/v1/eu/sessoes*`, `/v1/eu/senha` e a saúde.'
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'
@@ -300,8 +301,20 @@ components:
                 codigo: ACEITES_PENDENTES
                 mensagem: Aceite os documentos atualizados para continuar.
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            vinculoInvalido:
+              summary: 'Sem vínculo com o condomínio ou a unidade, existente ou não: corpo idêntico (E8; código Proposta, texto aprovado por Pedro em 29/11/2026)'
+              value:
+                codigo: VINCULO_INVALIDO
+                mensagem: Esta área não está disponível para o seu acesso.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            semPermissao:
+              summary: Permissão mudou com o app aberto (texto de UF 15)
+              value:
+                codigo: SEM_PERMISSAO
+                mensagem: Esta área é só para síndico.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
     Erro403:
-      description: Sem vínculo com o condomínio ou a unidade, ou sem permissão para o papel efetivo (guards de contexto, papel e unidade).
+      description: Sem vínculo com o condomínio ou a unidade (`VINCULO_INVALIDO`, corpo idêntico para existente e inexistente, E8), ou sem permissão para o papel efetivo (`SEM_PERMISSAO`). Nas rotas de negócio, use `Erro403AceitesPendentes`, que também declara `ACEITES_PENDENTES`.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'
@@ -315,6 +328,12 @@ components:
               value:
                 codigo: SEM_PERMISSAO
                 mensagem: Esta área é só para síndico.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            vinculoInvalido:
+              summary: 'Sem vínculo com o condomínio ou a unidade, existente ou não: corpo idêntico (E8; código Proposta, texto aprovado por Pedro em 29/11/2026)'
+              value:
+                codigo: VINCULO_INVALIDO
+                mensagem: Esta área não está disponível para o seu acesso.
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
     Erro404:
       description: |

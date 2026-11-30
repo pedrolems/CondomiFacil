@@ -958,7 +958,7 @@ paths:
       - name: bloco_id
         in: query
         required: false
-        description: Filtra por bloco.
+        description: Filtra por bloco. Unidades sem bloco não têm filtro próprio (E2 A, ver `x-lacunas`).
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
       - name: situacao_ocupacao
@@ -991,7 +991,7 @@ paths:
           type: string
           enum:
           - identificacao
-          - -identificacao
+          - '-identificacao'
           default: identificacao
       responses:
         '200':
@@ -1034,7 +1034,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1048,10 +1048,11 @@ paths:
       - RF-AD-17
       - RN-CD-04
       - US-AD-01
+      - RN-CD-03
     post:
       operationId: administradoraCriarUnidade
       summary: Cadastra uma unidade
-      description: Cadastra apartamento, casa ou sala, vinculada a um bloco quando o condomínio usa blocos (RN-CD-17).
+      description: Cadastra apartamento, casa ou sala. O bloco é opcional (`bloco_id` nulo; E2 A, 21/11/2026, que diverge do texto de RN-CD-17, ver `x-lacunas`). A unidade nasce `desocupada`, sem morador habilitado (RN-CD-04, RN-CD-24; decisão de Pedro em 29/11/2026, C21-01); ela passa a ocupada por `administradoraCadastrarContratoDeLocacao` (inquilino) ou por `administradoraRegistrarRetornoDoProprietario` (proprietário representante já pré-cadastrado).
       tags:
       - condominio
       security:
@@ -1059,6 +1060,7 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -1091,7 +1093,39 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
+        '409':
+          description: Conflito de estado ou de dado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                identificacaoDuplicada:
+                  summary: Identificação repetida no mesmo bloco, ou no condomínio sem bloco (MER, UQ condomínio/bloco/identificação; código e texto Proposta, C21-12)
+                  value:
+                    codigo: UNIDADE_IDENTIFICACAO_JA_EXISTE
+                    mensagem: Já existe uma unidade com esta identificação.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1105,6 +1139,7 @@ paths:
       - RN-CD-04
       - RN-CD-17
       - US-AD-08
+      - RN-CD-03
   /v1/administradora/unidades/{unidade_id}:
     get:
       operationId: administradoraObterUnidade
@@ -1148,7 +1183,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '426':
@@ -1162,10 +1197,11 @@ paths:
       x-rastreabilidade:
       - RF-AD-04
       - US-AD-01
+      - RN-CD-03
     put:
       operationId: administradoraAtualizarUnidade
       summary: Atualiza uma unidade
-      description: Altera bloco, identificação ou fração ideal.
+      description: Altera bloco, identificação ou fração ideal. Se o corpo trouxer `versao` diferente da atual, responde `409 CONFLITO_DADO_ALTERADO` (outra pessoa alterou antes; C21-12). Identificação repetida no mesmo bloco responde `409 UNIDADE_IDENTIFICACAO_JA_EXISTE`.
       tags:
       - condominio
       security:
@@ -1216,9 +1252,31 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou de dado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                identificacaoDuplicada:
+                  summary: Identificação repetida no mesmo bloco, ou no condomínio sem bloco (MER, UQ condomínio/bloco/identificação; código e texto Proposta, C21-12)
+                  value:
+                    codigo: UNIDADE_IDENTIFICACAO_JA_EXISTE
+                    mensagem: Já existe uma unidade com esta identificação.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                dadoAlterado:
+                  summary: Dado alterado por outra pessoa (texto de UF 15)
+                  value:
+                    codigo: CONFLITO_DADO_ALTERADO
+                    mensagem: Estas informações mudaram. Atualizamos a tela.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1230,11 +1288,12 @@ paths:
       x-rastreabilidade:
       - RF-AD-17
       - RN-CD-17
+      - RN-CD-03
   /v1/administradora/unidades/{unidade_id}/morador-habilitado:
     put:
       operationId: administradoraDefinirMoradorHabilitado
       summary: Define o morador habilitado da unidade
-      description: Define o único morador habilitado; a troca fica registrada com data (RN-CD-04). Unidade desocupada não tem morador habilitado (RN-CD-24). Ação auditada (SEG-08).
+      description: 'Define o único morador habilitado; a troca fica registrada com data (RN-CD-04). Unidade desocupada não tem morador habilitado (RN-CD-24). Ação auditada (SEG-08). O vínculo precisa ser de proprietário representante residente ou de inquilino da mesma unidade (MER, `habilitacao_unidade`). Dois pedidos simultâneos para a mesma unidade: o segundo responde `409 CONFLITO_DADO_ALTERADO`, porque a restrição física de um único habilitado vale (C21-12).'
       tags:
       - condominio
       security:
@@ -1284,9 +1343,25 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou de dado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                dadoAlterado:
+                  summary: Dado alterado por outra pessoa (texto de UF 15)
+                  value:
+                    codigo: CONFLITO_DADO_ALTERADO
+                    mensagem: Estas informações mudaram. Atualizamos a tela.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '422':
           description: Regra de negócio violada.
           headers:
@@ -1316,11 +1391,12 @@ paths:
       - RN-CD-04
       - RN-CD-24
       - US-AD-01
+      - RN-CD-03
   /v1/administradora/unidades/{unidade_id}/mudancas-de-morador:
     post:
       operationId: administradoraRegistrarMudancaDeMorador
       summary: Registra a mudança de um morador
-      description: Desativa o acesso, mantém o histórico, cancela reservas futuras com reembolso integral e encerra visitas recorrentes (RN-CD-07). Ação auditada (SEG-08).
+      description: 'Desativa o vínculo do morador que sai com a unidade (e com o condomínio, se não restar outro vínculo ou função), mantém o histórico e deixa a unidade com `regularizacao_pendente` até a administradora definir o novo habilitado, sem mudar a situação de ocupação (RN-CD-07, RN-CD-18; decisão de Pedro em 29/11/2026, C21-02 e C21-05). A conta só deixa de entrar quando não resta nenhum vínculo vigente (RN-CD-05). Dependentes do inquilino saem junto (RN-CD-20). Reservas futuras, visitas recorrentes e chamados ainda não existem na fase 2: os contadores da resposta são `0` e, quando esses módulos entrarem, a mesma transação os trata (o reembolso passa pelo gateway por outbox, então `reservas_futuras_canceladas` conta cancelamentos, não devoluções pagas; C21-06). Ação auditada (SEG-08).'
       tags:
       - condominio
       security:
@@ -1334,6 +1410,7 @@ paths:
         description: Identificador da unidade.
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -1365,7 +1442,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
@@ -1384,6 +1461,22 @@ paths:
                     codigo: VINCULO_ESTADO_INVALIDO
                     mensagem: Este morador já saiu da unidade.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1396,11 +1489,15 @@ paths:
       - RF-AD-05
       - RN-CD-07
       - US-AD-03
+      - RN-CD-03
+      - RN-CD-05
+      - RN-CD-18
+      - RN-CD-20
   /v1/administradora/unidades/{unidade_id}/desocupacao:
     post:
       operationId: administradoraMarcarUnidadeDesocupada
       summary: Marca a unidade como desocupada
-      description: 'Sem morador habilitado: o proprietário vota e paga tudo; ninguém reserva, cadastra visitantes (exceto RN-VI-10) nem abre chamados (RN-CD-24). Ação auditada (SEG-08).'
+      description: 'Sem morador habilitado: o proprietário vota e paga tudo; ninguém reserva, cadastra visitantes (exceto RN-VI-10) nem abre chamados (RN-CD-24). Ação auditada (SEG-08). Unidade alugada exige encerrar o contrato antes (`administradoraEncerrarContratoDeLocacao`).'
       tags:
       - condominio
       security:
@@ -1414,6 +1511,7 @@ paths:
         description: Identificador da unidade.
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -1444,7 +1542,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '422':
@@ -1463,6 +1561,12 @@ paths:
                     codigo: UNIDADE_COM_CONTRATO_ATIVO
                     mensagem: Encerre o contrato de locação antes de marcar a unidade como desocupada.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1475,11 +1579,12 @@ paths:
       - RF-AD-21
       - RN-CD-24
       - US-AD-10
+      - RN-CD-03
   /v1/administradora/unidades/{unidade_id}/retorno-do-proprietario:
     post:
       operationId: administradoraRegistrarRetornoDoProprietario
       summary: Registra o retorno do proprietário à unidade
-      description: O proprietário volta a ser o morador habilitado e inicia novo score pessoal na unidade, sem alterar o histórico anterior nem os scores de outras unidades (RN-CD-25). Ação auditada (SEG-08).
+      description: O proprietário volta a ser o morador habilitado e inicia novo score pessoal na unidade, sem alterar o histórico anterior nem os scores de outras unidades (RN-CD-25). Ação auditada (SEG-08). É também o caminho para ocupar pela primeira vez uma unidade `desocupada` com o proprietário representante (C21-01). Unidade alugada exige encerrar o contrato antes (`administradoraEncerrarContratoDeLocacao`).
       tags:
       - condominio
       security:
@@ -1493,6 +1598,7 @@ paths:
         description: Identificador da unidade.
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -1522,14 +1628,14 @@ paths:
                   vinculo_unidade_id: 0000002b-0000-4000-8000-00000000002b
                   vinculo_condominio_id: 0000002a-0000-4000-8000-00000000002a
                   nome: Paulo Ribeiro
-                  tipo: proprietario
+                  tipo: proprietario_representante
                   inicio: '2026-12-01T00:00:00-03:00'
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '422':
@@ -1548,6 +1654,12 @@ paths:
                     codigo: UNIDADE_COM_INQUILINO_ATIVO
                     mensagem: Encerre o contrato do inquilino antes do retorno do proprietário.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1559,6 +1671,7 @@ paths:
       x-rastreabilidade:
       - RN-CD-25
       - US-AD-11
+      - RN-CD-03
   /v1/administradora/vinculos:
     get:
       operationId: administradoraListarVinculos
@@ -1593,7 +1706,7 @@ paths:
           type: string
           enum:
           - nome
-          - -nome
+          - '-nome'
           default: nome
       responses:
         '200':
@@ -1633,7 +1746,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1646,11 +1759,12 @@ paths:
       - RF-AD-01
       - RN-CD-01
       - US-AD-01
+      - RN-CD-03
   /v1/administradora/pre-cadastros:
     post:
       operationId: administradoraPreCadastrarPessoa
       summary: Pré-cadastra uma pessoa
-      description: 'Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02).'
+      description: 'Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, a pessoa pode ser pré-cadastrada como proprietário representante não habilitado ou como dependente; o habilitado muda só por mudança de morador ou retorno (RN-CD-04).'
       tags:
       - condominio
       security:
@@ -1658,6 +1772,7 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -1669,6 +1784,7 @@ paths:
               email: ana.souza@exemplo.com.br
               tipo: morador
               unidade_id: 0000001f-0000-4000-8000-00000000001f
+              tipo_vinculo: proprietario_representante
       responses:
         '201':
           description: Pessoa pré-cadastrada.
@@ -1693,7 +1809,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '422':
           description: Regra de negócio violada.
           headers:
@@ -1710,6 +1826,12 @@ paths:
                     codigo: UNIDADE_JA_TEM_MORADOR_HABILITADO
                     mensagem: Esta unidade já tem um morador habilitado. Registre a mudança de morador antes.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1724,6 +1846,10 @@ paths:
       - RN-CD-02
       - RN-CD-09
       - US-AD-01
+      - RN-CD-03
+      - RN-CD-26
+      - RN-CD-20
+      - RN-CD-04
   /v1/administradora/pre-cadastros/lote:
     post:
       operationId: administradoraPreCadastrarEmLote
@@ -1826,9 +1952,9 @@ paths:
           type: string
           enum:
           - nome
-          - -nome
+          - '-nome'
           - admitido_em
-          - -admitido_em
+          - '-admitido_em'
           default: nome
       responses:
         '200':
@@ -1867,7 +1993,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1880,11 +2006,12 @@ paths:
       - RF-AD-06
       - RN-CD-09
       - US-AD-09
+      - RN-CD-03
   /v1/administradora/funcionarios/{funcionario_id}/desligamento:
     post:
       operationId: administradoraDesligarFuncionario
       summary: Desliga um funcionário
-      description: Os chamados abertos dele voltam à fila do setor e as notas da pesquisa ficam no histórico (RN-CD-08). Ação auditada (SEG-08).
+      description: 'Os chamados abertos dele voltam à fila do setor e as notas da pesquisa ficam no histórico (RN-CD-08). Ação auditada (SEG-08). Na fase 2 não há chamados: `chamados_devolvidos_a_fila` é `0` até o módulo de chamados entrar (C21-06).'
       tags:
       - condominio
       security:
@@ -1898,6 +2025,7 @@ paths:
         description: Identificador do funcionário.
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -1932,7 +2060,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
@@ -1951,6 +2079,22 @@ paths:
                     codigo: CONFLITO_DADO_ALTERADO
                     mensagem: Estas informações mudaram. Atualizamos a tela.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1963,6 +2107,7 @@ paths:
       - RF-AD-06
       - RN-CD-08
       - US-AD-09
+      - RN-CD-03
   /v1/administradora/empresas-de-manutencao:
     get:
       operationId: administradoraListarEmpresasDeManutencao
@@ -2515,7 +2660,7 @@ paths:
     post:
       operationId: administradoraCadastrarContratoDeLocacao
       summary: Cadastra o inquilino com o contrato de locação
-      description: O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08).
+      description: O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13).
       tags:
       - condominio
       security:
@@ -2529,6 +2674,7 @@ paths:
         description: Identificador da unidade.
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -2568,7 +2714,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
@@ -2587,6 +2733,40 @@ paths:
                     codigo: CONFLITO_DADO_ALTERADO
                     mensagem: Estas informações mudaram. Atualizamos a tela.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                contratoAtivo:
+                  summary: Unidade com contrato ativo (RN-CD-20; código e texto Proposta, C21-17)
+                  value:
+                    codigo: CONTRATO_ATIVO_JA_EXISTE
+                    mensagem: Esta unidade já tem um contrato de locação ativo.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                datasInvalidas:
+                  summary: '`fim_contratual` antes de `inicio_contratual` (código e texto Proposta, C21-17)'
+                  value:
+                    codigo: CONTRATO_DATAS_INVALIDAS
+                    mensagem: A data de fim do contrato não pode ser anterior à de início.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                jaTemHabilitado:
+                  summary: Unidade ocupada com outro morador habilitado (RN-CD-04)
+                  value:
+                    codigo: UNIDADE_JA_TEM_MORADOR_HABILITADO
+                    mensagem: Esta unidade já tem um morador habilitado. Registre a mudança de morador antes.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -2601,6 +2781,8 @@ paths:
       - RN-CD-22
       - RN-FI-03
       - US-AD-10
+      - RN-CD-03
+      - RN-CD-04
   /v1/administradora/contratos-de-locacao/{contrato_id}/renovacao:
     post:
       operationId: administradoraRenovarContratoDeLocacao
@@ -2688,7 +2870,7 @@ paths:
     post:
       operationId: administradoraEncerrarContratoDeLocacao
       summary: Encerra o contrato de locação
-      description: Sem renovação, o acesso do inquilino e dos dependentes é desativado após o prazo de carência (`locacao.carencia_fim_contrato_dias`) e a unidade fica desocupada (RN-CD-21). Ação auditada (SEG-08).
+      description: 'Sem renovação, o acesso do inquilino e dos dependentes é desativado após o prazo de carência (`locacao.carencia_fim_contrato_dias`) e a unidade fica desocupada (RN-CD-21). Ação auditada (SEG-08). Entra no recorte do RM-21 (C21-03, 29/11/2026): é a condição de `administradoraMarcarUnidadeDesocupada` e de `administradoraRegistrarRetornoDoProprietario` em unidade alugada.'
       tags:
       - condominio
       security:
@@ -2702,6 +2884,7 @@ paths:
         description: Identificador do contrato.
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -2735,7 +2918,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
@@ -2754,6 +2937,22 @@ paths:
                     codigo: CONTRATO_ESTADO_INVALIDO
                     mensagem: Este contrato já foi encerrado.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -2766,6 +2965,7 @@ paths:
       - RF-AD-20
       - RN-CD-21
       - US-AD-10
+      - RN-CD-03
   /v1/administradora/areas:
     get:
       operationId: administradoraListarAreas
@@ -4012,7 +4212,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -4026,10 +4226,11 @@ paths:
       - RF-AD-11
       - RN-VO-15
       - US-AD-06
+      - RN-CD-03
     post:
       operationId: administradoraRegistrarMandato
       summary: Registra um mandato
-      description: Registra início e fim do mandato; bloqueia síndico e subsíndico da mesma unidade (RN-CD-10, RN-VO-04). Síndico profissional não tem unidade nem regra de reeleição (RN-VO-06). Ação auditada (SEG-08).
+      description: Registra início e fim do mandato; bloqueia síndico e subsíndico da mesma unidade (RN-CD-10, RN-VO-04). Síndico profissional não tem unidade nem regra de reeleição (RN-VO-06). Ação auditada (SEG-08). `unidade_referencia_id` é obrigatória para `sindico_morador` e `subsindico` e nula para `sindico_profissional` (RN-SC-02); fora disso, `400`. Já existindo mandato vigente da mesma função de síndico ou subsíndico, responde `409 MANDATO_VIGENTE_JA_EXISTE` (C21-12).
       tags:
       - governanca
       security:
@@ -4037,6 +4238,7 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -4073,7 +4275,23 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
+        '409':
+          description: Conflito de estado ou de dado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                mandatoVigente:
+                  summary: Sobreposição de vigência da mesma função (RN-VO-15; código e texto Proposta, C21-12)
+                  value:
+                    codigo: MANDATO_VIGENTE_JA_EXISTE
+                    mensagem: Já existe um mandato vigente para esta função.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '422':
           description: Regra de negócio violada.
           headers:
@@ -4096,6 +4314,12 @@ paths:
                     codigo: MANDATO_PROFISSIONAL_SEM_UNIDADE
                     mensagem: Síndico profissional não tem unidade de referência.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -4113,6 +4337,7 @@ paths:
       - RN-VO-04
       - RN-VO-06
       - SEG-08
+      - RN-CD-03
   /v1/administradora/mandatos/{mandato_id}/encerramento:
     post:
       operationId: administradoraEncerrarMandato
@@ -4131,6 +4356,7 @@ paths:
         description: Identificador do mandato.
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -4167,7 +4393,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
@@ -4186,6 +4412,22 @@ paths:
                     codigo: MANDATO_ESTADO_INVALIDO
                     mensagem: Este mandato já foi encerrado.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -4201,11 +4443,12 @@ paths:
       - RN-VO-06
       - US-AD-06
       - SEG-08
+      - RN-CD-03
   /v1/administradora/substituicao:
     get:
       operationId: administradoraObterSubstituicao
       summary: Consulta a substituição do síndico
-      description: Mostra se a substituição está ativa e quem a ativou (RN-CD-12).
+      description: Devolve a substituição agendada ou vigente, ou `substituicao` nulo, com o estado derivado de `[inicio, fim_previsto)` na leitura (RN-CD-12). `subsindico_disponivel` é falso sem subsíndico com mandato vigente.
       tags:
       - governanca
       security:
@@ -4225,11 +4468,17 @@ paths:
                 $ref: '#/components/schemas/SubstituicaoAdministradora'
               example:
                 ativa: true
+                subsindico_disponivel: true
                 substituicao:
                   id: 00000083-0000-4000-8000-000000000083
+                  estado: vigente
                   mandato_sindico_id: 00000079-0000-4000-8000-000000000079
                   mandato_subsindico_id: 0000007b-0000-4000-8000-00000000007b
+                  beneficiario:
+                    vinculo_condominio_id: 0000007c-0000-4000-8000-00000000007c
+                    nome: Carlos Menezes
                   inicio: '2026-11-10T08:00:00-03:00'
+                  fim_previsto: '2026-11-25T18:00:00-03:00'
                   fim: null
                   ativado_por:
                     nome: Paula Dias
@@ -4237,7 +4486,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -4251,11 +4500,12 @@ paths:
       - RN-CD-12
       - RN-CD-28
       - US-AD-07
+      - RN-CD-03
   /v1/administradora/substituicao/ativacao:
     post:
       operationId: administradoraAtivarSubstituicao
       summary: Ativa a substituição do síndico pelo subsíndico
-      description: O subsíndico passa a ter todas as funções de síndico, exceto ativar e desativar a substituição (RN-CD-12, RN-CD-28). Ação registrada no histórico e auditada (SEG-08).
+      description: 'Registra a ausência programada do síndico, com início e fim previsto, e dá ao subsíndico todas as funções de síndico, exceto ativar e desativar a substituição (RN-CD-12, RN-CD-28). A forma é única para administradora e síndico (C21-07, 29/11/2026). O estado é derivado de `[inicio, fim_previsto)` na leitura, sem rotina agendada: `agendada` antes do início, `vigente` dentro do período e `encerrada` depois do fim previsto ou do retorno registrado. O titular registra a própria ausência em qualquer modalidade, inclusive com administradora, como exceção à RN-CD-06 apoiada em RN-CD-12 e RF-AD-13; a administradora também pode registrá-la por esta rota. Emergência e vacância (comprovação e dois representantes independentes) não estão aqui: ficam em `x-lacunas` para o RM-22. Ação registrada no histórico e auditada (SEG-08).'
       tags:
       - governanca
       security:
@@ -4263,6 +4513,7 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -4270,10 +4521,12 @@ paths:
             schema:
               $ref: '#/components/schemas/SubstituicaoEntradaAdministradora'
             example:
+              inicio: '2026-11-10T08:00:00-03:00'
+              fim_previsto: '2026-11-25T18:00:00-03:00'
               motivo: Férias do síndico
       responses:
         '201':
-          description: Substituição ativada.
+          description: Substituição registrada (agendada ou vigente).
           headers:
             X-Request-Id:
               $ref: ./componentes/comum.yaml#/components/headers/XRequestId
@@ -4283,11 +4536,17 @@ paths:
                 $ref: '#/components/schemas/SubstituicaoAdministradora'
               example:
                 ativa: true
+                subsindico_disponivel: true
                 substituicao:
                   id: 00000083-0000-4000-8000-000000000083
+                  estado: vigente
                   mandato_sindico_id: 00000079-0000-4000-8000-000000000079
                   mandato_subsindico_id: 0000007b-0000-4000-8000-00000000007b
+                  beneficiario:
+                    vinculo_condominio_id: 0000007c-0000-4000-8000-00000000007c
+                    nome: Carlos Menezes
                   inicio: '2026-11-10T08:00:00-03:00'
+                  fim_previsto: '2026-11-25T18:00:00-03:00'
                   fim: null
                   ativado_por:
                     nome: Paula Dias
@@ -4297,7 +4556,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '409':
           description: Transição de estado não permitida (decisão de 16/11/2026, guia seção 8).
           headers:
@@ -4309,10 +4568,10 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 jaAtiva:
-                  summary: Período ativo já existente (RN-CD-12; código padronizado em 16/11/2026, antes SUBSTITUICAO_JA_ATIVA, 422)
+                  summary: Já há substituição agendada ou vigente que se sobrepõe ao período (RN-CD-12; código padronizado em 16/11/2026, antes SUBSTITUICAO_JA_ATIVA, 422)
                   value:
                     codigo: SUBSTITUICAO_ESTADO_INVALIDO
-                    mensagem: A substituição já está ativa.
+                    mensagem: Já existe uma substituição agendada ou vigente neste período.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '422':
           description: Regra de negócio violada.
@@ -4330,6 +4589,18 @@ paths:
                     codigo: SUBSTITUICAO_SEM_SUBSINDICO
                     mensagem: O condomínio não tem subsíndico com mandato vigente.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                periodoInvalido:
+                  summary: '`fim_previsto` não posterior a `inicio` (RN-CD-12; código e texto Proposta, C21-07)'
+                  value:
+                    codigo: SUBSTITUICAO_PERIODO_INVALIDO
+                    mensagem: O fim previsto precisa ser depois do início.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -4344,11 +4615,12 @@ paths:
       - RN-CD-28
       - US-AD-07
       - SEG-08
+      - RN-CD-03
   /v1/administradora/substituicao/desativacao:
     post:
       operationId: administradoraDesativarSubstituicao
       summary: Desativa a substituição do síndico
-      description: Pode ser feita a qualquer momento por quem tem o poder de ativar (RN-CD-12). Registrada no histórico e auditada (SEG-08).
+      description: 'Registra o retorno do síndico: encerra a substituição vigente na hora (`fim` recebe o instante do retorno) ou cancela a agendada. Pode ser feita a qualquer momento por quem tem o poder de ativar, nunca pelo subsíndico (RN-CD-12, RN-CD-28). Registrada no histórico e auditada (SEG-08).'
       tags:
       - governanca
       security:
@@ -4356,12 +4628,13 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SubstituicaoEntradaAdministradora'
+              $ref: '#/components/schemas/DesativarSubstituicaoEntradaAdministradora'
             example:
               motivo: Síndico de volta
       responses:
@@ -4376,13 +4649,14 @@ paths:
                 $ref: '#/components/schemas/SubstituicaoAdministradora'
               example:
                 ativa: false
+                subsindico_disponivel: true
                 substituicao: null
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '409':
           description: Transição de estado não permitida (decisão de 16/11/2026, guia seção 8).
           headers:
@@ -4399,6 +4673,22 @@ paths:
                     codigo: SUBSTITUICAO_ESTADO_INVALIDO
                     mensagem: Não há substituição ativa para desativar.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -4413,6 +4703,7 @@ paths:
       - RN-CD-28
       - US-AD-07
       - SEG-08
+      - RN-CD-03
   /v1/administradora/governanca/reeleicao:
     get:
       operationId: administradoraObterRegraDeReeleicao
@@ -10332,11 +10623,11 @@ components:
         tipo:
           type: string
           enum:
-          - proprietario
+          - proprietario_representante
           - inquilino
-          description: Tipo do vínculo na unidade.
+          description: Tipo do vínculo na unidade (MER `vinculo_unidade.tipo`; enum único `proprietario_representante|inquilino|dependente` em todo o contrato, C21-04). O habilitado nunca é dependente.
           examples:
-          - proprietario
+          - proprietario_representante
         inicio:
           $ref: ./componentes/comum.yaml#/components/schemas/DataHora
     UnidadeAdministradora:
@@ -10372,10 +10663,20 @@ components:
           description: Situação de ocupação. Os nomes oficiais são "alugada" e "desocupada" (RN-CD-20, RN-CD-24); o código do proprietário residente é Proposta.
           examples:
           - alugada
+        regularizacao_pendente:
+          type: boolean
+          description: Unidade ocupada que ficou sem morador habilitado (mudança de morador ou exclusão de conta, RN-CD-07, RN-CD-18) e aguarda a administradora definir o substituto; diferente de `desocupada` (RN-CD-24). Ausente é falso (MER `unidade.regularizacao_pendente`; decisão de 29/11/2026, C21-02).
+          examples:
+          - false
         morador_habilitado:
           oneOf:
           - $ref: '#/components/schemas/MoradorHabilitadoAdministradora'
           - type: 'null'
+        versao:
+          type: integer
+          description: Versão da unidade para o controle de concorrência do `PUT` (C21-12).
+          examples:
+          - 3
     UnidadeEntradaAdministradora:
       type: object
       required:
@@ -10395,6 +10696,12 @@ components:
           - 'null'
           examples:
           - 0.0125
+        versao:
+          type: integer
+          description: Versão lida da unidade; no `PUT`, se enviada e diferente da atual, `409 CONFLITO_DADO_ALTERADO` (C21-12).
+          examples:
+          - 3
+      description: Dados da unidade. A unidade nasce `desocupada` (C21-01). `bloco_id` nulo é válido (E2 A).
     DefinirMoradorHabilitadoAdministradora:
       type: object
       required:
@@ -10439,18 +10746,20 @@ components:
           type: boolean
           examples:
           - true
+          description: Verdadeiro quando o vínculo com a unidade foi desativado (e o vínculo com o condomínio, se não restou outro vínculo ou função). Não desativa a conta (RN-CD-05; C21-05).
         reservas_futuras_canceladas:
           type: integer
-          description: Canceladas com reembolso integral (RN-CD-07).
+          description: Canceladas com reembolso integral (RN-CD-07); `0` na fase 2, sem módulo de reservas (C21-06).
           examples:
           - 2
         visitas_recorrentes_encerradas:
           type: integer
           examples:
           - 1
+          description: '`0` na fase 2, sem módulo de visitantes (C21-06).'
         unidade_sem_morador_habilitado:
           type: boolean
-          description: Verdadeiro até a administradora definir o novo morador habilitado (RN-CD-04, RN-CD-18).
+          description: Verdadeiro até a administradora definir o novo morador habilitado; a unidade fica com `regularizacao_pendente` (RN-CD-04, RN-CD-18).
           examples:
           - true
     DesocuparUnidadeAdministradora:
@@ -10539,6 +10848,22 @@ components:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
           - type: 'null'
+        tipo_vinculo:
+          type:
+          - string
+          - 'null'
+          enum:
+          - proprietario_representante
+          - dependente
+          - null
+          description: 'Obrigatório quando `tipo` é `morador` (C21-04): `proprietario_representante` (só o representante, RN-CD-26) ou `dependente`. Inquilino entra só pelo contrato de locação (RN-CD-20).'
+          examples:
+          - proprietario_representante
+        responsavel_vinculo_unidade_id:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+          - type: 'null'
+          description: 'Para `dependente`: vínculo da unidade do morador responsável (proprietário representante ou inquilino); os dependentes do inquilino saem junto com ele (RN-CD-20).'
         setor:
           type:
           - string
@@ -10549,7 +10874,7 @@ components:
           type:
           - string
           - 'null'
-          description: Só para funcionário terceirizado (RN-CD-09).
+          description: 'Só para funcionário terceirizado: preenchido marca o terceirizado (RN-CD-09); com `tipo` diferente de `funcionario`, `400`.'
     PreCadastroLoteEntradaAdministradora:
       type: object
       required:
@@ -10654,7 +10979,9 @@ components:
       - desligado_em
       properties:
         desligado_em:
-          $ref: ./componentes/comum.yaml#/components/schemas/Data
+          allOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/Data
+          description: Data no fuso do condomínio (C21-13).
         motivo:
           type:
           - string
@@ -10669,7 +10996,7 @@ components:
           $ref: '#/components/schemas/FuncionarioAdministradora'
         chamados_devolvidos_a_fila:
           type: integer
-          description: Chamados abertos que voltam à fila do setor (RN-CD-08).
+          description: Chamados abertos que voltam à fila do setor (RN-CD-08); `0` na fase 2, sem módulo de chamados (C21-06).
           examples:
           - 1
     EmpresaManutencaoAdministradora:
@@ -10820,7 +11147,7 @@ components:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Data
           - type: 'null'
-          description: Nulo significa prazo indeterminado (RN-CD-20).
+          description: Nulo significa prazo indeterminado (RN-CD-20). Data inclusiva no fuso do condomínio (C21-13).
         versao_numero:
           type: integer
           description: Número da última versão (`versao_locacao`).
@@ -10852,11 +11179,14 @@ components:
               examples:
               - joao.alves@exemplo.com.br
         inicio_contratual:
-          $ref: ./componentes/comum.yaml#/components/schemas/Data
+          allOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/Data
+          description: Data no fuso do condomínio (C21-13).
         fim_contratual:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Data
           - type: 'null'
+          description: Data no fuso do condomínio, inclusiva na API e guardada como fim exclusivo (`[inicio, fim)`, E3); nula é prazo indeterminado (RN-CD-20). Não pode ser anterior a `inicio_contratual` (`422 CONTRATO_DATAS_INVALIDAS`).
         dependentes:
           type: array
           items:
@@ -11394,7 +11724,7 @@ components:
           - oneOf:
             - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
             - type: 'null'
-          description: Unidade do mandato, para o síndico morador e o subsíndico; nula para o profissional (RN-SC-02).
+          description: 'Unidade do mandato: obrigatória para `sindico_morador` e `subsindico`; nula para o profissional (RN-SC-02, RN-VO-06). Fora disso, `400` (C21-27).'
         inicio:
           $ref: ./componentes/comum.yaml#/components/schemas/DataHora
         fim:
@@ -11441,9 +11771,17 @@ components:
       type: object
       required:
       - ativa
+      - subsindico_disponivel
+      - substituicao
       properties:
         ativa:
           type: boolean
+          description: Verdadeiro só quando há substituição `vigente` agora.
+          examples:
+          - true
+        subsindico_disponivel:
+          type: boolean
+          description: Sem subsíndico com mandato vigente a substituição é indisponível (UF 4.4).
           examples:
           - true
         substituicao:
@@ -11451,23 +11789,51 @@ components:
           - type: object
             required:
             - id
+            - estado
             - mandato_sindico_id
             - mandato_subsindico_id
+            - beneficiario
             - inicio
+            - fim_previsto
             - ativado_por
             properties:
               id:
                 $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+              estado:
+                type: string
+                enum:
+                - agendada
+                - vigente
+                - encerrada
+                description: Derivado de `[inicio, fim_previsto)` e do retorno registrado, na leitura, sem rotina agendada (RN-CD-12; códigos Proposta).
+                examples:
+                - vigente
               mandato_sindico_id:
                 $ref: ./componentes/comum.yaml#/components/schemas/Uuid
               mandato_subsindico_id:
                 $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+              beneficiario:
+                type: object
+                description: Subsíndico que passa a ter as funções de síndico (RN-CD-28).
+                required:
+                - vinculo_condominio_id
+                - nome
+                properties:
+                  vinculo_condominio_id:
+                    $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+                  nome:
+                    type: string
+                    examples:
+                    - Carlos Menezes
               inicio:
+                $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+              fim_previsto:
                 $ref: ./componentes/comum.yaml#/components/schemas/DataHora
               fim:
                 oneOf:
                 - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
                 - type: 'null'
+                description: Instante do retorno registrado pela desativação; nulo enquanto não houve retorno.
               ativado_por:
                 type: object
                 required:
@@ -11486,13 +11852,34 @@ components:
           - type: 'null'
     SubstituicaoEntradaAdministradora:
       type: object
+      required:
+      - fim_previsto
+      description: Ausência programada do síndico (RN-CD-12); emergência e vacância ficam para o RM-22.
       properties:
+        inicio:
+          allOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+          description: Início da substituição; omitido, vale o instante do pedido.
+        fim_previsto:
+          allOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+          description: Fim previsto da ausência, posterior ao início (`422 SUBSTITUICAO_PERIODO_INVALIDO`).
         motivo:
           type:
           - string
           - 'null'
           examples:
           - Férias do síndico
+    DesativarSubstituicaoEntradaAdministradora:
+      type: object
+      description: Retorno do síndico (RN-CD-12).
+      properties:
+        motivo:
+          type:
+          - string
+          - 'null'
+          examples:
+          - Síndico de volta
     ReeleicaoAdministradora:
       type: object
       required:
@@ -13382,15 +13769,20 @@ x-lacunas:
 - 'Formato da planilha de pré-cadastro e limite de linhas: lacuna; o cliente envia os itens já lidos.'
 - 'Dados bancários: o MER/DER só registra `dados_bancarios_protegidos`; os campos exatos são lacuna.'
 - 'Verificação (KYC) da subconta no Asaas e motivo de recusa da conta: lacuna (ADR-002). Como o titular pessoa física que não é o usuário logado aceita o termo (SEG-15): lacuna.'
-- "Estados completos de devolução e divergência de conciliação ainda não enumerados no MER. Exportação financeira ganhou códigos técnicos propostos de acompanhamento assíncrono em 12/11/2026."
+- Estados completos de devolução e divergência de conciliação ainda não enumerados no MER. Exportação financeira ganhou códigos técnicos propostos de acompanhamento assíncrono em 12/11/2026.
 - 'Valor da cobrança extra: o MER/DER guarda `valor_centavos` no lote; se é por unidade ou total a ratear é lacuna.'
 - 'Lista completa de finalidades de cobrança extra além de rateio, fundo de reserva, obras e multa por infração: lacuna (RN-FI-20).'
 - 'Lista de motivos de negativa de reclamação: lacuna (RF-RS-06 cita lista, sem conteúdo nas fontes).'
-- "RN-CA-05: ator e ação resolvidos em 12/11/2026; administradora/suporte autorizado e síndico/sub em substituição têm operações próprias com motivo/auditoria, inclusive para Aguardando pagamento sem devolução se não recebeu."
+- 'RN-CA-05: ator e ação resolvidos em 12/11/2026; administradora/suporte autorizado e síndico/sub em substituição têm operações próprias com motivo/auditoria, inclusive para Aguardando pagamento sem devolução se não recebeu.'
 - 'Comunicados gerais e individuais: a matriz não dá envio à administradora; só a conversa com o alvo da reclamação (RN-CO-04) e a publicação do regimento.'
-- 'Limites de taxa, tempo de guarda da `Idempotency-Key` e política de versão mínima do app: lacunas do guia.'
+- 'Limites de taxa e política de versão mínima do app: lacunas do guia. A guarda da `Idempotency-Key` é de 24 h (E17, 20/11/2026).'
 - 'Código `RECEITA_AVULSA_COM_COBRANCA_ATIVA` (receita avulsa fora de `outras_receitas` com o módulo de cobrança ligado): Proposta, as fontes só dizem que a regra vale com o módulo desligado (RN-FI-24).'
 - 'Avaliações de atendimento agregadas (RF-CH-10): as fontes não dizem se a distribuição por estrelas também se esconde com menos de 3 avaliações (RN-CH-20 cita a média); aqui ela fica nula, como Proposta. Os caminhos `/v1/administradora/avaliacoes-atendimento/*` são Proposta.'
+- 'RM-21, decisão de Pedro em 29/11/2026 (C21-19, divergência aberta, não resolvida): o bloco é opcional (E2 A, `bloco_id` nulo), mas RN-CD-17 diz que "cada unidade pertence a um bloco" e RF-AD-17 fala em "unidades vinculadas a um bloco". O texto das RN e dos RF não foi alterado; `listarUnidades` não tem valor "sem bloco" no filtro `bloco_id`.'
+- 'RM-21 (C21-18): o histórico de morador habilitado e de `episodio_moradia` fica no banco e na auditoria; não há operação de leitura na fase 2.'
+- 'RM-21 (C21-07): emergência e vacância, com prova e dois representantes locais independentes (RN-CD-12, decisão 4A/AG-03), não têm operação aqui; ficam para o RM-22 e a verificação restrita do Admin (BL-DV-06). As operações de substituição cobrem só a ausência programada.'
+- Estado do contrato de locação (`contrato_locacao.estado`) não é enumerado nos docs; `ContratoLocacaoAdministradora` não traz `estado`.
+- 'RM-21 (C21-06): reembolso das reservas canceladas na mudança de morador passa pelo gateway por outbox, fora da fase 2; os contadores de reservas, visitas e chamados valem `0` até esses módulos entrarem.'
 
 x-decisoes-12-11-2026:
 - "RN-CA-05: cancelar reserva pelo condomínio exige motivo/auditoria, inclusive Aguardando pagamento; sem recebimento não há devolução."

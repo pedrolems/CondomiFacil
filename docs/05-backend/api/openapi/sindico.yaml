@@ -3601,8 +3601,7 @@ paths:
     get:
       operationId: sindicoObterSubstituicao
       summary: Consulta o estado da substituição do síndico
-      description: Mostra se a substituição está ativa; o subsíndico vê esse estado também fora da substituição
-        (RN-CD-12, RN-CD-27).
+      description: Mostra a substituição agendada ou vigente, ou `substituicao` nulo; o subsíndico vê esse estado também fora da substituição (RN-CD-12, RN-CD-27). Mesma forma de `administradoraObterSubstituicao`.
       tags:
       - condominio
       security:
@@ -3619,16 +3618,28 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SubstituicaoSindico'
+                $ref: ./administradora.yaml#/components/schemas/SubstituicaoAdministradora
               example:
-                ativa: false
+                ativa: true
                 subsindico_disponivel: true
-                inicio: null
-                ativada_por_nome: null
+                substituicao:
+                  id: 00000083-0000-4000-8000-000000000083
+                  estado: vigente
+                  mandato_sindico_id: 00000079-0000-4000-8000-000000000079
+                  mandato_subsindico_id: 0000007b-0000-4000-8000-00000000007b
+                  beneficiario:
+                    vinculo_condominio_id: 0000007c-0000-4000-8000-00000000007c
+                    nome: Carlos Menezes
+                  inicio: '2026-11-10T08:00:00-03:00'
+                  fim_previsto: '2026-11-25T18:00:00-03:00'
+                  fim: null
+                  ativado_por:
+                    nome: Carlos Menezes
+                  motivo: Viagem de 15 dias
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -3643,11 +3654,12 @@ paths:
       - RN-CD-27
       - US-AD-07
       - US-AD-12
+      - RN-CD-03
   /v1/sindico/substituicao/ativacao:
     post:
       operationId: sindicoAtivarSubstituicao
       summary: Ativa a substituição do síndico pelo subsíndico
-      description: 'RN-CD-12/27, produto atualizado em 17/11/2026: titular registra ausência programada com início/fim; emergência/vacância tem prova e dois independentes ou verificação restrita. Não há autoconcessão. Substituição termina na data prevista ou retorno registrado. Mantêm-se os operadores competentes de cada modalidade; administradora atua por sua interface, e o beneficiário não ativa o próprio poder. Schema legado não contém o procedimento completo e exige revisão antes de implementar.'
+      description: 'Mesma forma de `administradoraAtivarSubstituicao` (C21-07, 29/11/2026): registra a ausência programada com `inicio` e `fim_previsto`, o estado é derivado de `[inicio, fim_previsto)` na leitura, sem rotina agendada, e o retorno é a desativação. O titular registra a própria ausência em qualquer modalidade, inclusive com administradora, como exceção à RN-CD-06 apoiada em RN-CD-12 e RF-AD-13. O subsíndico nunca ativa nem desativa, nem em substituição: `403 SEM_PERMISSAO` (RN-CD-12, RN-CD-28). Emergência e vacância (comprovação e dois representantes independentes) não estão aqui: ficam em `x-lacunas` para o RM-22. O caminho fica em `/v1/sindico/substituicao`, fora de `/v1/sindico/gestao`, porque vale em todas as modalidades.'
       tags:
       - condominio
       security:
@@ -3655,29 +3667,44 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AlterarSubstituicaoSindico'
+              $ref: ./administradora.yaml#/components/schemas/SubstituicaoEntradaAdministradora
             example:
+              inicio: '2026-11-10T08:00:00-03:00'
+              fim_previsto: '2026-11-25T18:00:00-03:00'
               motivo: Viagem de 15 dias
       responses:
-        '200':
-          description: Substituição ativada.
+        '201':
+          description: Substituição registrada (agendada ou vigente).
           headers:
             X-Request-Id:
               $ref: ./componentes/comum.yaml#/components/headers/XRequestId
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SubstituicaoSindico'
+                $ref: ./administradora.yaml#/components/schemas/SubstituicaoAdministradora
               example:
                 ativa: true
                 subsindico_disponivel: true
-                inicio: '2026-11-10T08:00:00-03:00'
-                ativada_por_nome: Carlos Menezes
+                substituicao:
+                  id: 00000083-0000-4000-8000-000000000083
+                  estado: vigente
+                  mandato_sindico_id: 00000079-0000-4000-8000-000000000079
+                  mandato_subsindico_id: 0000007b-0000-4000-8000-00000000007b
+                  beneficiario:
+                    vinculo_condominio_id: 0000007c-0000-4000-8000-00000000007c
+                    nome: Carlos Menezes
+                  inicio: '2026-11-10T08:00:00-03:00'
+                  fim_previsto: '2026-11-25T18:00:00-03:00'
+                  fim: null
+                  ativado_por:
+                    nome: Carlos Menezes
+                  motivo: Viagem de 15 dias
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -3702,12 +3729,13 @@ paths:
       - RN-CD-28
       - RN-CO-05
       - US-AD-07
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/substituicao/desativacao:
     post:
       operationId: sindicoDesativarSubstituicao
       summary: Desativa a substituição do síndico
-      description: 'O síndico desativa a qualquer momento; as funções voltam a ele na hora e tudo fica registrado
-        (RN-CD-12). **Subsíndico: nunca**, nem em substituição; a resposta é `403` (RN-CD-12, RN-CD-28).'
+      description: 'Registra o retorno: o síndico desativa a qualquer momento, encerrando a vigente na hora (`fim` recebe o instante do retorno) ou cancelando a agendada; tudo fica registrado (RN-CD-12). **Subsíndico: nunca**, nem em substituição; a resposta é `403 SEM_PERMISSAO` (RN-CD-12, RN-CD-28). Mesma forma de `administradoraDesativarSubstituicao`.'
       tags:
       - condominio
       security:
@@ -3715,12 +3743,13 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AlterarSubstituicaoSindico'
+              $ref: ./administradora.yaml#/components/schemas/DesativarSubstituicaoEntradaAdministradora
             example:
               motivo: Síndico de volta
       responses:
@@ -3732,12 +3761,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SubstituicaoSindico'
+                $ref: ./administradora.yaml#/components/schemas/SubstituicaoAdministradora
               example:
                 ativa: false
                 subsindico_disponivel: true
-                inicio: null
-                ativada_por_nome: null
+                substituicao: null
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -3746,6 +3774,8 @@ paths:
           $ref: '#/components/responses/Erro403SoSindico'
         '409':
           $ref: '#/components/responses/Erro409Substituicao'
+        '422':
+          $ref: '#/components/responses/Erro422Substituicao'
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -3759,6 +3789,7 @@ paths:
       - RN-CD-12
       - RN-CD-28
       - US-AD-07
+      - RN-CD-03
   /v1/sindico/encomendas-vencidas:
     get:
       operationId: sindicoListarEncomendasVencidas
@@ -4269,373 +4300,428 @@ paths:
     get:
       operationId: sindicoAutogestaoListarUnidades
       summary: Lista as unidades
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarUnidades; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarUnidades; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/2'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/3'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/4'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/5'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/6'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/7'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/Limite
+      - $ref: ./componentes/comum.yaml#/components/parameters/Cursor
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/4
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/5
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/6
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/7
       responses:
         '200':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/responses/200'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/get/responses/200
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/get/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-04
       - RF-AD-17
       - RN-CD-04
       - US-AD-01
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
     post:
       operationId: sindicoAutogestaoCriarUnidade
       summary: Cadastra uma unidade
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/parameters/1'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
-        $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/requestBody'
+        $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/post/requestBody
       responses:
         '201':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/201'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/201
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
+        '409':
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/409
+        '422':
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/422
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades/post/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-17
       - RN-CD-04
       - RN-CD-17
       - US-AD-08
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/unidades/{unidade_id}:
     get:
       operationId: sindicoAutogestaoObterUnidade
       summary: Detalha uma unidade
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraObterUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraObterUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/parameters/2'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/parameters/2
       responses:
         '200':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/responses/200'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/responses/200
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/responses/404'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/get/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-04
       - US-AD-01
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
     put:
       operationId: sindicoAutogestaoAtualizarUnidade
       summary: Atualiza uma unidade
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/parameters/2'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/parameters/2
       requestBody:
-        $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/requestBody'
+        $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/requestBody
       responses:
         '200':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/200'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/200
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/404'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/409
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-17
       - RN-CD-17
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/unidades/{unidade_id}/morador-habilitado:
     put:
       operationId: sindicoAutogestaoDefinirMoradorHabilitado
       summary: Define o morador habilitado da unidade
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraDefinirMoradorHabilitado; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraDefinirMoradorHabilitado; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/parameters/2'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/parameters/2
       requestBody:
-        $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/requestBody'
+        $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/requestBody
       responses:
         '200':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/200'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/200
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/404'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/409
         '422':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/422'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/422
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1morador-habilitado/put/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-04
       - RN-CD-04
       - RN-CD-24
       - US-AD-01
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/unidades/{unidade_id}/mudancas-de-morador:
     post:
       operationId: sindicoAutogestaoRegistrarMudancaDeMorador
       summary: Registra a mudança de um morador
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRegistrarMudancaDeMorador; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRegistrarMudancaDeMorador; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/parameters/2'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/parameters/2
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
-        $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/requestBody'
+        $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/requestBody
       responses:
         '201':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/201'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/201
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/404'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/409'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/409
+        '422':
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/422
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1mudancas-de-morador/post/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-05
       - RN-CD-07
       - US-AD-03
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/unidades/{unidade_id}/desocupacao:
     post:
       operationId: sindicoAutogestaoMarcarUnidadeDesocupada
       summary: Marca a unidade como desocupada
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraMarcarUnidadeDesocupada; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraMarcarUnidadeDesocupada; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/parameters/2'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/parameters/2
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
-        $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/requestBody'
+        $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/requestBody
       responses:
         '200':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/200'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/200
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/404'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '422':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/422'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/422
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1desocupacao/post/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-21
       - RN-CD-24
       - US-AD-10
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/unidades/{unidade_id}/retorno-do-proprietario:
     post:
       operationId: sindicoAutogestaoRegistrarRetornoDoProprietario
       summary: Registra o retorno do proprietário à unidade
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRegistrarRetornoDoProprietario; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRegistrarRetornoDoProprietario; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/parameters/2'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/parameters/2
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
-        $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/requestBody'
+        $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/requestBody
       responses:
         '200':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/200'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/200
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/404'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '422':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/422'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/422
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1retorno-do-proprietario/post/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RN-CD-25
       - US-AD-11
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/vinculos:
     get:
       operationId: sindicoAutogestaoListarVinculos
       summary: Lista as pessoas com vínculo no condomínio
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarVinculos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarVinculos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/parameters/2'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/parameters/3'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/parameters/4'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/parameters/5'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/parameters/6'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/Limite
+      - $ref: ./componentes/comum.yaml#/components/parameters/Cursor
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/parameters/4
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/parameters/5
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/parameters/6
       responses:
         '200':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/responses/200'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/responses/200
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1vinculos/get/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-01
       - RN-CD-01
       - US-AD-01
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/pre-cadastros:
     post:
       operationId: sindicoAutogestaoPreCadastrarPessoa
       summary: Pré-cadastra uma pessoa
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraPreCadastrarPessoa; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraPreCadastrarPessoa; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/parameters/1'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
-        $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/requestBody'
+        $ref: ./administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/requestBody
       responses:
         '201':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/201'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/201
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '422':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/422'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/422
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-01
       - RN-CD-01
       - RN-CD-02
       - RN-CD-09
       - US-AD-01
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/pre-cadastros/lote:
     post:
       operationId: sindicoAutogestaoPreCadastrarEmLote
@@ -4675,78 +4761,89 @@ paths:
     get:
       operationId: sindicoAutogestaoListarFuncionarios
       summary: Lista os funcionários
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarFuncionarios; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarFuncionarios; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/parameters/2'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/parameters/3'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/parameters/4'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/parameters/5'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/parameters/6'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/Limite
+      - $ref: ./componentes/comum.yaml#/components/parameters/Cursor
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/parameters/4
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/parameters/5
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/parameters/6
       responses:
         '200':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/responses/200'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/responses/200
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios/get/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-06
       - RN-CD-09
       - US-AD-09
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/funcionarios/{funcionario_id}/desligamento:
     post:
       operationId: sindicoAutogestaoDesligarFuncionario
       summary: Desliga um funcionário
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraDesligarFuncionario; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraDesligarFuncionario; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/parameters/2'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/parameters/2
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
-        $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/requestBody'
+        $ref: ./administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/requestBody
       responses:
         '200':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/200'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/200
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/404'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/409'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/409
+        '422':
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/422
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1funcionarios~1{funcionario_id}~1desligamento/post/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-06
       - RN-CD-08
       - US-AD-09
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/empresas-de-manutencao:
     get:
       operationId: sindicoAutogestaoListarEmpresasDeManutencao
@@ -4892,43 +4989,50 @@ paths:
     post:
       operationId: sindicoAutogestaoCadastrarContratoDeLocacao
       summary: Cadastra o inquilino com o contrato de locação
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCadastrarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCadastrarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/parameters/2'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/parameters/2
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
-        $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/requestBody'
+        $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/requestBody
       responses:
         '201':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/201'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/201
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/404'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/409'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/409
+        '422':
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/422
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}~1contratos-de-locacao/post/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-18
       - RN-CD-20
       - RN-CD-22
       - RN-FI-03
       - US-AD-10
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/contratos-de-locacao/{contrato_id}/renovacao:
     post:
       operationId: sindicoAutogestaoRenovarContratoDeLocacao
@@ -4973,41 +5077,48 @@ paths:
     post:
       operationId: sindicoAutogestaoEncerrarContratoDeLocacao
       summary: Encerra o contrato de locação
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraEncerrarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
-      tags: [autogestao]
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraEncerrarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      tags:
+      - autogestao
       security:
       - bearerJwt: []
       parameters:
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/parameters/0'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/parameters/1'
-      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/parameters/2'
+      - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/parameters/2
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
-        $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/requestBody'
+        $ref: ./administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/requestBody
       responses:
         '200':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/200'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/200
         '400':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/400'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/401'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/404'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/409'
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/409
+        '422':
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/422
         '426':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/426'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/429'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
         '500':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/500'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
         '503':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1encerramento/post/responses/503'
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-20
       - RN-CD-21
       - US-AD-10
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/areas:
     get:
       operationId: sindicoAutogestaoListarAreas
@@ -7372,7 +7483,7 @@ components:
                   estiver ativa.
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
     Erro403SoSindico:
-      description: Subsíndico, mesmo em substituição (RN-CD-12, RN-CD-28).
+      description: 'Subsíndico, mesmo em substituição, ao ativar ou desativar a substituição (RN-CD-12, RN-CD-28: `SEM_PERMISSAO`); também `ACEITES_PENDENTES` (RN-CD-03) e `VINCULO_INVALIDO` (E8).'
       headers:
         X-Request-Id:
           $ref: ./componentes/comum.yaml#/components/headers/XRequestId
@@ -7383,6 +7494,52 @@ components:
           examples:
             soSindico:
               summary: Texto de UF 15
+              value:
+                codigo: SEM_PERMISSAO
+                mensagem: Esta área é só para síndico.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            aceitesPendentes:
+              summary: Aceites pendentes (código e texto aprovados por Pedro em 24/11/2026)
+              value:
+                codigo: ACEITES_PENDENTES
+                mensagem: Aceite os documentos atualizados para continuar.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            vinculoInvalido:
+              summary: 'Sem vínculo com o condomínio ou a unidade, existente ou não: corpo idêntico (E8; código Proposta, texto aprovado por Pedro em 29/11/2026)'
+              value:
+                codigo: VINCULO_INVALIDO
+                mensagem: Esta área não está disponível para o seu acesso.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+    Erro403Gestao:
+      description: '403 das rotas `/v1/sindico/gestao/*` (decisão de Pedro em 29/11/2026, C21-09): modalidade que não é o Essencial em autogestão (`MODALIDADE_NAO_PERMITE_ACAO`, RN-CD-06, RN-PL-08), aceite pendente (`ACEITES_PENDENTES`, RN-CD-03), sem vínculo (`VINCULO_INVALIDO`, E8) ou papel sem permissão: conselho, subsíndico fora da substituição, suporte (`SEM_PERMISSAO`).'
+      headers:
+        X-Request-Id:
+          $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+      content:
+        application/json:
+          schema:
+            $ref: ./componentes/comum.yaml#/components/schemas/Erro
+          examples:
+            modalidadeNaoPermite:
+              summary: Condomínio com administradora ou Gestão + Suporte (RN-CD-06, RN-PL-08; código e texto Proposta, C21-09)
+              value:
+                codigo: MODALIDADE_NAO_PERMITE_ACAO
+                mensagem: Esta ação não está disponível na forma de gestão do seu condomínio.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            aceitesPendentes:
+              summary: Aceites pendentes (código e texto aprovados por Pedro em 24/11/2026)
+              value:
+                codigo: ACEITES_PENDENTES
+                mensagem: Aceite os documentos atualizados para continuar.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            vinculoInvalido:
+              summary: 'Sem vínculo com o condomínio ou a unidade, existente ou não: corpo idêntico (E8; código Proposta, texto aprovado por Pedro em 29/11/2026)'
+              value:
+                codigo: VINCULO_INVALIDO
+                mensagem: Esta área não está disponível para o seu acesso.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            semPermissao:
+              summary: Papel sem permissão (texto de UF 15)
               value:
                 codigo: SEM_PERMISSAO
                 mensagem: Esta área é só para síndico.
@@ -7866,7 +8023,7 @@ components:
                   mensagem: Confirme para enviar.
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
     Erro422Substituicao:
-      description: Substituição indisponível.
+      description: Substituição indisponível, período inválido ou chave de idempotência reutilizada.
       headers:
         X-Request-Id:
           $ref: ./componentes/comum.yaml#/components/headers/XRequestId
@@ -7880,6 +8037,18 @@ components:
               value:
                 codigo: SUBSTITUICAO_SEM_SUBSINDICO
                 mensagem: 'Substituição indisponível: o condomínio não tem subsíndico.'
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            periodoInvalido:
+              summary: '`fim_previsto` não posterior a `inicio` (RN-CD-12; código e texto Proposta, C21-07)'
+              value:
+                codigo: SUBSTITUICAO_PERIODO_INVALIDO
+                mensagem: O fim previsto precisa ser depois do início.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            idempotenciaReutilizada:
+              summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+              value:
+                codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                mensagem: Esta chave de idempotência já foi usada com outros dados.
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
     Erro409Substituicao:
       description: Substituição já está no estado pedido.
@@ -7895,7 +8064,7 @@ components:
               summary: Substituição já ativa (RN-CD-12; código padronizado em 16/11/2026, antes SUBSTITUICAO_JA_ATIVA; código Proposta)
               value:
                 codigo: SUBSTITUICAO_ESTADO_INVALIDO
-                mensagem: A substituição já está ativa.
+                mensagem: Já existe uma substituição agendada ou vigente neste período.
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
             jaInativa:
               summary: Substituição já desativada (RN-CD-12; código padronizado em 16/11/2026, antes SUBSTITUICAO_JA_INATIVA; código Proposta)
@@ -9691,35 +9860,6 @@ components:
           type: boolean
           description: Confirma que a solicitação além da franquia custa R$ 15 na fatura seguinte (RN-PL-05).
           default: false
-    SubstituicaoSindico:
-      type: object
-      required:
-      - ativa
-      - subsindico_disponivel
-      - inicio
-      - ativada_por_nome
-      properties:
-        ativa:
-          type: boolean
-        subsindico_disponivel:
-          type: boolean
-          description: Sem subsíndico a substituição é indisponível (UF 4.4).
-        inicio:
-          oneOf:
-          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-          - type: 'null'
-        ativada_por_nome:
-          type:
-          - string
-          - 'null'
-    AlterarSubstituicaoSindico:
-      type: object
-      required: []
-      properties:
-        motivo:
-          type:
-          - string
-          - 'null'
     EncomendaVencidaSindico:
       type: object
       required:
@@ -9767,47 +9907,34 @@ components:
           - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
           - type: 'null'
 x-lacunas:
-- "RN-CH-07, decisão de 12/11/2026: manutenção Reaberto passa por triagem explícita para Orçamento ou Agendado. Outras transições fora de sequência continuam proposta. Código decidido em 16/11/2026: transição não permitida responde 409 CHAMADO_ESTADO_INVALIDO (antes CHAMADO_TRANSICAO_INVALIDA, 422); o texto da mensagem segue Proposta."
-- 'Chamado "aberto" em RN-CH-11: tratado como não concluído; ajustar urgência de chamado concluído responde 422
-  (interpretação Proposta).'
+- 'RN-CH-07, decisão de 12/11/2026: manutenção Reaberto passa por triagem explícita para Orçamento ou Agendado. Outras transições fora de sequência continuam proposta. Código decidido em 16/11/2026: transição não permitida responde 409 CHAMADO_ESTADO_INVALIDO (antes CHAMADO_TRANSICAO_INVALIDA, 422); o texto da mensagem segue Proposta.'
+- 'Chamado "aberto" em RN-CH-11: tratado como não concluído; ajustar urgência de chamado concluído responde 422 (interpretação Proposta).'
 - 'Estado de `empresa_manutencao` (ativa ou não) não é definido nos docs: omitido do DTO.'
-- RF-RC e RF-SC citados no pedido da tarefa não existem no PRD; os IDs reais do épico são RF-RS (reclamações e score)
-  e RF-PE (pesquisa).
-- 'Score no painel de reclamações (RF-RS-03, ADR-010): o DTO não carrega score; o painel faz chamadas adicionais
-  a `GET /v1/score` com `escopo=reclamacao` (`comum.yaml`). Devolver o score em lote é ponto a avaliar.'
-- "RN-RC-13: consulta e decisão de denúncia atribuída constam de comum.yaml; decisões de 12/11/2026 permitem sem ação ou ocultação com motivo/histórico, sem score automático. Projeção contra desanonimização e ciclo técnico completo ainda exigem revisão."
-- 'Nota dos setores da pesquisa mensal (RF-PE-04): `GET /v1/notas-dos-setores` (`comum.yaml`) devolve o mesmo que
-  o síndico veria (RN-PE-08, RN-PE-09), então não há operação própria. Score de funcionário: `GET /v1/score` (`escopo=funcionario`).'
+- RF-RC e RF-SC citados no pedido da tarefa não existem no PRD; os IDs reais do épico são RF-RS (reclamações e score) e RF-PE (pesquisa).
+- 'Score no painel de reclamações (RF-RS-03, ADR-010): o DTO não carrega score; o painel faz chamadas adicionais a `GET /v1/score` com `escopo=reclamacao` (`comum.yaml`). Devolver o score em lote é ponto a avaliar.'
+- 'RN-RC-13: consulta e decisão de denúncia atribuída constam de comum.yaml; decisões de 12/11/2026 permitem sem ação ou ocultação com motivo/histórico, sem score automático. Projeção contra desanonimização e ciclo técnico completo ainda exigem revisão.'
+- 'Nota dos setores da pesquisa mensal (RF-PE-04): `GET /v1/notas-dos-setores` (`comum.yaml`) devolve o mesmo que o síndico veria (RN-PE-08, RN-PE-09), então não há operação própria. Score de funcionário: `GET /v1/score` (`escopo=funcionario`).'
 - Decisão de recurso (RN-RC-07) é de `comum.yaml` (`/v1/recursos`); não duplicada aqui.
-- Ordenação padrão do painel de reclamações (`aberta_em`) e o filtro `a_julgar` são Proposta; RF-RS-03 só pede ordenar
-  por data e por score.
-- Códigos de erro `RECLAMACAO_NAO_E_O_JULGADOR` e `RECLAMACAO_PENDENTE_SEM_JULGADOR` e seus textos são Proposta
-  (a tabela 5.1 define o julgador, não a mensagem).
-- 'Resposta do síndico à resposta do destinatário em comunicado individual (RF-CO-02/03, RN-CO-03): os docs descrevem
-  a conversa no histórico dos dois, mas não o envio de mensagem seguinte pelo síndico. Sem operação.'
-- 'Estados da sugestão de comunicado: só "Aguardando o síndico" é nomeado (RN-CO-05); `enviada` e `descartada` são
-  códigos Propostos.'
-- 'Listar comunicados enviados e a confirmação de leitura foram tratados como função de síndico (subsíndico só em
-  substituição): a matriz só tem a linha "Enviar comunicados gerais e individuais".'
-- 'Ciclos de vida de reunião, eleição e candidatura não estão definidos nos docs (só Encerrada, Sem quórum e Empate
-  para votação): `estado` é texto livre nesses DTOs e os exemplos usam códigos ilustrativos.'
+- Ordenação padrão do painel de reclamações (`aberta_em`) e o filtro `a_julgar` são Proposta; RF-RS-03 só pede ordenar por data e por score.
+- Códigos de erro `RECLAMACAO_NAO_E_O_JULGADOR` e `RECLAMACAO_PENDENTE_SEM_JULGADOR` e seus textos são Proposta (a tabela 5.1 define o julgador, não a mensagem).
+- 'Resposta do síndico à resposta do destinatário em comunicado individual (RF-CO-02/03, RN-CO-03): os docs descrevem a conversa no histórico dos dois, mas não o envio de mensagem seguinte pelo síndico. Sem operação.'
+- 'Estados da sugestão de comunicado: só "Aguardando o síndico" é nomeado (RN-CO-05); `enviada` e `descartada` são códigos Propostos.'
+- 'Listar comunicados enviados e a confirmação de leitura foram tratados como função de síndico (subsíndico só em substituição): a matriz só tem a linha "Enviar comunicados gerais e individuais".'
+- 'Ciclos de vida de reunião, eleição e candidatura não estão definidos nos docs (só Encerrada, Sem quórum e Empate para votação): `estado` é texto livre nesses DTOs e os exemplos usam códigos ilustrativos.'
 - 'Formato de `quorum_regra`: "definido conforme a convenção" (RN-VO-02), sem estrutura nos docs; texto livre.'
 - 'RN-VO-16 (unidade em atraso não vota) em voto presencial: os docs não dizem se vale; não modelado.'
-- "Regra de produto de 13/11/2026, atualizada em 15/11/2026: ver `docs/01-produto/06-autogestao-e-conducao-eleitoral.md` e RN-PL-08/RN-VO-13. Impacto aqui: abertura e encerramento na interface comum seguem a sequência de RN-VO-13; concessão inicial e prova de ausência têm produto aprovado no registro 06, seção 2.1; contratos estruturais/controles ainda pendentes. Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano."
-- "Apuração do turno é computada pelo sistema após encerramento autorizado pelo condutor legitimado de RN-VO-13 em qualquer plano. Segundo empate ou ausência de elegível resulta inconclusivo, sem vencedor automático (RN-VO-07). Sigilo e substituição ainda exigem proposta."
-- "Exportação financeira assíncrona com consulta e arquivo privado aprovada em 12/11/2026, para todo pedido. Códigos técnicos de acompanhamento são proposta; TTL, retenção e limites operacionais continuam pendentes."
-- Códigos sem acento das categorias financeiras, de `autor_papel` e de `origem` são Proposta de nomenclatura; os
-  nomes oficiais são os de RN-FI-32 e RN 12.4.
-- Totais do filtro de lançamentos têm operação própria (`/financas/lancamentos/totais`) para manter o envelope de
-  lista do guia; é Proposta.
-- 'Mascaramento do documento na lista de bloqueio: RF-AD-15 diz nome, documento e motivo; os docs não definem máscara.
-  Exemplo fictício, sem máscara.'
-- 'Solicitação de cobrança extra: o MER/DER liga `lote_cobranca_extra` a `solicitacao`, mas o tipo e o ciclo próprios
-  do pedido não são definidos, e RN-PL-03 não diz se ele consome a franquia. Rota e tipo `cobranca_extra` são Proposta.'
+- 'Regra de produto de 13/11/2026, atualizada em 15/11/2026: ver `docs/01-produto/06-autogestao-e-conducao-eleitoral.md` e RN-PL-08/RN-VO-13. Impacto aqui: abertura e encerramento na interface comum seguem a sequência de RN-VO-13; concessão inicial e prova de ausência têm produto aprovado no registro 06, seção 2.1; contratos estruturais/controles ainda pendentes. Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano.'
+- Apuração do turno é computada pelo sistema após encerramento autorizado pelo condutor legitimado de RN-VO-13 em qualquer plano. Segundo empate ou ausência de elegível resulta inconclusivo, sem vencedor automático (RN-VO-07). Sigilo e substituição ainda exigem proposta.
+- Exportação financeira assíncrona com consulta e arquivo privado aprovada em 12/11/2026, para todo pedido. Códigos técnicos de acompanhamento são proposta; TTL, retenção e limites operacionais continuam pendentes.
+- Códigos sem acento das categorias financeiras, de `autor_papel` e de `origem` são Proposta de nomenclatura; os nomes oficiais são os de RN-FI-32 e RN 12.4.
+- Totais do filtro de lançamentos têm operação própria (`/financas/lancamentos/totais`) para manter o envelope de lista do guia; é Proposta.
+- 'Mascaramento do documento na lista de bloqueio: RF-AD-15 diz nome, documento e motivo; os docs não definem máscara. Exemplo fictício, sem máscara.'
+- 'Solicitação de cobrança extra: o MER/DER liga `lote_cobranca_extra` a `solicitacao`, mas o tipo e o ciclo próprios do pedido não são definidos, e RN-PL-03 não diz se ele consome a franquia. Rota e tipo `cobranca_extra` são Proposta.'
 - 'Totais do painel de inadimplência (soma de unidades e valor) não são pedidos pelos docs: sem operação.'
-- 'Papel do síndico profissional nas operações de substituição (matriz: "Ativar substituição" tem a coluna Síndico
-  profissional) tratado como o do síndico.'
+- 'Papel do síndico profissional nas operações de substituição (matriz: "Ativar substituição" tem a coluna Síndico profissional) tratado como o do síndico.'
 - 'Gerir o cadastro de empresas além de criar e listar (editar, desativar): os docs só falam em cadastrar (RF-AD-14).'
+- 'RM-21, decisão de Pedro em 29/11/2026 (C21-07): a substituição cobre só a ausência programada, com a mesma forma de administradora.yaml; emergência e vacância, com prova e dois representantes locais independentes (RN-CD-12, decisão 4A/AG-03), ficam para o RM-22. O esquema legado de substituição do síndico foi removido.'
+- 'RM-21 (C21-08): o titular registra a própria ausência em qualquer modalidade, como exceção à RN-CD-06 apoiada em RN-CD-12 e RF-AD-13; a substituição fica em /v1/sindico/substituicao, fora de /v1/sindico/gestao.'
 
 x-decisoes-12-11-2026:
 - "Eleição regular: abertura removida desta interface; usar administradoraAbrirEleicao e administradoraEncerrarEleicao. Consulta do síndico preservada conforme permissões."

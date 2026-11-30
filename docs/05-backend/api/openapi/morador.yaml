@@ -42,7 +42,7 @@ paths:
     get:
       operationId: moradorConsultarCondominio
       summary: Consulta os dados do condomínio ativo
-      description: Devolve nome, blocos e as formas de pagamento aceitas, para montar as telas do morador. Só o condomínio do cabeçalho `X-Condominio-Id` (RN-CD-05).
+      description: 'Devolve nome, blocos e as formas de pagamento aceitas, para montar as telas do morador. Só o condomínio do cabeçalho `X-Condominio-Id` (RN-CD-05). Na fase 2 ainda não existe o módulo de cobrança: `cobranca_ativa` devolve `false` e `meios_cobranca_aceitos` devolve `[]` até a cobrança entrar (RN-FI-01, RN-FI-02; C21-15, 29/11/2026). `blocos` vem vazio em condomínio sem bloco (E2 A).'
       tags:
       - condominio
       security:
@@ -72,10 +72,12 @@ paths:
                 blocos:
                 - id: 3f6c1a52-8b1e-4d3a-9a0e-5c1d2b7e9f10
                   nome: Bloco A
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -92,11 +94,12 @@ paths:
       - RN-CD-17
       - RN-FI-01
       - RN-FI-02
+      - RN-CD-03
   /v1/morador/unidade:
     get:
       operationId: moradorConsultarUnidadeAtiva
       summary: Consulta a unidade ativa
-      description: Dados da unidade do cabeçalho `X-Unidade-Id` (obrigatório) e o vínculo do usuário com ela. Para inquilino, traz o fim do contrato, que limita reservas e visitas recorrentes (RN-CD-22). A escolha da unidade ativa é de `/v1/eu/*`.
+      description: Dados da unidade do cabeçalho `X-Unidade-Id` (obrigatório) e o vínculo do usuário com ela. Para inquilino, traz o fim do contrato, que limita reservas e visitas recorrentes (RN-CD-22). A escolha da unidade ativa é de `/v1/eu/*`. `X-Unidade-Id` de unidade sem vínculo do usuário, de outro condomínio ou inexistente responde `403 VINCULO_INVALIDO` com o mesmo corpo (C21-11).
       tags:
       - condominio
       security:
@@ -126,10 +129,12 @@ paths:
                 responsavel_financeiro:
                   ordinarias: true
                   extraordinarias: false
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -144,6 +149,7 @@ paths:
       - RN-CD-05
       - RN-CD-22
       - RN-FI-03
+      - RN-CD-03
   /v1/morador/areas:
     get:
       operationId: moradorListarAreas
@@ -5922,14 +5928,20 @@ components:
           - type: 'null'
         situacao_ocupacao:
           type: string
-          description: 'Situação ocupacional da unidade (não é inadimplência). Valores do MER/DER: lacuna de enumeração.'
+          enum:
+          - residida_pelo_proprietario
+          - alugada
+          - desocupada
+          description: Situação ocupacional da unidade (não é inadimplência), mesmo enum de `UnidadeAdministradora.situacao_ocupacao` (código do proprietário residente é Proposta).
+          examples:
+          - alugada
         meu_vinculo:
           type: string
           enum:
-          - proprietario
+          - proprietario_representante
           - inquilino
           - dependente
-          description: Vínculo do usuário com a unidade ativa (MER/DER 4.2).
+          description: Vínculo do usuário com a unidade ativa (MER `vinculo_unidade.tipo`; enum único em todo o contrato, C21-04).
         morador_habilitado:
           type: boolean
           description: O usuário é o morador habilitado da unidade (RN-CD-04).

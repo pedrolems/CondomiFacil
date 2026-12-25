@@ -42,7 +42,9 @@ test('(a) db:instalar aplica todas as migrations do zero e termina com validate 
       'documento_versao',
       'episodio_moradia',
       'evento_saida',
+      'funcionario',
       'habilitacao_unidade',
+      'mandato',
       'parametro_condominio',
       'parametro_definicao',
       'parametro_padrao',
@@ -50,6 +52,7 @@ test('(a) db:instalar aplica todas as migrations do zero e termina com validate 
       'portaria_bloco',
       'requisicao_idempotente',
       'sessao',
+      'substituicao',
       'unidade',
       'usuario',
       'versao_locacao',
@@ -83,6 +86,9 @@ test('(g) recriar o banco e recarregar o cenário dá o mesmo inventário', asyn
   expect(primeira['condomifacil.unidade']).toMatch(/^9:/);
   expect(primeira['condomifacil.bloco']).toMatch(/^4:/);
   expect(primeira['condomifacil.habilitacao_unidade']).toMatch(/^6:/);
+  expect(primeira['condomifacil.mandato']).toMatch(/^9:/);
+  expect(primeira['condomifacil.substituicao']).toMatch(/^1:/);
+  expect(primeira['condomifacil.funcionario']).toMatch(/^6:/);
   expect(segunda).toEqual(primeira);
   console.log('inventário restaurado:', primeira);
 });

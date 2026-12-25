@@ -143,6 +143,16 @@ export interface EventoSaida {
   ultimo_erro_sanitizado: string | null;
 }
 
+export interface Funcionario {
+  admitido_em: Timestamp;
+  condominio_id: string;
+  desligado_em: Timestamp | null;
+  empresa_nome: string | null;
+  id: Generated<string>;
+  setor: string;
+  vinculo_condominio_id: string;
+}
+
 export interface HabilitacaoUnidade {
   condominio_id: string;
   fim: Timestamp | null;
@@ -151,6 +161,19 @@ export interface HabilitacaoUnidade {
   registrado_por_id: string;
   unidade_id: string;
   vinculo_unidade_id: string;
+}
+
+export interface Mandato {
+  condominio_id: string;
+  encerramento_motivo: string | null;
+  fim: Timestamp | null;
+  funcao: string;
+  id: Generated<string>;
+  inicio: Timestamp;
+  registrado_por_id: string;
+  unidade_referencia_id: string | null;
+  usuario_id: string | null;
+  vinculo_condominio_id: string;
 }
 
 export interface ParametroCondominio {
@@ -224,6 +247,19 @@ export interface Sessao {
   usuario_id: string;
 }
 
+export interface Substituicao {
+  ativado_por_id: string;
+  condominio_id: string;
+  desativado_por_id: string | null;
+  fim: Timestamp | null;
+  fim_previsto: Timestamp;
+  id: Generated<string>;
+  inicio: Timestamp;
+  mandato_sindico_id: string;
+  mandato_subsindico_id: string;
+  motivo: string | null;
+}
+
 export interface Unidade {
   bloco_id: string | null;
   condominio_id: string;
@@ -291,7 +327,9 @@ export interface DB {
   documento_versao: DocumentoVersao;
   episodio_moradia: EpisodioMoradia;
   evento_saida: EventoSaida;
+  funcionario: Funcionario;
   habilitacao_unidade: HabilitacaoUnidade;
+  mandato: Mandato;
   parametro_condominio: ParametroCondominio;
   parametro_definicao: ParametroDefinicao;
   parametro_padrao: ParametroPadrao;
@@ -299,6 +337,7 @@ export interface DB {
   portaria_bloco: PortariaBloco;
   requisicao_idempotente: RequisicaoIdempotente;
   sessao: Sessao;
+  substituicao: Substituicao;
   unidade: Unidade;
   usuario: Usuario;
   versao_locacao: VersaoLocacao;

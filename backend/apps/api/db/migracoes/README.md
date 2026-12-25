@@ -15,6 +15,9 @@ Migrations SQL versionadas do Flyway 13.12.2 OSS (ADR-008, aceito com ressalvas 
 | `V202612250001__estrutura_do_condominio.sql` | RM-21: `condominio.modalidade_gestao` (nula nas linhas existentes; `app_user` só lê), `bloco`, `unidade` (bloco opcional, identificação única com bloco nulo tratado como valor, `versao` para concorrência otimista), `portaria` e `portaria_bloco` (única com DELETE do `app_user`); constraint trigger diferida `portaria_blocos_coerentes` |
 | `V202612250002__vinculos_e_locacao.sql` | RM-21: `vinculo_condominio` (o titular lê os próprios sem condomínio aberto, E7), `contrato_locacao`, `versao_locacao` (imutável; fim contratual exclusivo), `vinculo_unidade` (inquilino igual ao do contrato e responsável da mesma unidade por FK composta) e `episodio_moradia` (sem sobreposição por pessoa e unidade) |
 | `V202612250003__habilitacao_da_unidade.sql` | RM-21: `habilitacao_unidade` e a constraint trigger diferida `unidade_habilitado_coerente` (RN-CD-04, 18 e 24) |
+| `V202612250004__mandato.sql` | RM-21: `mandato` (fim pode ser futuro), com constraints `EXCLUDE` para um síndico, um subsíndico, unidades diferentes entre síndico morador e subsíndico (RN-CD-10, RN-VO-04) e conselheiro sem sobreposição; o `app_user` só antecipa o fim, com motivo; tipo `chave_uuid` |
+| `V202612250005__substituicao.sql` | RM-21: `substituicao` (só ausência programada, C21-07), sem sobreposição do período efetivo; beneficiário não ativa nem desativa (RN-CD-12 e 28); o `app_user` só registra o retorno; estado derivado na leitura |
+| `V202612250006__funcionario.sql` | RM-21: `funcionario` (um por vínculo; `empresa_nome` preenchido = terceirizado); desligado é imutável |
 
 Exceções sem RLS (ADR-007): só `sessao`, `desafio_acesso` e `controle_login`, listadas em `test/isolamento/apoio.ts`; o `app_user` não tem privilégio nelas.
 
@@ -22,6 +25,8 @@ RM-21, decisões de modelagem:
 
 - Vigências são `[inicio, fim)` e vigente é `fim is null` (em `contrato_locacao`, `encerrado_em is null`). Fim futuro é recusado (`fim_nao_futuro`), porque deixaria dois vigentes sem violar os índices únicos parciais; use o `now()` do banco. O `app_user` só encerra: linha encerrada não é alterada nem reaberta.
 - Concorrência sem `btree_gist`: escrever habilitação, associação de portaria ou episódio regrava a linha da unidade ou da portaria sem alterá-la, o que serializa as transações. A segunda recebe 23505, 23514 ou 23P01 no `READ COMMITTED` e 40001 no `REPEATABLE READ`. Para evitar impasse (40P01), o serviço deve alterar ou bloquear a unidade antes das demais tabelas.
+- `mandato` e `substituicao` não seguem a regra de vigência acima: `mandato.fim` e `fim_previsto` podem ser futuros, e vigente é agora em `[inicio, fim)`. A sobreposição é recusada por `EXCLUDE` (23P01) em qualquer nível de isolamento. Sem `btree_gist`, a igualdade de uuid é feita com o tipo de intervalo `chave_uuid` (`[x, x]`). Duas inclusões exatamente simultâneas podem terminar em 40P01 para uma delas, que pode ser repetida.
+- `mandato.usuario_id` não está no MER: é cópia do usuário do vínculo, preenchida só por gatilho, para as regras por pessoa.
 - `estado` de `condominio`, `bloco`, `portaria`, `vinculo_condominio` e `contrato_locacao` ficou fora: os valores não estão enumerados na documentação.
 
 ## Regras

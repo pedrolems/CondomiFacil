@@ -23,7 +23,7 @@ Sobe o contêiner (`db/compose.yaml`, só em `127.0.0.1:54320`), cria ou atualiz
 | Comando (`pnpm --filter @condomifacil/api ...`) | Efeito |
 | --- | --- |
 | `db:instalar` | Instalação limpa descrita acima |
-| `db:seed` | Carrega o seed manual (três condomínios e os documentos globais fictícios com versão 1) como `fixtures`; repetir só informa "já pronto" |
+| `db:seed` | Carrega o seed manual (três condomínios com unidades, moradores, mandatos, funcionários e uma substituição encerrada, e os documentos globais fictícios com versão 1) como `fixtures`; repetir só informa "já pronto" |
 | `db:flyway <comando>` | Flyway no banco local (`info`, `validate`, `migrate`) |
 | `test:banco` | Testes de banco real em `test/isolamento/` (rodam `db:instalar` no banco `condomifacil_teste`) |
 | `db:parar` | Remove o contêiner e o volume |

@@ -1,9 +1,11 @@
 // Seed manual mínimo: três condomínios fictícios (RM-25) e os documentos globais fictícios com a
-// versão 1 publicada (RM-20), mais unidades e moradores (RM-21); o Beta não tem blocos.
+// versão 1 publicada (RM-20), mais unidades, moradores, mandatos e
+// funcionários (RM-21); o Beta não tem blocos e tem síndico profissional.
 import {
   condominio,
   documento,
   documentoVersao,
+  governanca,
   juntar,
   type Manifesto,
   moradores,
@@ -40,16 +42,21 @@ const GAMA = condominio(CENARIO, 'gama', {
   modalidade_gestao: 'gestao_suporte',
 });
 
-const MORADORES = [
-  moradores(CENARIO, ALFA, { comBlocos: true }),
-  moradores(CENARIO, BETA, { comBlocos: false }),
-  moradores(CENARIO, GAMA, { comBlocos: true }),
-];
+const MORADORES_ALFA = moradores(CENARIO, ALFA, { comBlocos: true });
+const MORADORES_BETA = moradores(CENARIO, BETA, { comBlocos: false });
+const MORADORES_GAMA = moradores(CENARIO, GAMA, { comBlocos: true });
 
 export const SEED_MANUAL: Manifesto = {
   cenario: CENARIO,
   condominios: [ALFA, BETA, GAMA],
   documentos: DOCUMENTOS,
   documentoVersoes: DOCUMENTOS.map((d) => documentoVersao(CENARIO, d, 1)),
-  ...juntar(MORADORES),
+  ...juntar([
+    MORADORES_ALFA,
+    MORADORES_BETA,
+    MORADORES_GAMA,
+    governanca(CENARIO, ALFA, MORADORES_ALFA, { comSubstituicao: true }),
+    governanca(CENARIO, BETA, MORADORES_BETA, { profissional: true }),
+    governanca(CENARIO, GAMA, MORADORES_GAMA),
+  ]),
 };

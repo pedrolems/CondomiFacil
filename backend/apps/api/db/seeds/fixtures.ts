@@ -121,6 +121,41 @@ export interface HabilitacaoUnidade {
   registrado_por_id: string;
 }
 
+export interface Mandato {
+  id: string;
+  condominio_id: string;
+  vinculo_condominio_id: string;
+  funcao: 'sindico_morador' | 'sindico_profissional' | 'subsindico' | 'conselho_fiscal';
+  unidade_referencia_id: string | null;
+  inicio: string;
+  fim: string | null;
+  encerramento_motivo: 'renuncia' | 'destituicao' | 'desligamento_profissional' | null;
+  registrado_por_id: string;
+}
+
+export interface Substituicao {
+  id: string;
+  condominio_id: string;
+  mandato_sindico_id: string;
+  mandato_subsindico_id: string;
+  inicio: string;
+  fim_previsto: string;
+  fim: string | null;
+  ativado_por_id: string;
+  desativado_por_id: string | null;
+  motivo: string | null;
+}
+
+export interface Funcionario {
+  id: string;
+  condominio_id: string;
+  vinculo_condominio_id: string;
+  setor: string;
+  empresa_nome: string | null;
+  admitido_em: string;
+  desligado_em: string | null;
+}
+
 export interface Usuario {
   id: string;
   nome: string;
@@ -224,6 +259,9 @@ export interface Manifesto {
   vinculosUnidade?: VinculoUnidade[];
   episodiosMoradia?: EpisodioMoradia[];
   habilitacoesUnidade?: HabilitacaoUnidade[];
+  mandatos?: Mandato[];
+  substituicoes?: Substituicao[];
+  funcionarios?: Funcionario[];
 }
 
 // Ordem de carga (respeita as FKs) e tabela de cada lista do manifesto. Documento e versão entram
@@ -250,6 +288,9 @@ const TABELAS = [
   ['vinculo_unidade', 'vinculosUnidade'],
   ['episodio_moradia', 'episodiosMoradia'],
   ['habilitacao_unidade', 'habilitacoesUnidade'],
+  ['mandato', 'mandatos'],
+  ['substituicao', 'substituicoes'],
+  ['funcionario', 'funcionarios'],
 ] as const;
 
 /** Factory: todas as colunas explícitas (inclusive criado_em) para o estado ser reprodutível. */
@@ -548,12 +589,110 @@ export function moradores(
   } satisfies Partial<Manifesto>;
 }
 
-/** Junta as listas de `moradores` de vários condomínios num só manifesto. */
-export function juntar(
-  partes: ReturnType<typeof moradores>[],
-): Omit<Manifesto, 'cenario' | 'condominios'> {
-  const campos = Object.keys(partes[0] ?? {}) as (keyof ReturnType<typeof moradores>)[];
-  return Object.fromEntries(campos.map((c) => [c, partes.flatMap((p) => p[c] as unknown[])]));
+/**
+ * Governança e funcionários de um condomínio (RM-21), sobre as pessoas de `moradores`: síndico
+ * (o proprietário da 101 ou, com `profissional`, uma pessoa sem unidade), subsíndico (o
+ * proprietário da 102), conselheiro sem unidade de referência, um funcionário próprio e um
+ * terceirizado. Mandatos sem prazo, para o estado não mudar com o relógio. Com
+ * `comSubstituicao`, uma substituição já encerrada. As listas saem sempre nesta ordem.
+ */
+export function governanca(
+  cenario: string,
+  cond: Condominio,
+  base: ReturnType<typeof moradores>,
+  { profissional = false, comSubstituicao = false } = {},
+) {
+  const id = (tipo: string, chave: string) => idDe(cenario, tipo, `${cond.id}:${chave}`);
+  const doCondominio = { condominio_id: cond.id };
+  const usuarios: Usuario[] = [];
+  const vinculosCondominio: VinculoCondominio[] = [];
+  const pessoa = (papel: string): VinculoCondominio => {
+    const u = usuario(cenario, `${papel}.${cond.id.slice(0, 8)}`, {
+      nome: `Pessoa Fictícia ${papel}`,
+    });
+    const v = {
+      id: id('vinculo_condominio', papel),
+      ...doCondominio,
+      usuario_id: u.id,
+      inicio: INSTANTE,
+      fim: null,
+    };
+    usuarios.push(u);
+    vinculosCondominio.push(v);
+    return v;
+  };
+  const [dono101, dono102] = base.vinculosCondominio as [VinculoCondominio, VinculoCondominio];
+  const [unidade101, unidade102] = base.unidades as [Unidade, Unidade];
+  const vSindico = profissional ? pessoa('sindico-profissional') : dono101;
+
+  const mandato = (
+    v: VinculoCondominio,
+    funcao: Mandato['funcao'],
+    unidade_referencia_id: string | null,
+  ): Mandato => ({
+    id: id('mandato', funcao),
+    ...doCondominio,
+    vinculo_condominio_id: v.id,
+    funcao,
+    unidade_referencia_id,
+    inicio: INSTANTE,
+    fim: null,
+    encerramento_motivo: null,
+    registrado_por_id: vSindico.usuario_id,
+  });
+  const sindico = profissional
+    ? mandato(vSindico, 'sindico_profissional', null)
+    : mandato(vSindico, 'sindico_morador', unidade101.id);
+  const subsindico = mandato(dono102, 'subsindico', unidade102.id);
+  const conselheiro = mandato(pessoa('conselheiro'), 'conselho_fiscal', null);
+
+  const funcionario = (papel: string, setor: string, empresa_nome: string | null): Funcionario => ({
+    id: id('funcionario', papel),
+    ...doCondominio,
+    vinculo_condominio_id: pessoa(papel).id,
+    setor,
+    empresa_nome,
+    admitido_em: '2026-01-01',
+    desligado_em: null,
+  });
+  const funcionarios = [
+    funcionario('porteiro', 'Portaria', null),
+    funcionario('limpeza', 'Limpeza', 'Empresa Fictícia de Limpeza'),
+  ];
+  const substituicoes: Substituicao[] = comSubstituicao
+    ? [
+        {
+          id: id('substituicao', '1'),
+          ...doCondominio,
+          mandato_sindico_id: sindico.id,
+          mandato_subsindico_id: subsindico.id,
+          inicio: '2026-03-01T00:00:00.000Z',
+          fim_previsto: '2026-03-16T00:00:00.000Z',
+          fim: '2026-03-14T12:00:00.000Z',
+          ativado_por_id: vSindico.usuario_id,
+          desativado_por_id: vSindico.usuario_id,
+          motivo: 'Viagem (fictício)',
+        },
+      ]
+    : [];
+
+  return {
+    usuarios,
+    vinculosCondominio,
+    mandatos: [sindico, subsindico, conselheiro],
+    substituicoes,
+    funcionarios,
+  } satisfies Partial<Manifesto>;
+}
+
+type Listas = Omit<Manifesto, 'cenario' | 'condominios'>;
+
+/** Junta as listas de `moradores` e `governanca` de vários condomínios num só manifesto. */
+export function juntar(partes: Listas[]): Listas {
+  const campos = new Set(partes.flatMap((p) => Object.keys(p) as (keyof Listas)[]));
+  return Object.fromEntries(
+    [...campos].map((c) => [c, partes.flatMap((p) => (p[c] ?? []) as unknown[])]),
+  );
 }
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');

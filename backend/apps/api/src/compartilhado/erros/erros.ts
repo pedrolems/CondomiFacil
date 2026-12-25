@@ -98,3 +98,19 @@ export class LimiteDeTaxaExcedido extends ErroDeAplicacao {
     );
   }
 }
+
+export class AceitesPendentes extends ErroDeAplicacao {
+  constructor() {
+    super(403, 'ACEITES_PENDENTES', 'Aceite os documentos atualizados para continuar.');
+  }
+}
+
+export class ModalidadeNaoPermiteAcao extends ErroDeAplicacao {
+  constructor() {
+    super(
+      403,
+      'MODALIDADE_NAO_PERMITE_ACAO',
+      'Esta ação não está disponível na forma de gestão do seu condomínio.',
+    );
+  }
+}

@@ -13,7 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { ComponentesComum } from '@condomifacil/shared-types';
-import { PerfilServico } from '../../../modulos/acesso/index.js';
+import { AceitesGuard, ContextoServico, PerfilServico } from '../../../modulos/acesso/index.js';
 import {
   AcessoServico,
   AutenticadoGuard,
@@ -30,7 +30,34 @@ export class EuController {
   constructor(
     @Inject(AcessoServico) private readonly acesso: AcessoServico,
     @Inject(PerfilServico) private readonly perfil: PerfilServico,
+    @Inject(ContextoServico) private readonly contextos: ContextoServico,
   ) {}
+
+  // Não é liberada do aceite pendente e não leva cabeçalhos de contexto (C21-10).
+  @Get('contextos')
+  @UseGuards(AceitesGuard)
+  async listarContextos(@Req() req: RequisicaoAutenticada, @Query() q: Record<string, unknown>) {
+    const { limite, depoisDe } = lerPaginacao(q);
+    const itens = await this.contextos.listar(req.autenticacao.usuarioId, limite, depoisDe);
+    const pagina = paginar(itens, limite, (i) => i.condominioId);
+    return {
+      ...pagina,
+      dados: pagina.dados.map((c): Esq['ContextoComum'] => ({
+        condominio_id: c.condominioId,
+        condominio_nome: c.condominioNome,
+        vinculo_condominio_id: c.vinculoCondominioId,
+        modalidade_gestao: c.modalidadeGestao!,
+        papeis: c.papeis,
+        unidades: c.unidades.map((u) => ({
+          unidade_id: u.unidade_id,
+          identificacao: u.identificacao,
+          bloco_nome: u.bloco_nome,
+          tipo_vinculo: u.tipo_vinculo,
+          morador_habilitado: u.morador_habilitado,
+        })),
+      })),
+    };
+  }
 
   @Get()
   obterPerfil(@Req() req: RequisicaoAutenticada): Promise<Esq['PerfilComum']> {

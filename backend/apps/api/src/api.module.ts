@@ -46,7 +46,7 @@ export class ApiComBancoModule {
         AutenticacaoBancoModule.registrar(o.bancoAutenticacao),
         EmailModule,
         AutenticacaoModule.registrar(o.acesso, { relogio: o.relogio, logger: o.logger }),
-        AcessoModule,
+        AcessoModule.registrar({ relogio: o.relogio }),
       ],
       controllers: [AcessoController, EuController],
     };

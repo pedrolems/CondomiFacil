@@ -3,9 +3,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as pacote from '@condomifacil/shared-types';
+import * as administradora from '@condomifacil/shared-types/administradora';
+import * as morador from '@condomifacil/shared-types/morador';
+import * as proprietario from '@condomifacil/shared-types/proprietario-nao-residente';
+import * as sindico from '@condomifacil/shared-types/sindico';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormatsModulo from 'ajv-formats';
-import { gerarAsyncApi, gerarOpenApi, gerarValidadores } from '../scripts/gerar.mjs';
+import { gerarAsyncApi, gerarOpenApi, gerarValidadores, PERFIS } from '../scripts/gerar.mjs';
 
 const fx = (nome) => fileURLToPath(new URL(`./fixtures/${nome}`, import.meta.url));
 const uuid = '3f6c1a52-8b1e-4d3a-9a0e-5c1d2b7e9f10';
@@ -201,4 +205,74 @@ test('P1-03: gerarValidadores falha para esquema que o Ajv estrito não aceita',
     $defs: { A: { type: 'object', palavraDesconhecida: true } },
   };
   assert.throws(() => gerarValidadores(esquema), /unknown keyword/);
+});
+
+test('RM-21: administradora e sindicoAutogestao* validam pelo mesmo esquema, com bloco_id nulo', () => {
+  const unidade = {
+    id: uuid,
+    bloco_id: null,
+    identificacao: 'Apto 101',
+    situacao_ocupacao: 'desocupada',
+  };
+  for (const validar of [
+    (dado) => administradora.validarAdministradora('res_administradoraObterUnidade_200', dado),
+    (dado) => sindico.validarSindico('res_sindicoAutogestaoObterUnidade_200', dado),
+  ]) {
+    aceito(validar(unidade));
+    rejeitado(validar({ ...unidade, bloco_id: 'x' }));
+    rejeitado(validar({ ...unidade, situacao_ocupacao: 'outra' }));
+  }
+  assert.deepEqual(
+    sindico.esquemaSindico.$defs.UnidadeAdministradora,
+    administradora.esquemaAdministradora.$defs.UnidadeAdministradora,
+  );
+});
+
+test('RM-21: morador e proprietário não residente aceitam e recusam', () => {
+  const condominio = {
+    id: uuid,
+    nome: 'Condomínio Exemplo',
+    cobranca_ativa: false,
+    meios_cobranca_aceitos: [],
+    blocos: [],
+  };
+  aceito(morador.validarMorador('res_moradorConsultarCondominio_200', condominio));
+  rejeitado(morador.validarMorador('res_moradorConsultarCondominio_200', { id: uuid }));
+  const erro = { codigo: 'NAO_ENCONTRADO', mensagem: 'x', request_id: 'req_1' };
+  const nome = 'res_proprietarioNaoResidenteConsultarUnidade_401';
+  aceito(proprietario.validarProprietarioNaoResidente(nome, erro));
+  rejeitado(proprietario.validarProprietarioNaoResidente(nome, { codigo: 'x' }));
+});
+
+test('RM-21: só o recorte é gerado e o índice não carrega os perfis', () => {
+  const esquemas = {
+    administradora: administradora.esquemaAdministradora,
+    sindico: sindico.esquemaSindico,
+    morador: morador.esquemaMorador,
+    'proprietario-nao-residente': proprietario.esquemaProprietarioNaoResidente,
+  };
+  for (const [perfil, esquema] of Object.entries(esquemas)) {
+    const geradas = Object.keys(esquema.$defs).flatMap(
+      (nome) => /^res_(.+)_2\d\d$/.exec(nome)?.[1] ?? [],
+    );
+    assert.deepEqual(geradas.sort(), [...PERFIS[perfil]].sort(), perfil);
+  }
+  assert.throws(
+    () =>
+      administradora.validarAdministradora('res_administradoraListarContratosDeLocacao_200', {}),
+    /Esquema inexistente/,
+  );
+  for (const nome of ['validarAdministradora', 'validarSindico', 'validarMorador']) {
+    assert.equal(pacote[nome], undefined, nome);
+  }
+});
+
+test('RM-21: operação inexistente no recorte faz a geração falhar', async () => {
+  const contrato = fileURLToPath(
+    new URL('../../../docs/05-backend/api/openapi/morador.yaml', import.meta.url),
+  );
+  await assert.rejects(
+    gerarOpenApi(contrato, 'urn:x', ['moradorConsultarCondominio', 'moradorNaoExiste']),
+    /Operação inexistente no contrato: moradorNaoExiste/,
+  );
 });

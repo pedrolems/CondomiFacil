@@ -7,6 +7,22 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./administradora": {
+      "types": "./dist/administradora.d.ts",
+      "default": "./dist/administradora.js"
+    },
+    "./sindico": {
+      "types": "./dist/sindico.d.ts",
+      "default": "./dist/sindico.js"
+    },
+    "./morador": {
+      "types": "./dist/morador.d.ts",
+      "default": "./dist/morador.js"
+    },
+    "./proprietario-nao-residente": {
+      "types": "./dist/proprietario-nao-residente.d.ts",
+      "default": "./dist/proprietario-nao-residente.js"
     }
   },
   "files": [
@@ -14,7 +30,7 @@
   ],
   "scripts": {
     "gerar-contratos": "node scripts/gerar.mjs",
-    "verificar-contratos": "git diff --exit-code -- src/gerado",
+    "verificar-contratos": "git diff --exit-code -- src/gerado && test -z \"$(git ls-files --others --exclude-standard -- src/gerado | tee /dev/stderr)\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.json",
     "test": "node --test test/"

@@ -106,19 +106,111 @@ function resolverRef(doc, obj) {
 
 const ehJson = (tipoMidia) => /json/.test(tipoMidia);
 
+// Recorte do RM-21 (E10): só estas operações dos contratos por perfil, mais o que elas alcançam.
+// Os nomes comuns valem para `administradora<Nome>` e `sindicoAutogestao<Nome>`.
+const CADASTRO = [
+  'ListarBlocos',
+  'CriarBloco',
+  'AtualizarBloco',
+  'ListarPortarias',
+  'CriarPortaria',
+  'AtualizarPortaria',
+  'ListarUnidades',
+  'CriarUnidade',
+  'ObterUnidade',
+  'AtualizarUnidade',
+  'DefinirMoradorHabilitado',
+  'RegistrarMudancaDeMorador',
+  'MarcarUnidadeDesocupada',
+  'RegistrarRetornoDoProprietario',
+  'ListarVinculos',
+  'PreCadastrarPessoa',
+  'ListarFuncionarios',
+  'DesligarFuncionario',
+  'CadastrarContratoDeLocacao',
+  'EncerrarContratoDeLocacao',
+];
+const SUBSTITUICAO = ['ObterSubstituicao', 'AtivarSubstituicao', 'DesativarSubstituicao'];
+export const PERFIS = {
+  administradora: [
+    ...CADASTRO,
+    'ListarMandatos',
+    'RegistrarMandato',
+    'EncerrarMandato',
+    ...SUBSTITUICAO,
+  ].map((nome) => `administradora${nome}`),
+  sindico: [
+    ...CADASTRO.map((nome) => `sindicoAutogestao${nome}`),
+    ...SUBSTITUICAO.map((nome) => `sindico${nome}`),
+  ],
+  morador: ['moradorConsultarCondominio', 'moradorConsultarUnidadeAtiva'],
+  'proprietario-nao-residente': ['proprietarioNaoResidenteConsultarUnidade'],
+};
+
+/**
+ * O bundle do Redocly nomeia componentes com trechos do JSON Pointer de `$ref` para `#/paths/...`
+ * de outro arquivo, sem desescapar (`~1v1~1...-get-responses-200`). O `$ref` para essa chave é lido
+ * como `/v1/...` e não resolve: troca o escape por `_` nas chaves e nas referências.
+ */
+function corrigirNomesDeComponentes(doc) {
+  const limpar = (texto) => texto.replace(/~[01]/g, '_');
+  return JSON.parse(JSON.stringify(doc), (chave, valor) => {
+    if (typeof valor === 'string' && valor.startsWith('#/components/')) return limpar(valor);
+    if (valor && typeof valor === 'object' && Object.keys(valor).some((k) => /~[01]/.test(k))) {
+      return Object.fromEntries(Object.entries(valor).map(([k, v]) => [limpar(k), v]));
+    }
+    return valor;
+  });
+}
+
+/** Mantém só as operações pedidas e os componentes alcançados por elas. */
+function recortar(doc, operacoes) {
+  const faltam = new Set(operacoes);
+  const paths = {};
+  for (const [rota, item] of Object.entries(doc.paths ?? {})) {
+    const mantido = Object.entries(item).filter(
+      ([, op]) => !op?.operationId || faltam.delete(op.operationId),
+    );
+    if (mantido.some(([, op]) => op?.operationId)) paths[rota] = Object.fromEntries(mantido);
+  }
+  if (faltam.size) {
+    throw new Error(`Operação inexistente no contrato: ${[...faltam].join(', ')}`);
+  }
+  const components = { securitySchemes: doc.components?.securitySchemes };
+  const visitar = (no) => {
+    if (typeof no === 'string' && no.startsWith('#/components/')) {
+      const [, , grupo, nome] = no.split('/');
+      const alvo = doc.components?.[grupo]?.[nome];
+      if (!alvo) throw new Error(`$ref sem destino: ${no}`);
+      components[grupo] ??= {};
+      if (components[grupo][nome]) return;
+      components[grupo][nome] = alvo;
+      visitar(alvo);
+    } else if (no && typeof no === 'object') {
+      Object.values(no).forEach(visitar);
+    }
+  };
+  visitar(paths);
+  return { ...doc, paths, components };
+}
+
 function montarEsquema(id, defs) {
   return { $schema: 'https://json-schema.org/draft/2020-12/schema', $id: id, $defs: defs };
 }
 
-/** Gera tipos e JSON Schema de um OpenAPI 3.1 (com `$ref` entre arquivos). */
-export async function gerarOpenApi(arquivo, id) {
+/**
+ * Gera tipos e JSON Schema de um OpenAPI 3.1 (com `$ref` entre arquivos). Com `operacoes`, só
+ * entram esses `operationId` e o que eles alcançam.
+ */
+export async function gerarOpenApi(arquivo, id, operacoes) {
   const { bundle: pacote, problems } = await bundle({
     ref: arquivo,
     config: await createConfig({}),
   });
   const erros = problems.filter((p) => p.severity === 'error');
   if (erros.length) throw new Error(`Contrato inválido: ${erros.map((e) => e.message).join('; ')}`);
-  const doc = pacote.parsed;
+  const completo = corrigirNomesDeComponentes(pacote.parsed);
+  const doc = operacoes ? recortar(completo, operacoes) : completo;
   const defs = {};
   for (const [nome, esquema] of Object.entries(doc.components?.schemas ?? {})) {
     defs[nome] = limparEsquema(esquema, `schemas/${nome}`);
@@ -227,6 +319,7 @@ export function gerarValidadores(esquema) {
 
 const ts = (nome, valor) =>
   `${CABECALHO}export const ${nome} = ${JSON.stringify(valor, null, 2)};\n`;
+const pascal = (nome) => nome.replace(/(^|-)(\w)/g, (_, __, letra) => letra.toUpperCase());
 const lf = (texto) => texto.replaceAll('\r\n', '\n');
 
 async function principal() {
@@ -249,6 +342,16 @@ async function principal() {
       ts('esquemaTempoReal', tempoReal.esquema) +
       `export const eventosTempoReal = ${JSON.stringify(tempoReal.eventos, null, 2)} as const;\n`,
   };
+  for (const [perfil, operacoes] of Object.entries(PERFIS)) {
+    const { tipos, esquema } = await gerarOpenApi(
+      resolve(contratos, `openapi/${perfil}.yaml`),
+      `urn:condomifacil:contratos:${perfil}`,
+      operacoes,
+    );
+    arquivos[`${perfil}.tipos.ts`] = CABECALHO + lf(tipos);
+    arquivos[`${perfil}.esquema.ts`] = ts(`esquema${pascal(perfil)}`, esquema);
+    arquivos[`${perfil}.validadores.ts`] = gerarValidadores(esquema);
+  }
   for (const [nome, conteudo] of Object.entries(arquivos)) {
     writeFileSync(resolve(saida, nome), conteudo);
   }

@@ -1,6 +1,6 @@
 # Regras de Negócio — CondomiFacil
 
-04/11/2026 · Atualizado em 24/11/2026 (RN-CD-02: teto de 10 códigos errados em 24 horas; RN-CD-29: troca de senha com sessão aberta; decisões de Pedro de 24/11/2026; antes, 17/11/2026, RM-08: RN-PL-09 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 25/12/2026 (bloco opcional, C21-19, decisão de Pedro de 25/12/2026: RN-CD-17; antes, 24/11/2026, RN-CD-02: teto de 10 códigos errados em 24 horas; RN-CD-29: troca de senha com sessão aberta; decisões de Pedro de 24/11/2026; antes, 17/11/2026, RM-08: RN-PL-09 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## 1. Objetivo e como ler
 
@@ -90,7 +90,7 @@ Ninguém se cadastra sozinho: todo usuário é pré-cadastrado pelo responsável
 | RN-CD-14 | A composição prevista exige conselho fiscal com um ou mais membros quando não há subsíndico (RN-VO-09). Sua ausência factual é registrada como pendência à gestão ou ao condutor eleitoral e não bloqueia o degrau eleitoral de RN-VO-13; essa ausência não torna os órgãos opcionais nem presume conselho existente (AG-06 A) |
 | RN-CD-15 | A lista de pessoas com entrada bloqueada é mantida pela administradora, com nome, documento e motivo |
 | RN-CD-16 | O suporte da plataforma só acessa condomínios do plano Gestão + Suporte, e cada acesso é registrado |
-| RN-CD-17 | O condomínio pode ter blocos (torres ou quadras) e várias portarias; cada unidade pertence a um bloco, e cada portaria atende todos os blocos ou só os definidos pela administradora |
+| RN-CD-17 | O condomínio pode ter blocos (torres ou quadras) e várias portarias; quando há blocos, cada unidade pertence a um bloco; em condomínio sem blocos (por exemplo, torre única), a unidade fica sem bloco; e cada portaria atende todos os blocos ou só os definidos pela administradora |
 | RN-CD-18 | Se o morador habilitado, o proprietário ou um responsável financeiro pedir a exclusão da conta (RF-LG-02), a administradora é avisada para definir o substituto. Enquanto a unidade estiver sem morador habilitado, ninguém reserva nem cadastra visitantes por ela; enquanto estiver sem proprietário com acesso, ela não vota Procedimento definido de LGPD é automatizado; exceções aguardam operador autorizado ainda sem função/permissão definida, sem concessão implícita. |
 | RN-CD-19 | Todo proprietário não residente recebe login próprio, com a unidade alugada ou desocupada. Ele vê e paga as cobranças de que é responsável financeiro e vê a situação das demais cobranças da unidade; vota e indica procurador (RN-VO-01); recebe os comunicados gerais para moradores ou para todos; vê as reclamações validadas e as multas contra a unidade (RN-RC-16) e as datas do contrato de locação. Não reserva, não abre chamados, não registra reclamações, não avalia funcionários, não cadastra visitantes (exceto RN-VI-10) e não tem score. Nunca vê os visitantes, chamados, reservas, encomendas nem o score do inquilino |
 | RN-CD-20 | O inquilino é cadastrado pela administradora com as datas de início e fim do contrato de locação; sem data de fim, o contrato é por prazo indeterminado. Ao ser cadastrado, ele passa a ser o morador habilitado, e o proprietário passa a não residente. Os dependentes do inquilino ficam vinculados a ele e saem junto |

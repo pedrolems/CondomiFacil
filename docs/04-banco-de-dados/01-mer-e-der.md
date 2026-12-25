@@ -1,7 +1,7 @@
 # MER e DER — CondomiFacil
 
 - **Estado:** Proposta para validação de Pedro Lemos.
-- **Data:** 08/11/2026. **Atualizado em:** 24/11/2026.
+- **Data:** 08/11/2026. **Atualizado em:** 25/12/2026 (bloco opcional resolvido, C21-19: linha de unidade e P-10; antes, 24/11/2026).
 - **Escopo:** modelo conceitual e modelo lógico de dados do MVP; sem criação de banco, migrações ou alteração das regras de produto.
 - **Limite:** os nomes, agrupamentos e mecanismos de integridade abaixo são propostas de modelagem. Nenhum ADR passa a Aceito por estar representado aqui. Os pontos da seção 9 precisam de decisão antes do modelo físico.
 
@@ -280,7 +280,7 @@ erDiagram
 | `usuario_administradora` / G | `usuario_id → usuario`, `administradora_id → administradora`, `inicio`, `fim?` | Autoriza funcionário da administradora somente nos contratos de administração válidos |
 | `administracao_condominio` / C | `administradora_id → administradora`, `inicio`, `fim?` | N:M histórico; no máximo uma administradora operacional vigente como proposta a validar, não contrato jurídico imposto pelo modelo |
 
-Em condomínios sem blocos, `unidade.bloco_id` fica nulo nesta proposta. Quando blocos são usados, o vínculo passa a ser obrigatório. Isso resolve a representação lógica sem inventar um bloco fictício; a ambiguidade da redação de RN-CD-17 é registrada em P-10.
+Em condomínios sem blocos, `unidade.bloco_id` fica nulo nesta proposta. Quando blocos são usados, o vínculo passa a ser obrigatório. Isso resolve a representação lógica sem inventar um bloco fictício; a ambiguidade da redação de RN-CD-17, registrada em P-10, foi resolvida em 25/12/2026 (decisão de Pedro).
 
 ### 4.3 Planos da plataforma, solicitações e parâmetros
 
@@ -892,7 +892,7 @@ Nenhum silêncio significa aprovação. O restante do modelo pode ser revisado e
 | P-07 — parcialmente resolvida em 12/11/2026 | Fila offline separada do cache | Preservar fila pendente protegida até sincronização/tratamento explícito; cache continua apagável | Retenção, acesso após logout e tratamento operacional ainda dependem de desenho/revisão |
 | P-08 — direção aceita em 12/11/2026 | Fontes financeiras restritas e projeções diárias por categoria | Pedro aprovou o desenho; ADR-010 ajustado neste ponto, sem aceitação integral | Estrutura física, retenção e índices ainda a validar |
 | P-09 | Quais prazos de retenção e anonimização para auditoria, arquivos, notificações, pesquisa e finanças? | Nenhum prazo novo fixado; manter catálogo por finalidade e política de exclusão/restauração | Jurídico/segurança/Pedro; bloqueia política física de expurgo |
-| P-10 | Cardinalidades não explícitas: blocos opcionais, uma administradora vigente, uma lista ativa por reserva, reentrada de visitante no mesmo dia e escopo da procuração | Ambiguidades expostas nas tabelas; escolhas limitadas são propostas, sem mudar fontes **Recorte da fase 2 decidido por E2 (opção A, Pedro, 21/11/2026):** blocos opcionais (`bloco_id` nulo) e no máximo uma administradora operacional vigente, com restrição de vigência; listas, reentrada e procuração ficam fora (fases 3 e 4). Fora do recorte, segue como está. | Pedro; revisar antes de restrições físicas que poderiam recusar caso legítimo |
+| P-10 | Cardinalidades não explícitas: blocos opcionais, uma administradora vigente, uma lista ativa por reserva, reentrada de visitante no mesmo dia e escopo da procuração | Ambiguidades expostas nas tabelas; escolhas limitadas são propostas, sem mudar fontes **Recorte da fase 2 decidido por E2 (opção A, Pedro, 21/11/2026):** blocos opcionais (`bloco_id` nulo) e no máximo uma administradora operacional vigente, com restrição de vigência; listas, reentrada e procuração ficam fora (fases 3 e 4). Fora do recorte, segue como está. **Blocos resolvido em 25/12/2026 (decisão de Pedro, C21-19):** bloco opcional; RN-CD-17 e RF-AD-17 ajustados. | Pedro; revisar antes de restrições físicas que poderiam recusar caso legítimo |
 | P-11 — parcialmente resolvida em 12/11/2026 | Episódio, reversão e julgador | Caso/score permanecem no episódio original; defesa/recurso próprios restritos após saída. Reversão devolve perda efetiva; perda de função reatribui pela tabela vigente e retira acesso antigo | Projeção do acesso histórico depende de privacidade; crédito após troca de responsável continua pendente |
 | P-12 | Identificador anônimo da pesquisa, rotação da chave e direitos do titular | ADR-010 é proposta; sem afirmar anonimato criptográfico absoluto nem armazenamento de autor aberto | Engenharia/segurança/jurídico; validação antes de implementação |
 | P-13 — resolvida em 08/11/2026 — decisão de Pedro | Onde guardar webhook sem correlação válida | Entidade global `evento_gateway_quarentena`, fora do RLS dos condomínios, lida só pelo backend e pelo Admin da plataforma; ao correlacionar, cria o `evento_gateway` no condomínio certo. Prazo de retenção segue em P-09 | Estrutura física e campos específicos ainda dependem do gateway (P-06) |

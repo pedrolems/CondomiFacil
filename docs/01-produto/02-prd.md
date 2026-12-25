@@ -1,6 +1,6 @@
 # PRD — CondomiFacil
 
-03/11/2026 · Atualizado em 24/11/2026 (RF-AC-01, RF-AC-03 e SEG-04: teto de 10 códigos errados em 24 h; RF-AC-09: troca de senha com sessão aberta; decisões de Pedro de 24/11/2026; antes, 17/11/2026, RM-08: requisitos do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+03/11/2026 · Atualizado em 25/12/2026 (bloco opcional, C21-19, decisão de Pedro de 25/12/2026: RF-AD-17; antes, 24/11/2026, RF-AC-01, RF-AC-03 e SEG-04: teto de 10 códigos errados em 24 h; RF-AC-09: troca de senha com sessão aberta; decisões de Pedro de 24/11/2026; antes, 17/11/2026, RM-08: requisitos do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## 1. Visão geral
 
@@ -213,7 +213,7 @@ São 155 requisitos em 14 módulos (154 do MVP e 1 da versão 2, RF-FI-14), cada
 | RF-AD-14 | Cadastrar empresas de manutenção | Administradora, Síndico | Nome, serviço e telefone; sem login |
 | RF-AD-15 | Manter lista de pessoas com entrada bloqueada | Administradora | Nome, documento e motivo |
 | RF-AD-16 | Contar solicitações de suporte por mês | Sistema | Plano Gestão + Suporte: franquia mensal de 10 (até 150 unidades), 25 (151 a 300) ou 50 (301 a 600), sob consulta acima de 600; excedente cobrado a R$ 15 por solicitação |
-| RF-AD-17 | Cadastrar blocos (torres ou quadras) e portarias | Administradora, Suporte | Cada portaria atende todos os blocos ou só os escolhidos; unidades vinculadas a um bloco |
+| RF-AD-17 | Cadastrar blocos (torres ou quadras) e portarias | Administradora, Suporte | Cada portaria atende todos os blocos ou só os escolhidos; quando há blocos, cada unidade é vinculada a um bloco; sem blocos (por exemplo, torre única), a unidade fica sem bloco |
 | RF-AD-18 | Cadastrar o inquilino com as datas de início e fim do contrato de locação | Administradora, Suporte | O inquilino vira morador habilitado e o proprietário passa a não residente; sem data de fim, prazo indeterminado; dependentes vinculados ao inquilino (RN-CD-20) |
 | RF-AD-19 | Pedir o cadastro, a renovação ou o encerramento do inquilino | Proprietário não residente | Mesma fila de RF-AD-02; conta como solicitação no Gestão + Suporte (RN-CD-23) |
 | RF-AD-20 | Avisar o fim do contrato e desativar o inquilino sem renovação | Sistema | Aviso 30 dias antes; desativação 7 dias após o fim; a unidade fica desocupada (RN-CD-21) |

@@ -1052,7 +1052,7 @@ paths:
     post:
       operationId: administradoraCriarUnidade
       summary: Cadastra uma unidade
-      description: Cadastra apartamento, casa ou sala. O bloco é opcional (`bloco_id` nulo; E2 A, 21/11/2026, que diverge do texto de RN-CD-17, ver `x-lacunas`). A unidade nasce `desocupada`, sem morador habilitado (RN-CD-04, RN-CD-24; decisão de Pedro em 29/11/2026, C21-01); ela passa a ocupada por `administradoraCadastrarContratoDeLocacao` (inquilino) ou por `administradoraRegistrarRetornoDoProprietario` (proprietário representante já pré-cadastrado).
+      description: Cadastra apartamento, casa ou sala. O bloco é opcional (`bloco_id` nulo; E2 A, 21/11/2026; RN-CD-17 ajustada em 25/12/2026). A unidade nasce `desocupada`, sem morador habilitado (RN-CD-04, RN-CD-24; decisão de Pedro em 29/11/2026, C21-01); ela passa a ocupada por `administradoraCadastrarContratoDeLocacao` (inquilino) ou por `administradoraRegistrarRetornoDoProprietario` (proprietário representante já pré-cadastrado).
       tags:
       - condominio
       security:
@@ -13778,7 +13778,8 @@ x-lacunas:
 - 'Limites de taxa e política de versão mínima do app: lacunas do guia. A guarda da `Idempotency-Key` é de 24 h (E17, 20/11/2026).'
 - 'Código `RECEITA_AVULSA_COM_COBRANCA_ATIVA` (receita avulsa fora de `outras_receitas` com o módulo de cobrança ligado): Proposta, as fontes só dizem que a regra vale com o módulo desligado (RN-FI-24).'
 - 'Avaliações de atendimento agregadas (RF-CH-10): as fontes não dizem se a distribuição por estrelas também se esconde com menos de 3 avaliações (RN-CH-20 cita a média); aqui ela fica nula, como Proposta. Os caminhos `/v1/administradora/avaliacoes-atendimento/*` são Proposta.'
-- 'RM-21, decisão de Pedro em 29/11/2026 (C21-19, divergência aberta, não resolvida): o bloco é opcional (E2 A, `bloco_id` nulo), mas RN-CD-17 diz que "cada unidade pertence a um bloco" e RF-AD-17 fala em "unidades vinculadas a um bloco". O texto das RN e dos RF não foi alterado; `listarUnidades` não tem valor "sem bloco" no filtro `bloco_id`.'
+- 'RM-21 (C21-19, resolvida em 25/12/2026, decisão de Pedro: bloco opcional; RN-CD-17 e RF-AD-17 ajustados): `listarUnidades` não tem valor "sem bloco" no filtro `bloco_id`.'
+- 'RM-21 (C21-19): o contrato não define código de erro para unidade sem bloco em condomínio que tem blocos.'
 - 'RM-21 (C21-18): o histórico de morador habilitado e de `episodio_moradia` fica no banco e na auditoria; não há operação de leitura na fase 2.'
 - 'RM-21 (C21-07): emergência e vacância, com prova e dois representantes locais independentes (RN-CD-12, decisão 4A/AG-03), não têm operação aqui; ficam para o RM-22 e a verificação restrita do Admin (BL-DV-06). As operações de substituição cobrem só a ausência programada.'
 - Estado do contrato de locação (`contrato_locacao.estado`) não é enumerado nos docs; `ContratoLocacaoAdministradora` não traz `estado`.

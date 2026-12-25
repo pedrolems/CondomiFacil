@@ -1,6 +1,6 @@
 # Histórias de Usuário e Critérios de Aceite — CondomiFacil
 
-04/11/2026 · Atualizado em 24/11/2026 (US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 25/12/2026 (bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## Como ler
 
@@ -209,6 +209,7 @@ Como administradora de um condomínio grande, quero cadastrar blocos e portarias
 Requisitos: RF-AD-17 · RN-CD-17
 
 - [ ] Dado blocos cadastrados, quando cadastro uma unidade, então ela fica vinculada a um bloco.
+- [ ] Dado um condomínio sem blocos, quando cadastro uma unidade, então ela fica sem bloco.
 - [ ] Dado uma portaria, quando defino os blocos que ela atende, então a lista de visitantes dessa portaria mostra só esses blocos.
 - [ ] Dado uma portaria sem blocos definidos, quando ela abre a lista, então vê todos os blocos.
 

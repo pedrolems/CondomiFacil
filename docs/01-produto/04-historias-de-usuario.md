@@ -1,6 +1,6 @@
 # Histórias de Usuário e Critérios de Aceite — CondomiFacil
 
-04/11/2026 · Atualizado em 25/12/2026 (data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 25/12/2026 (encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## Como ler
 
@@ -236,6 +236,8 @@ Requisitos: RF-AD-18, RF-AD-20, RF-AD-21, RF-FI-04 · RN-CD-04, RN-CD-20 a RN-CD
 - [ ] Dado um contrato sem data de fim, quando salvo, então ele fica por prazo indeterminado e nenhum aviso de fim é enviado.
 - [ ] Dado um contrato que termina em 30 dias, quando a rotina diária roda, então eu, o proprietário e o inquilino somos avisados.
 - [ ] Dado um contrato vencido sem renovação, quando passam 7 dias do fim, então o inquilino e os dependentes perdem o acesso, as reservas futuras são canceladas com reembolso e a unidade fica desocupada.
+- [ ] Dado um contrato ativo, quando tento encerrá-lo com data futura, então o encerramento é recusado e nada é agendado.
+- [ ] Dado o fim da locação (encerramento ou fim do contrato sem renovação), quando o inquilino ou um dependente acessa até o fim do 7º dia seguinte, no fuso do condomínio, então entra; depois disso é recusado.
 - [ ] Dado que o inquilino tenta reservar uma data depois do fim do contrato, quando escolhe o dia, então a data aparece indisponível com o motivo.
 - [ ] Dado uma unidade desocupada, quando a salvo, então ela fica sem morador habilitado e o proprietário responde pelas cobranças e pelo voto.
 

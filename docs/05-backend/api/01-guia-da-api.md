@@ -1,6 +1,6 @@
 # Guia da API — CondomiFacil
 
-**Estado:** Proposta de 10/11/2026, atualizada em 23/11/2026 (propostas de texto para `VINCULO_INVALIDO` e `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` e resposta de erro sem guarda na idempotência) e em 20/11/2026 (inclui o retry do refresh e a guarda de 24 h da idempotência), não aceita pelo Pedro. Este guia é a fonte única das convenções que os arquivos YAML de `openapi/` e `asyncapi/` seguem. Onde o texto diz **Proposta**, a escolha não vem de decisão do Pedro nem do PRD. Onde diz **Decisão do Pedro**, vem do pedido de 10/11/2026.
+**Estado:** Proposta de 10/11/2026, atualizada em 25/12/2026 (códigos do RM-21 para data futura, bloco obrigatório e nome de bloco repetido), em 23/11/2026 (propostas de texto para `VINCULO_INVALIDO` e `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` e resposta de erro sem guarda na idempotência) e em 20/11/2026 (inclui o retry do refresh e a guarda de 24 h da idempotência), não aceita pelo Pedro. Este guia é a fonte única das convenções que os arquivos YAML de `openapi/` e `asyncapi/` seguem. Onde o texto diz **Proposta**, a escolha não vem de decisão do Pedro nem do PRD. Onde diz **Decisão do Pedro**, vem do pedido de 10/11/2026.
 
 ## Índice
 
@@ -579,13 +579,21 @@ Em uso no contrato: `RESERVA_ESTADO_INVALIDO`, `VISITA_ESTADO_INVALIDO`, `ENCOME
 
 Continuam em `422` por regra violada, e não por estado, `UNIDADE_COM_CONTRATO_ATIVO` e `UNIDADE_COM_INQUILINO_ATIVO` (desocupar ou registrar o retorno sem encerrar o contrato antes): são pré-condições que dizem ao app qual operação oferecer (`administradoraEncerrarContratoDeLocacao`).
 
+**Códigos do RM-21 propostos em 25/12/2026 (código e texto são Proposta; as recusas de `saida_em` e `encerrado_em` futuros são decisão de Pedro):**
+
+| `codigo` | HTTP | Quando | Texto (Proposta) | Origem |
+| --- | --- | --- | --- | --- |
+| `DATA_FUTURA_NAO_PERMITIDA` | `422` | `saida_em` da mudança de morador, `encerrado_em` do contrato de locação ou `desde` da desocupação no futuro (em `desde`, a recusa é Proposta: consequência do banco) | "A data não pode ser futura." | RN-CD-07, RN-CD-21 |
+| `UNIDADE_BLOCO_OBRIGATORIO` | `422` | Criar ou atualizar unidade sem `bloco_id` em condomínio que tem blocos | "Escolha o bloco da unidade." | RN-CD-17 |
+| `BLOCO_NOME_JA_EXISTE` | `409` | Nome de bloco repetido no condomínio (criar e atualizar bloco) | "Já existe um bloco com este nome." | Unicidade no banco (MER, `bloco`) |
+
 **Exceção documentada: mês financeiro fechado em `422`** (decisão de Pedro em 16/11/2026). `LANCAMENTO_EM_MES_FECHADO`, `LANCAMENTO_DE_MES_FECHADO_SO_ESTORNA` e `ESTORNO_SO_EM_MES_FECHADO` dependem do estado do mês, mas ficam em `422` com os nomes atuais: são regras que dizem ao app qual ação oferecer (editar ou estornar, RN-FI-25 e RN-FI-28), não conflito de estado genérico. Não viram `MES_FINANCEIRO_ESTADO_INVALIDO`.
 
 ## 9. Idempotência
 
 | Ponto | Mecanismo | Origem |
 | --- | --- | --- |
-| POST que cobra, reserva ou altera estado | Cabeçalho `Idempotency-Key` opcional (componente `IdempotencyKey`), guardado por 24 h (E17, 20/11/2026). Mesma chave e mesmo corpo devolvem a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. No recorte do RM-21 vale para todo POST de cadastro e de estado (unidades, mudança, desocupação, retorno, pré-cadastro, desligamento, contrato de locação, mandatos e substituição, na administradora e em `/v1/sindico/gestao/*`); `PUT` é idempotente por natureza e não usa a chave (decisão de Pedro em 29/11/2026, C21-14) | **Proposta técnica, fora das RN** (`01-backend.md` 4.6). A reserva já tem trava por `EXCLUDE` no banco |
+| POST que cobra, reserva ou altera estado | Cabeçalho `Idempotency-Key` opcional (componente `IdempotencyKey`), guardado por 24 h (E17, 20/11/2026). Mesma chave e mesmo corpo devolvem a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. No recorte do RM-21 vale para todo POST de cadastro e de estado (blocos, portarias, unidades, mudança, desocupação, retorno, pré-cadastro, desligamento, contrato de locação, mandatos e substituição, na administradora e em `/v1/sindico/gestao/*`); `PUT` é idempotente por natureza e não usa a chave (decisão de Pedro em 29/11/2026, C21-14) | **Proposta técnica, fora das RN** (`01-backend.md` 4.6). A reserva já tem trava por `EXCLUDE` no banco |
 | Sincronização offline | `op_id` único por condomínio; reenvio não duplica; carga diferente com o mesmo `op_id` é recusada | ADR-003, MER/DER 4.12 |
 | Webhook | Unicidade por provedor e id do evento; repetição responde `200` sem reprocessar | `01-backend.md` 4.6, arquitetura 3.6, SEG-17 |
 | Pagamento em duplicidade | Alerta à administradora, devolução ou abatimento auditados | RN-FI-19 |

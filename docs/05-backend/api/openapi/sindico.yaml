@@ -4094,7 +4094,7 @@ paths:
     get:
       operationId: sindicoAutogestaoListarBlocos
       summary: Lista os blocos do condomínio
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarBlocos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
+      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarBlocos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).'
       tags: [autogestao]
       security:
       - bearerJwt: []
@@ -4109,7 +4109,7 @@ paths:
         '401':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/get/responses/401'
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/get/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '426':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/get/responses/426'
         '429':
@@ -4122,16 +4122,20 @@ paths:
       - RF-AD-17
       - RN-CD-17
       - US-AD-08
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
     post:
       operationId: sindicoAutogestaoCriarBloco
       summary: Cadastra um bloco
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarBloco; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
+      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarBloco; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).'
       tags: [autogestao]
       security:
       - bearerJwt: []
       parameters:
       - $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/post/parameters/0'
       - $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/post/parameters/1'
+      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/post/parameters/2'
       requestBody:
         $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/post/requestBody'
       responses:
@@ -4142,7 +4146,11 @@ paths:
         '401':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/post/responses/401'
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
+        '409':
+          $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/post/responses/409'
+        '422':
+          $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/post/responses/422'
         '426':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos/post/responses/426'
         '429':
@@ -4155,11 +4163,14 @@ paths:
       - RF-AD-17
       - RN-CD-17
       - US-AD-08
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/blocos/{bloco_id}:
     put:
       operationId: sindicoAutogestaoAtualizarBloco
       summary: Atualiza um bloco
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarBloco; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
+      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarBloco; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).'
       tags: [autogestao]
       security:
       - bearerJwt: []
@@ -4177,9 +4188,11 @@ paths:
         '401':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos~1{bloco_id}/put/responses/401'
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos~1{bloco_id}/put/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos~1{bloco_id}/put/responses/404'
+        '409':
+          $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos~1{bloco_id}/put/responses/409'
         '426':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1blocos~1{bloco_id}/put/responses/426'
         '429':
@@ -4191,11 +4204,14 @@ paths:
       x-rastreabilidade:
       - RF-AD-17
       - RN-CD-17
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/portarias:
     get:
       operationId: sindicoAutogestaoListarPortarias
       summary: Lista as portarias
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarPortarias; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
+      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarPortarias; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).'
       tags: [autogestao]
       security:
       - bearerJwt: []
@@ -4210,7 +4226,7 @@ paths:
         '401':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias/get/responses/401'
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias/get/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '426':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias/get/responses/426'
         '429':
@@ -4223,16 +4239,20 @@ paths:
       - RF-AD-17
       - RN-CD-17
       - US-AD-08
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
     post:
       operationId: sindicoAutogestaoCriarPortaria
       summary: Cadastra uma portaria
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarPortaria; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
+      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarPortaria; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).'
       tags: [autogestao]
       security:
       - bearerJwt: []
       parameters:
       - $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias/post/parameters/0'
       - $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias/post/parameters/1'
+      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias/post/parameters/2'
       requestBody:
         $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias/post/requestBody'
       responses:
@@ -4243,7 +4263,7 @@ paths:
         '401':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias/post/responses/401'
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '422':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias/post/responses/422'
         '426':
@@ -4258,11 +4278,14 @@ paths:
       - RF-AD-17
       - RN-CD-17
       - US-AD-08
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/portarias/{portaria_id}:
     put:
       operationId: sindicoAutogestaoAtualizarPortaria
       summary: Atualiza uma portaria
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarPortaria; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
+      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarPortaria; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).'
       tags: [autogestao]
       security:
       - bearerJwt: []
@@ -4280,7 +4303,7 @@ paths:
         '401':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias~1{portaria_id}/put/responses/401'
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias~1{portaria_id}/put/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1portarias~1{portaria_id}/put/responses/404'
         '422':
@@ -4296,6 +4319,9 @@ paths:
       x-rastreabilidade:
       - RF-AD-17
       - RN-CD-17
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/unidades:
     get:
       operationId: sindicoAutogestaoListarUnidades
@@ -4314,6 +4340,7 @@ paths:
       - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/5
       - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/6
       - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/7
+      - $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/get/parameters/8
       responses:
         '200':
           $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades/get/responses/200
@@ -4445,6 +4472,8 @@ paths:
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
           $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/409
+        '422':
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1unidades~1{unidade_id}/put/responses/422
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':

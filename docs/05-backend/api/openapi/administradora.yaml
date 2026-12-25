@@ -609,7 +609,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -622,6 +622,7 @@ paths:
       - RF-AD-17
       - RN-CD-17
       - US-AD-08
+      - RN-CD-03
     post:
       operationId: administradoraCriarBloco
       summary: Cadastra um bloco
@@ -633,6 +634,7 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -659,7 +661,39 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
+        '409':
+          description: Conflito de estado ou de dado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                nomeDuplicado:
+                  summary: Nome de bloco repetido no condomínio (unicidade no banco; código e texto Proposta)
+                  value:
+                    codigo: BLOCO_NOME_JA_EXISTE
+                    mensagem: Já existe um bloco com este nome.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -672,6 +706,7 @@ paths:
       - RF-AD-17
       - RN-CD-17
       - US-AD-08
+      - RN-CD-03
   /v1/administradora/blocos/{bloco_id}:
     put:
       operationId: administradoraAtualizarBloco
@@ -716,9 +751,25 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou de dado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                nomeDuplicado:
+                  summary: Nome de bloco repetido no condomínio (unicidade no banco; código e texto Proposta)
+                  value:
+                    codigo: BLOCO_NOME_JA_EXISTE
+                    mensagem: Já existe um bloco com este nome.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -730,6 +781,7 @@ paths:
       x-rastreabilidade:
       - RF-AD-17
       - RN-CD-17
+      - RN-CD-03
   /v1/administradora/portarias:
     get:
       operationId: administradoraListarPortarias
@@ -777,7 +829,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -790,6 +842,7 @@ paths:
       - RF-AD-17
       - RN-CD-17
       - US-AD-08
+      - RN-CD-03
     post:
       operationId: administradoraCriarPortaria
       summary: Cadastra uma portaria
@@ -801,6 +854,7 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -833,7 +887,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '422':
           description: Regra de negócio violada.
           headers:
@@ -850,6 +904,12 @@ paths:
                     codigo: PORTARIA_SEM_BLOCO
                     mensagem: Escolha ao menos um bloco ou marque que a portaria atende todos.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -862,6 +922,7 @@ paths:
       - RF-AD-17
       - RN-CD-17
       - US-AD-08
+      - RN-CD-03
   /v1/administradora/portarias/{portaria_id}:
     put:
       operationId: administradoraAtualizarPortaria
@@ -911,7 +972,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '422':
@@ -941,6 +1002,7 @@ paths:
       x-rastreabilidade:
       - RF-AD-17
       - RN-CD-17
+      - RN-CD-03
   /v1/administradora/unidades:
     get:
       operationId: administradoraListarUnidades
@@ -958,7 +1020,7 @@ paths:
       - name: bloco_id
         in: query
         required: false
-        description: Filtra por bloco. Unidades sem bloco não têm filtro próprio (E2 A, ver `x-lacunas`).
+        description: Filtra por bloco. Não combina com `sem_bloco` (`400`).
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
       - name: situacao_ocupacao
@@ -993,6 +1055,12 @@ paths:
           - identificacao
           - '-identificacao'
           default: identificacao
+      - name: sem_bloco
+        in: query
+        required: false
+        description: Quando verdadeiro, traz só as unidades sem bloco. Junto com `bloco_id`, `400`.
+        schema:
+          type: boolean
       responses:
         '200':
           description: Página de resultados.
@@ -1125,6 +1193,12 @@ paths:
                   value:
                     codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
                     mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                semBloco:
+                  summary: Condomínio com blocos e `bloco_id` nulo (RN-CD-17; código e texto Proposta)
+                  value:
+                    codigo: UNIDADE_BLOCO_OBRIGATORIO
+                    mensagem: Escolha o bloco da unidade.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
@@ -1277,6 +1351,22 @@ paths:
                     codigo: CONFLITO_DADO_ALTERADO
                     mensagem: Estas informações mudaram. Atualizamos a tela.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semBloco:
+                  summary: Condomínio com blocos e `bloco_id` nulo (RN-CD-17; código e texto Proposta)
+                  value:
+                    codigo: UNIDADE_BLOCO_OBRIGATORIO
+                    mensagem: Escolha o bloco da unidade.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1396,7 +1486,7 @@ paths:
     post:
       operationId: administradoraRegistrarMudancaDeMorador
       summary: Registra a mudança de um morador
-      description: 'Desativa o vínculo do morador que sai com a unidade (e com o condomínio, se não restar outro vínculo ou função), mantém o histórico e deixa a unidade com `regularizacao_pendente` até a administradora definir o novo habilitado, sem mudar a situação de ocupação (RN-CD-07, RN-CD-18; decisão de Pedro em 29/11/2026, C21-02 e C21-05). Data de saída futura é recusada, sem agendamento (RN-CD-07; decisão de Pedro em 25/12/2026). A conta só deixa de entrar quando não resta nenhum vínculo vigente (RN-CD-05). Dependentes do inquilino saem junto (RN-CD-20). Reservas futuras, visitas recorrentes e chamados ainda não existem na fase 2: os contadores da resposta são `0` e, quando esses módulos entrarem, a mesma transação os trata (o reembolso passa pelo gateway por outbox, então `reservas_futuras_canceladas` conta cancelamentos, não devoluções pagas; C21-06). Ação auditada (SEG-08).'
+      description: 'Desativa o vínculo do morador que sai com a unidade (e com o condomínio, se não restar outro vínculo ou função), mantém o histórico e deixa a unidade com `regularizacao_pendente` até a administradora definir o novo habilitado, sem mudar a situação de ocupação (RN-CD-07, RN-CD-18; decisão de Pedro em 29/11/2026, C21-02 e C21-05). Data de saída futura responde `422 DATA_FUTURA_NAO_PERMITIDA`, sem agendamento (RN-CD-07; decisão de Pedro em 25/12/2026). A conta só deixa de entrar quando não resta nenhum vínculo vigente (RN-CD-05). Dependentes do inquilino saem junto (RN-CD-20). Reservas futuras, visitas recorrentes e chamados ainda não existem na fase 2: os contadores da resposta são `0` e, quando esses módulos entrarem, a mesma transação os trata (o reembolso passa pelo gateway por outbox, então `reservas_futuras_canceladas` conta cancelamentos, não devoluções pagas; C21-06). Ação auditada (SEG-08).'
       tags:
       - condominio
       security:
@@ -1476,6 +1566,12 @@ paths:
                   value:
                     codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
                     mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                dataFutura:
+                  summary: "`saida_em` futura (RN-CD-07; código e texto Proposta)"
+                  value:
+                    codigo: DATA_FUTURA_NAO_PERMITIDA
+                    mensagem: A data não pode ser futura.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
@@ -1566,6 +1662,12 @@ paths:
                   value:
                     codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
                     mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                dataFutura:
+                  summary: "`desde` futuro (Proposta; a recusa é consequência do banco, sem decisão de produto)"
+                  value:
+                    codigo: DATA_FUTURA_NAO_PERMITIDA
+                    mensagem: A data não pode ser futura.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
@@ -2870,7 +2972,7 @@ paths:
     post:
       operationId: administradoraEncerrarContratoDeLocacao
       summary: Encerra o contrato de locação
-      description: 'Sem renovação, o acesso do inquilino e dos dependentes é desativado após o prazo de carência (`locacao.carencia_fim_contrato_dias`) e a unidade fica desocupada (RN-CD-21). Ação auditada (SEG-08). Entra no recorte do RM-21 (C21-03, 29/11/2026): é a condição de `administradoraMarcarUnidadeDesocupada` e de `administradoraRegistrarRetornoDoProprietario` em unidade alugada.'
+      description: 'Encerra o contrato no dia ou depois: `encerrado_em` futuro responde `422 DATA_FUTURA_NAO_PERMITIDA` (decisão de Pedro em 25/12/2026; o `fim_contratual` pode ser futuro). O inquilino e os dependentes entram até o fim do 7º dia (`locacao.carencia_fim_contrato_dias`) após a data de encerramento, no fuso do condomínio, e depois são recusados; na fase 2 isso é calculado na hora do acesso, sem rotina (RN-CD-21). A unidade fica desocupada; o momento de gravar isso está em `x-lacunas`. Ação auditada (SEG-08). Entra no recorte do RM-21 (C21-03, 29/11/2026): é a condição de `administradoraMarcarUnidadeDesocupada` e de `administradoraRegistrarRetornoDoProprietario` em unidade alugada.'
       tags:
       - condominio
       security:
@@ -2952,6 +3054,12 @@ paths:
                   value:
                     codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
                     mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                dataFutura:
+                  summary: "`encerrado_em` futuro (RN-CD-21; código e texto Proposta)"
+                  value:
+                    codigo: DATA_FUTURA_NAO_PERMITIDA
+                    mensagem: A data não pode ser futura.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
@@ -10726,7 +10834,7 @@ components:
         saida_em:
           allOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-          description: Momento da saída já ocorrida. Data futura é recusada; não há agendamento (RN-CD-07).
+          description: Momento da saída já ocorrida. Data futura é recusada (`422 DATA_FUTURA_NAO_PERMITIDA`); não há agendamento (RN-CD-07).
         motivo:
           type:
           - string
@@ -11159,6 +11267,7 @@ components:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Data
           - type: 'null'
+          description: 'Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior.'
     ContratoLocacaoEntradaAdministradora:
       type: object
       required:
@@ -11227,7 +11336,9 @@ components:
       - encerrado_em
       properties:
         encerrado_em:
-          $ref: ./componentes/comum.yaml#/components/schemas/Data
+          allOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/Data
+          description: 'Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior.'
         motivo:
           type:
           - string
@@ -13780,14 +13891,15 @@ x-lacunas:
 - 'Limites de taxa e política de versão mínima do app: lacunas do guia. A guarda da `Idempotency-Key` é de 24 h (E17, 20/11/2026).'
 - 'Código `RECEITA_AVULSA_COM_COBRANCA_ATIVA` (receita avulsa fora de `outras_receitas` com o módulo de cobrança ligado): Proposta, as fontes só dizem que a regra vale com o módulo desligado (RN-FI-24).'
 - 'Avaliações de atendimento agregadas (RF-CH-10): as fontes não dizem se a distribuição por estrelas também se esconde com menos de 3 avaliações (RN-CH-20 cita a média); aqui ela fica nula, como Proposta. Os caminhos `/v1/administradora/avaliacoes-atendimento/*` são Proposta.'
-- 'RM-21 (C21-19, resolvida em 25/12/2026, decisão de Pedro: bloco opcional; RN-CD-17 e RF-AD-17 ajustados): `listarUnidades` não tem valor "sem bloco" no filtro `bloco_id`.'
-- 'RM-21 (C21-19): o contrato não define código de erro para unidade sem bloco em condomínio que tem blocos.'
 - 'RM-21 (C21-18): o histórico de morador habilitado e de `episodio_moradia` fica no banco e na auditoria; não há operação de leitura na fase 2.'
 - 'RM-21 (C21-07): emergência e vacância, com prova e dois representantes locais independentes (RN-CD-12, decisão 4A/AG-03), não têm operação aqui; ficam para o RM-22 e a verificação restrita do Admin (BL-DV-06). As operações de substituição cobrem só a ausência programada.'
 - Estado do contrato de locação (`contrato_locacao.estado`) não é enumerado nos docs; `ContratoLocacaoAdministradora` não traz `estado`.
 - 'RM-21 (C21-06): reembolso das reservas canceladas na mudança de morador passa pelo gateway por outbox, fora da fase 2; os contadores de reservas, visitas e chamados valem `0` até esses módulos entrarem.'
-- 'RM-21 (decisão de Pedro em 25/12/2026, RN-CD-07): o contrato não define código de erro para `saida_em` futura.'
-- 'RM-21: `encerrado_em` do contrato de locação e `desde` da desocupação: o banco também recusa fim de vigência futuro em `contrato_locacao`, `vinculo_unidade`, `episodio_moradia` e `habilitacao_unidade`, mas a decisão de 25/12/2026 tratou só da saída de morador. Falta decidir se o encerramento da locação pode ter data futura e como a carência de 7 dias da RN-CD-21 encerra o acesso do inquilino.'
+- 'RM-21: o desligamento de funcionário aceita data futura no banco, que depois não permite corrigir; falta decidir se o contrato recusa.'
+- 'RM-21: falta decidir o que acontece se, ainda dentro da carência da RN-CD-21, a unidade for marcada como desocupada, receber novo contrato ou tiver o retorno do proprietário.'
+- 'RM-21: sem rotina na fase 2, falta decidir quando gravar, depois da carência, o encerramento do vínculo e da habilitação e a situação `desocupada`.'
+- 'RM-21: `administradoraListarContratosDeLocacao` e `administradoraRenovarContratoDeLocacao` estão fora do recorte, mas, com a carência conferida no acesso, um contrato vencido sem renovação corta o acesso.'
+
 
 x-decisoes-12-11-2026:
 - "RN-CA-05: cancelar reserva pelo condomínio exige motivo/auditoria, inclusive Aguardando pagamento; sem recebimento não há devolução."

@@ -452,7 +452,14 @@ export const esquemaComum = {
             "string",
             "null"
           ],
-          "description": "Função do mandato vigente, quando houver (MER `mandato.funcao`)."
+          "enum": [
+            "sindico_morador",
+            "sindico_profissional",
+            "subsindico",
+            "conselho_fiscal",
+            null
+          ],
+          "description": "Função do mandato vigente, quando houver (MER `mandato.funcao`); mesmos valores de `MandatoAdministradora.funcao` em `administradora.yaml`."
         },
         "em_substituicao": {
           "type": [
@@ -504,6 +511,7 @@ export const esquemaComum = {
       "required": [
         "condominio_id",
         "condominio_nome",
+        "modalidade_gestao",
         "vinculo_condominio_id",
         "papeis",
         "unidades"
@@ -517,6 +525,18 @@ export const esquemaComum = {
         },
         "vinculo_condominio_id": {
           "$ref": "#/$defs/Uuid"
+        },
+        "modalidade_gestao": {
+          "type": "string",
+          "enum": [
+            "com_administradora",
+            "autogestao_essencial",
+            "gestao_suporte"
+          ],
+          "description": "Forma de gestão do condomínio (RN-CD-06, RN-PL-08), informativa: o cliente a usa para decidir se o síndico opera `/v1/sindico/gestao/*` (autogestão) ou apenas solicita à administradora. O guard de papel e de modalidade continua sendo a verdade (códigos Proposta, C21-16).",
+          "examples": [
+            "com_administradora"
+          ]
         },
         "papeis": {
           "type": "array",

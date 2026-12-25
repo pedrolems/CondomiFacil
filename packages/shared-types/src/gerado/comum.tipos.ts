@@ -177,7 +177,7 @@ export interface paths {
         };
         /**
          * Lista os contextos disponíveis do usuário
-         * @description Devolve, por condomínio, os papéis efetivos hoje (mandatos e substituição vigentes são dado, RN-CD-12 e RN-CD-28) e as unidades vinculadas, para o cliente montar o seletor de condomínio e de unidade e saber quais cabeçalhos `X-Condominio-Id` e `X-Unidade-Id` enviar. Quem tem uma única unidade não vê seletor (RN-CD-05). A lista é informativa: a autorização é validada a cada requisição pelos guards e pela RLS, nunca por esta resposta. Exige `Authorization`, sem cabeçalhos de contexto. O contexto do suporte e do admin da plataforma abre pelas rotas de `plataforma`.
+         * @description Devolve, por condomínio, os papéis efetivos hoje (mandatos e substituição vigentes são dado, RN-CD-12 e RN-CD-28) e as unidades vinculadas, para o cliente montar o seletor de condomínio e de unidade e saber quais cabeçalhos `X-Condominio-Id` e `X-Unidade-Id` enviar. Quem tem uma única unidade não vê seletor (RN-CD-05). A lista é informativa: a autorização é validada a cada requisição pelos guards e pela RLS, nunca por esta resposta. Exige `Authorization`, sem cabeçalhos de contexto. O contexto do suporte e do admin da plataforma abre pelas rotas de `plataforma`. Esta rota não está entre as liberadas do guard de aceites pendentes (`/v1/acesso/*`, `/v1/eu` perfil e tema, `/v1/eu/sessoes*`, `/v1/eu/senha`, saúde): com aceite pendente responde `403 ACEITES_PENDENTES`, e o cliente aceita os documentos em `/v1/acesso/aceites` (C21-10).
          */
         get: operations["comumListarContextos"];
         put?: never;
@@ -843,8 +843,11 @@ export interface components {
              * @enum {string}
              */
             interface: "morador" | "proprietario-nao-residente" | "sindico" | "conselho-fiscal" | "portaria" | "limpeza" | "administradora" | "plataforma";
-            /** @description Função do mandato vigente, quando houver (MER `mandato.funcao`). */
-            funcao_mandato?: string | null;
+            /**
+             * @description Função do mandato vigente, quando houver (MER `mandato.funcao`); mesmos valores de `MandatoAdministradora.funcao` em `administradora.yaml`.
+             * @enum {string|null}
+             */
+            funcao_mandato?: "sindico_morador" | "sindico_profissional" | "subsindico" | "conselho_fiscal" | null;
             /** @description Para o subsíndico: verdadeiro durante a substituição do síndico (RN-CD-12, RN-CD-28). */
             em_substituicao?: boolean | null;
         };
@@ -865,6 +868,12 @@ export interface components {
             condominio_id: components["schemas"]["Uuid"];
             condominio_nome: string;
             vinculo_condominio_id: components["schemas"]["Uuid"];
+            /**
+             * @description Forma de gestão do condomínio (RN-CD-06, RN-PL-08), informativa: o cliente a usa para decidir se o síndico opera `/v1/sindico/gestao/*` (autogestão) ou apenas solicita à administradora. O guard de papel e de modalidade continua sendo a verdade (códigos Proposta, C21-16).
+             * @example com_administradora
+             * @enum {string}
+             */
+            modalidade_gestao: "com_administradora" | "autogestao_essencial" | "gestao_suporte";
             papeis: components["schemas"]["PapelEfetivoComum"][];
             /** @description Vazia para quem não tem unidade (funcionário, síndico profissional, administradora). */
             unidades: components["schemas"]["UnidadeContextoComum"][];
@@ -1322,8 +1331,18 @@ export interface components {
                 "application/json": components["schemas"]["Erro"];
             };
         };
-        /** @description Sem vínculo com o condomínio ou a unidade, ou sem permissão para o papel efetivo (guards de contexto, papel e unidade). */
+        /** @description Sem vínculo com o condomínio ou a unidade (`VINCULO_INVALIDO`, corpo idêntico para existente e inexistente, E8), ou sem permissão para o papel efetivo (`SEM_PERMISSAO`). Nas rotas de negócio, use `Erro403AceitesPendentes`, que também declara `ACEITES_PENDENTES`. */
         Erro403: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
+        /** @description 403 das rotas de negócio (decisão de Pedro em 29/11/2026, C21-10). A ordem das checagens é autenticação, aceites pendentes, contexto e papel (guia, seção 3): há aceite de documento pendente (`ACEITES_PENDENTES`, RN-CD-03), ou o usuário não tem vínculo com o condomínio ou a unidade (`VINCULO_INVALIDO`, E8, corpo idêntico para existente e inexistente), ou não tem permissão para o papel efetivo (`SEM_PERMISSAO`). Ficam liberados do guard de aceites `/v1/acesso/*`, `/v1/eu` (perfil e tema), `/v1/eu/sessoes*`, `/v1/eu/senha` e a saúde. */
+        Erro403AceitesPendentes: {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];
                 [name: string]: unknown;
@@ -1403,6 +1422,7 @@ export interface components {
          * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
          *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
          *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+         *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
          */
         CondominioId: components["schemas"]["Uuid"];
         /**
@@ -1410,13 +1430,10 @@ export interface components {
          *     indispensável à operação. Onde a operação depende da unidade, use `UnidadeIdObrigatorio`.
          *     Só existe nos perfis com unidade (morador, proprietário não residente e, quando agem como
          *     morador, síndico, subsíndico e conselho fiscal). A API valida o vínculo do usuário com a unidade.
+         *     Unidade sem vínculo do usuário, ou de outro condomínio, responde `403 VINCULO_INVALIDO` com o mesmo corpo da unidade inexistente (C21-11, 29/11/2026).
          */
         UnidadeId: components["schemas"]["Uuid"];
-        /**
-         * @description Chave de idempotência por requisição, opcional, nos POST que cobram ou reservam
-         *     (**Proposta técnica, fora das RN**; `01-backend.md` 4.6). Repetir a mesma chave com o mesmo
-         *     corpo devolve a resposta original sem repetir o efeito. O tempo de guarda é lacuna.
-         */
+        /** @description Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave. */
         IdempotencyKey: string;
         /** @description Identificador da eleição. */
         EleicaoId: components["schemas"]["Uuid"];
@@ -1643,7 +1660,7 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
-            /** @description Conta desativada por mudança de morador ou desligamento (RN-CD-07), que só sai depois de credenciais corretas (SEG-04, RN-CD-02); ou cliente web com origem não permitida (`ORIGEM_NAO_PERMITIDA`, sem consumir tentativa de senha). */
+            /** @description Sem nenhum vínculo vigente: a conta não tem unidade, condomínio nem função vigente por mudança de morador ou desligamento (RN-CD-07, RN-CD-05; decisão de Pedro em 29/11/2026, C21-05), o que só sai depois de credenciais corretas (SEG-04, RN-CD-02). Quem ainda tem vínculo em outra unidade ou condomínio entra normalmente e não vê o contexto encerrado. Também responde 403 o cliente web com origem não permitida (`ORIGEM_NAO_PERMITIDA`, sem consumir tentativa de senha). */
             403: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];
@@ -2160,6 +2177,7 @@ export interface operations {
                      *           "condominio_id": "e6f7a8b9-c0d1-4e2f-a3b4-c5d6e7f8a9b0",
                      *           "condominio_nome": "Residencial Jardim das Acácias",
                      *           "vinculo_condominio_id": "7a1d3c55-0e2b-4c8f-b1a4-9d6e5f302b18",
+                     *           "modalidade_gestao": "com_administradora",
                      *           "papeis": [
                      *             {
                      *               "papel": "morador",
@@ -2199,7 +2217,7 @@ export interface operations {
             };
             400: components["responses"]["Erro400"];
             401: components["responses"]["Erro401"];
-            403: components["responses"]["Erro403"];
+            403: components["responses"]["Erro403AceitesPendentes"];
             426: components["responses"]["Erro426"];
             429: components["responses"]["Erro429"];
             500: components["responses"]["Erro500"];
@@ -2821,6 +2839,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -2897,6 +2916,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -2961,6 +2981,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3025,6 +3046,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3032,6 +3054,7 @@ export interface operations {
                  *     indispensável à operação. Onde a operação depende da unidade, use `UnidadeIdObrigatorio`.
                  *     Só existe nos perfis com unidade (morador, proprietário não residente e, quando agem como
                  *     morador, síndico, subsíndico e conselho fiscal). A API valida o vínculo do usuário com a unidade.
+                 *     Unidade sem vínculo do usuário, ou de outro condomínio, responde `403 VINCULO_INVALIDO` com o mesmo corpo da unidade inexistente (C21-11, 29/11/2026).
                  */
                 "X-Unidade-Id"?: components["parameters"]["UnidadeId"];
                 /**
@@ -3095,6 +3118,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3102,6 +3126,7 @@ export interface operations {
                  *     indispensável à operação. Onde a operação depende da unidade, use `UnidadeIdObrigatorio`.
                  *     Só existe nos perfis com unidade (morador, proprietário não residente e, quando agem como
                  *     morador, síndico, subsíndico e conselho fiscal). A API valida o vínculo do usuário com a unidade.
+                 *     Unidade sem vínculo do usuário, ou de outro condomínio, responde `403 VINCULO_INVALIDO` com o mesmo corpo da unidade inexistente (C21-11, 29/11/2026).
                  */
                 "X-Unidade-Id"?: components["parameters"]["UnidadeId"];
                 /**
@@ -3172,6 +3197,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3257,6 +3283,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3314,6 +3341,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3401,6 +3429,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3480,6 +3509,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3545,6 +3575,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3604,6 +3635,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3612,11 +3644,7 @@ export interface operations {
                  *     falta também (lacuna).
                  */
                 "X-App-Version"?: components["parameters"]["AppVersion"];
-                /**
-                 * @description Chave de idempotência por requisição, opcional, nos POST que cobram ou reservam
-                 *     (**Proposta técnica, fora das RN**; `01-backend.md` 4.6). Repetir a mesma chave com o mesmo
-                 *     corpo devolve a resposta original sem repetir o efeito. O tempo de guarda é lacuna.
-                 */
+                /** @description Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave. */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
             path: {
@@ -3671,6 +3699,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3742,6 +3771,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3804,6 +3834,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**
@@ -3812,11 +3843,7 @@ export interface operations {
                  *     falta também (lacuna).
                  */
                 "X-App-Version"?: components["parameters"]["AppVersion"];
-                /**
-                 * @description Chave de idempotência por requisição, opcional, nos POST que cobram ou reservam
-                 *     (**Proposta técnica, fora das RN**; `01-backend.md` 4.6). Repetir a mesma chave com o mesmo
-                 *     corpo devolve a resposta original sem repetir o efeito. O tempo de guarda é lacuna.
-                 */
+                /** @description Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave. */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
             path: {
@@ -3853,6 +3880,7 @@ export interface operations {
                  * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
                  *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
                  *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
                  */
                 "X-Condominio-Id": components["parameters"]["CondominioId"];
                 /**

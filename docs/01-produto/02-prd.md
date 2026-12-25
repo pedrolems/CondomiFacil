@@ -1,6 +1,6 @@
 # PRD — CondomiFacil
 
-03/11/2026 · Atualizado em 25/12/2026 (bloco opcional, C21-19, decisão de Pedro de 25/12/2026: RF-AD-17; antes, 24/11/2026, RF-AC-01, RF-AC-03 e SEG-04: teto de 10 códigos errados em 24 h; RF-AC-09: troca de senha com sessão aberta; decisões de Pedro de 24/11/2026; antes, 17/11/2026, RM-08: requisitos do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+03/11/2026 · Atualizado em 25/12/2026 (data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: RF-AD-05; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: RF-AD-17; antes, 24/11/2026, RF-AC-01, RF-AC-03 e SEG-04: teto de 10 códigos errados em 24 h; RF-AC-09: troca de senha com sessão aberta; decisões de Pedro de 24/11/2026; antes, 17/11/2026, RM-08: requisitos do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## 1. Visão geral
 
@@ -201,7 +201,7 @@ São 155 requisitos em 14 módulos (154 do MVP e 1 da versão 2, RF-FI-14), cada
 | RF-AD-02 | Solicitar cadastro, alteração ou remoção de moradores e funcionários | Síndico | Fila com status: pendente, concluída, recusada |
 | RF-AD-03 | Atender ou recusar solicitação, com motivo | Administradora, Suporte | Síndico notificado do resultado |
 | RF-AD-04 | Definir o morador habilitado de cada unidade | Administradora | Um por unidade; trocas registradas com data |
-| RF-AD-05 | Registrar mudança de morador | Administradora | Acesso desativado, histórico mantido, reservas futuras e visitas recorrentes canceladas |
+| RF-AD-05 | Registrar mudança de morador | Administradora | Acesso desativado, histórico mantido, reservas futuras e visitas recorrentes canceladas; data de saída futura é recusada, sem agendamento |
 | RF-AD-06 | Cadastrar e desligar funcionários, próprios ou terceirizados | Administradora | Campo "empresa" para terceirizados; chamados abertos voltam à fila do setor |
 | RF-AD-07 | Cadastrar áreas comuns como pagas ou gratuitas, com regras | Administradora | Herança de regras: padrão da plataforma → condomínio → área |
 | RF-AD-08 | Cadastrar a conta bancária que recebe pagamentos de reservas e da taxa condominial | Administradora | CNPJ do condomínio recomendado; conta de pessoa física exige aceite de termos específicos; troca na autogestão exige dupla aprovação independente conforme RN-PG-01, sem segundo representante aguarda |

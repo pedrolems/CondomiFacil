@@ -1,6 +1,6 @@
 # API do CondomiFacil: contrato
 
-**Estado:** Proposta de 10/11/2026, atualizada em 20/11/2026, não aceita pelo Pedro. É o contrato escrito antes do código (design-first); não existe backend. Tudo o que não vem de decisão do Pedro nem do PRD está marcado **Proposta**.
+**Estado:** Proposta de 10/11/2026, atualizada em 25/12/2026, não aceita pelo Pedro. É o contrato escrito antes do código (design-first); não existe backend. Tudo o que não vem de decisão do Pedro nem do PRD está marcado **Proposta**.
 
 **Organização e fonte dos contratos — decisão de Pedro em 14/11/2026:** [ADR-015](../../03-arquitetura/adr/015-workspaces-e-contratos-compartilhados.md). OpenAPI 3.1 é a fonte dos contratos HTTP e AsyncAPI 3.0 a fonte das mensagens de tempo real. Tipos e esquemas estruturais serão gerados em `packages/shared-types` na raiz, compartilhados pelo backend/frontend no workspace pnpm único. Não manter esquemas Zod/DTOs manuais equivalentes como segunda fonte. Ferramenta e versão dependem de PoC antes da implementação, cobrindo referências, recursos JSON Schema usados, entradas, respostas por perfil, eventos e consumo Node/Expo. O CI futuro validará as fontes, regenerará os artefatos de forma determinística e detectará diferenças; testes de conformidade complementarão a geração. Nenhum gerador, esquema ou CI está implementado. Essa decisão não aceita o conteúdo ainda proposto dos contratos.
 
@@ -343,4 +343,5 @@ Pedro aprovou em 29/11/2026 o inventário de lacunas do contrato de condomínios
 - **Códigos novos, texto Proposta:** `MODALIDADE_NAO_PERMITE_ACAO`, `UNIDADE_IDENTIFICACAO_JA_EXISTE`, `MANDATO_VIGENTE_JA_EXISTE`, `CONTRATO_ATIVO_JA_EXISTE`, `CONTRATO_DATAS_INVALIDAS` e `SUBSTITUICAO_PERIODO_INVALIDO` (guia, seção 8). O texto de `VINCULO_INVALIDO` está aprovado.
 - **Resolvida em 25/12/2026 (C21-19, decisão de Pedro):** o bloco é opcional (E2 A); RN-CD-17 e RF-AD-17 foram ajustados.
 - **Lacunas de bloco (`x-lacunas` de `administradora.yaml`):** `listarUnidades` não tem valor "sem bloco" no filtro `bloco_id`, e o contrato não define código de erro para unidade sem bloco em condomínio que tem blocos.
+- **Data de saída (decisão de Pedro em 25/12/2026, RN-CD-07):** `saida_em` futura é recusada na mudança de morador, sem agendamento. **Lacunas (`x-lacunas` de `administradora.yaml`):** não há código de erro para isso; falta decidir se `encerrado_em` da locação e `desde` da desocupação podem ser futuros (o banco hoje recusa fim de vigência futuro) e como a carência de 7 dias da RN-CD-21 encerra o acesso do inquilino.
 - **Geração de tipos:** `packages/shared-types` precisa ser regenerado (E10) e cobre agora `administradora.yaml`, `sindico.yaml`, `morador.yaml` e `proprietario-nao-residente.yaml`; tarefa à parte.

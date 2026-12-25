@@ -1,6 +1,6 @@
 # Regras de Negócio — CondomiFacil
 
-04/11/2026 · Atualizado em 25/12/2026 (bloco opcional, C21-19, decisão de Pedro de 25/12/2026: RN-CD-17; antes, 24/11/2026, RN-CD-02: teto de 10 códigos errados em 24 horas; RN-CD-29: troca de senha com sessão aberta; decisões de Pedro de 24/11/2026; antes, 17/11/2026, RM-08: RN-PL-09 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 25/12/2026 (data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: RN-CD-07; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: RN-CD-17; antes, 24/11/2026, RN-CD-02: teto de 10 códigos errados em 24 horas; RN-CD-29: troca de senha com sessão aberta; decisões de Pedro de 24/11/2026; antes, 17/11/2026, RM-08: RN-PL-09 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## 1. Objetivo e como ler
 
@@ -80,7 +80,7 @@ Ninguém se cadastra sozinho: todo usuário é pré-cadastrado pelo responsável
 | RN-CD-04 | Cada unidade tem exatamente um morador habilitado; a unidade não pode ser salva sem ele, e cada troca é registrada com data. A única exceção é a unidade desocupada (RN-CD-24) |
 | RN-CD-05 | Um usuário pode ter vínculo com várias unidades e condomínios; o app mostra só os dados da unidade ativa, e cada unidade tem painel e métricas separados |
 | RN-CD-06 | Com administradora ou Gestão + Suporte, o síndico envia solicitação de cadastro, alteração ou remoção, atendida ou recusada com motivo. No Essencial com autogestão, o responsável local executa essas tarefas e atende os pedidos dos proprietários sem fila de suporte pago (RN-PL-08) |
-| RN-CD-07 | Na mudança de um morador, o acesso é desativado e o histórico mantido; reservas futuras são canceladas com reembolso integral se houve recebimento, e visitas recorrentes são encerradas |
+| RN-CD-07 | Na mudança de um morador, o acesso é desativado e o histórico mantido; reservas futuras são canceladas com reembolso integral se houve recebimento, e visitas recorrentes são encerradas. A saída é registrada no dia em que acontece ou depois, com data passada: data futura é recusada e não há agendamento (o fim previsto do contrato de locação continua podendo ser futuro) |
 | RN-CD-08 | No desligamento de um funcionário, os chamados abertos dele voltam para a fila do setor; as notas da pesquisa ficam no histórico |
 | RN-CD-09 | Funcionários terceirizados são cadastrados como funcionários, com o nome da empresa |
 | RN-CD-10 | Síndico e subsíndico devem ser de unidades diferentes |

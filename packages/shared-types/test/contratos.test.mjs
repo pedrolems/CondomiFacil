@@ -228,6 +228,17 @@ test('RM-21: administradora e sindicoAutogestao* validam pelo mesmo esquema, com
   );
 });
 
+test('RM-21: corpo de renovar contrato aceita nulo e recusa sem fim_contratual', () => {
+  const nome = 'RenovarContratoEntradaAdministradora';
+  for (const validar of [
+    (dado) => administradora.validarAdministradora(nome, dado),
+    (dado) => sindico.validarSindico(nome, dado),
+  ]) {
+    aceito(validar({ fim_contratual: null }));
+    rejeitado(validar({ motivo: 'sem data' }));
+  }
+});
+
 test('RM-21: morador e proprietário não residente aceitam e recusam', () => {
   const condominio = {
     id: uuid,
@@ -258,8 +269,7 @@ test('RM-21: só o recorte é gerado e o índice não carrega os perfis', () => 
     assert.deepEqual(geradas.sort(), [...PERFIS[perfil]].sort(), perfil);
   }
   assert.throws(
-    () =>
-      administradora.validarAdministradora('res_administradoraListarContratosDeLocacao_200', {}),
+    () => administradora.validarAdministradora('res_administradoraPreCadastrarEmLote_200', {}),
     /Esquema inexistente/,
   );
   for (const nome of ['validarAdministradora', 'validarSindico', 'validarMorador']) {

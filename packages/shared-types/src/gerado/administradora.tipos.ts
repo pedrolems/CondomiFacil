@@ -167,7 +167,7 @@ export interface paths {
         put?: never;
         /**
          * Registra a mudança de um morador
-         * @description Desativa o vínculo do morador que sai com a unidade (e com o condomínio, se não restar outro vínculo ou função), mantém o histórico e deixa a unidade com `regularizacao_pendente` até a administradora definir o novo habilitado, sem mudar a situação de ocupação (RN-CD-07, RN-CD-18; decisão de Pedro em 29/11/2026, C21-02 e C21-05). Data de saída futura responde `422 DATA_FUTURA_NAO_PERMITIDA`, sem agendamento (RN-CD-07; decisão de Pedro em 25/12/2026). A conta só deixa de entrar quando não resta nenhum vínculo vigente (RN-CD-05). Dependentes do inquilino saem junto (RN-CD-20). Reservas futuras, visitas recorrentes e chamados ainda não existem na fase 2: os contadores da resposta são `0` e, quando esses módulos entrarem, a mesma transação os trata (o reembolso passa pelo gateway por outbox, então `reservas_futuras_canceladas` conta cancelamentos, não devoluções pagas; C21-06). Ação auditada (SEG-08).
+         * @description Desativa o vínculo do morador que sai com a unidade (e com o condomínio, se não restar outro vínculo ou função), mantém o histórico e deixa a unidade com `regularizacao_pendente` até a administradora definir o novo habilitado, sem mudar a situação de ocupação (RN-CD-07, RN-CD-18; decisão de Pedro em 29/11/2026, C21-02 e C21-05). Data de saída futura responde `422 DATA_FUTURA_NAO_PERMITIDA`, sem agendamento (RN-CD-07; decisão de Pedro em 25/12/2026). A conta só deixa de entrar quando não resta nenhum vínculo vigente (RN-CD-05). Dependentes do inquilino saem junto (RN-CD-20). Mudança registrada para um inquilino encerra o contrato de locação na data da saída e corta na hora o acesso dele e dos dependentes: a carência da RN-CD-21 vale só para o fim ou encerramento do contrato de locação (decisão de Pedro em 25/12/2026). Reservas futuras, visitas recorrentes e chamados ainda não existem na fase 2: os contadores da resposta são `0` e, quando esses módulos entrarem, a mesma transação os trata (o reembolso passa pelo gateway por outbox, então `reservas_futuras_canceladas` conta cancelamentos, não devoluções pagas; C21-06). Ação auditada (SEG-08).
          */
         post: operations["administradoraRegistrarMudancaDeMorador"];
         delete?: never;
@@ -187,7 +187,7 @@ export interface paths {
         put?: never;
         /**
          * Marca a unidade como desocupada
-         * @description Sem morador habilitado: o proprietário vota e paga tudo; ninguém reserva, cadastra visitantes (exceto RN-VI-10) nem abre chamados (RN-CD-24). Ação auditada (SEG-08). Unidade alugada exige encerrar o contrato antes (`administradoraEncerrarContratoDeLocacao`).
+         * @description Sem morador habilitado: o proprietário vota e paga tudo; ninguém reserva, cadastra visitantes (exceto RN-VI-10) nem abre chamados (RN-CD-24). Ação auditada (SEG-08). Unidade alugada com contrato vigente exige encerrar o contrato antes (`administradoraEncerrarContratoDeLocacao`). Contrato vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `UNIDADE_COM_CONTRATO_ATIVO` não se aplica a contrato vencido nem a inquilino na carência, que termina naquele momento (RN-CD-21; decisões de Pedro em 25/12/2026).
          */
         post: operations["administradoraMarcarUnidadeDesocupada"];
         delete?: never;
@@ -207,7 +207,7 @@ export interface paths {
         put?: never;
         /**
          * Registra o retorno do proprietário à unidade
-         * @description O proprietário volta a ser o morador habilitado e inicia novo score pessoal na unidade, sem alterar o histórico anterior nem os scores de outras unidades (RN-CD-25). Ação auditada (SEG-08). É também o caminho para ocupar pela primeira vez uma unidade `desocupada` com o proprietário representante (C21-01). Unidade alugada exige encerrar o contrato antes (`administradoraEncerrarContratoDeLocacao`).
+         * @description O proprietário volta a ser o morador habilitado e inicia novo score pessoal na unidade, sem alterar o histórico anterior nem os scores de outras unidades (RN-CD-25). Ação auditada (SEG-08). É também o caminho para ocupar pela primeira vez uma unidade `desocupada` com o proprietário representante (C21-01). Unidade alugada com contrato vigente exige encerrar o contrato antes (`administradoraEncerrarContratoDeLocacao`). Contrato vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `UNIDADE_COM_INQUILINO_ATIVO` não se aplica por causa de contrato vencido nem de inquilino na carência, que termina naquele momento (RN-CD-21; decisões de Pedro em 25/12/2026).
          */
         post: operations["administradoraRegistrarRetornoDoProprietario"];
         delete?: never;
@@ -247,7 +247,7 @@ export interface paths {
         put?: never;
         /**
          * Pré-cadastra uma pessoa
-         * @description Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, a pessoa pode ser pré-cadastrada como proprietário representante não habilitado ou como dependente; o habilitado muda só por mudança de morador ou retorno (RN-CD-04).
+         * @description Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, a pessoa pode ser pré-cadastrada como proprietário representante não habilitado ou como dependente; o habilitado muda só por mudança de morador ou retorno (RN-CD-04). `UNIDADE_JA_TEM_MORADOR_HABILITADO` não se aplica por causa de contrato vencido nem de inquilino na carência (RN-CD-21). O dependente do proprietário só tem acesso de morador enquanto o proprietário residir na unidade (RN-CD-19, RN-CD-24; decisões de Pedro em 25/12/2026).
          */
         post: operations["administradoraPreCadastrarPessoa"];
         delete?: never;
@@ -287,9 +287,29 @@ export interface paths {
         put?: never;
         /**
          * Desliga um funcionário
-         * @description Os chamados abertos dele voltam à fila do setor e as notas da pesquisa ficam no histórico (RN-CD-08). Ação auditada (SEG-08). Na fase 2 não há chamados: `chamados_devolvidos_a_fila` é `0` até o módulo de chamados entrar (C21-06).
+         * @description Os chamados abertos dele voltam à fila do setor e as notas da pesquisa ficam no histórico (RN-CD-08). Ação auditada (SEG-08). Na fase 2 não há chamados: `chamados_devolvidos_a_fila` é `0` até o módulo de chamados entrar (C21-06). `desligado_em` futuro responde `422 DATA_FUTURA_NAO_PERMITIDA`, sem agendamento (RN-CD-08; decisão de Pedro em 25/12/2026).
          */
         post: operations["administradoraDesligarFuncionario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/administradora/contratos-de-locacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista os contratos de locação
+         * @description Contratos com as datas vigentes da última versão; o aviso de fim do contrato é do sistema (RN-CD-21).
+         */
+        get: operations["administradoraListarContratosDeLocacao"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -307,9 +327,29 @@ export interface paths {
         put?: never;
         /**
          * Cadastra o inquilino com o contrato de locação
-         * @description O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13).
+         * @description O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13). Novo contrato durante a carência do inquilino anterior (RN-CD-21) encerra a carência naquele momento. Contrato anterior vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `CONTRATO_ATIVO_JA_EXISTE` e `UNIDADE_JA_TEM_MORADOR_HABILITADO` não se aplicam por causa dele nem de inquilino na carência (decisões de Pedro em 25/12/2026).
          */
         post: operations["administradoraCadastrarContratoDeLocacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/administradora/contratos-de-locacao/{contrato_id}/renovacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renova o contrato de locação
+         * @description Registra nova versão com a nova data de fim, sem apagar a anterior; limites de reserva e visitas recorrentes passam a seguir a nova data (RN-CD-21, RN-CD-22). Ação auditada (SEG-08). Contrato vencido pode ser renovado dentro da carência; vencida a carência responde `409 CONTRATO_ESTADO_INVALIDO` e é preciso cadastrar um contrato novo (decisão de Pedro em 25/12/2026).
+         */
+        post: operations["administradoraRenovarContratoDeLocacao"];
         delete?: never;
         options?: never;
         head?: never;
@@ -327,7 +367,7 @@ export interface paths {
         put?: never;
         /**
          * Encerra o contrato de locação
-         * @description Encerra o contrato no dia ou depois: `encerrado_em` futuro responde `422 DATA_FUTURA_NAO_PERMITIDA` (decisão de Pedro em 25/12/2026; o `fim_contratual` pode ser futuro). O inquilino e os dependentes entram até o fim do 7º dia (`locacao.carencia_fim_contrato_dias`) após a data de encerramento, no fuso do condomínio, e depois são recusados; na fase 2 isso é calculado na hora do acesso, sem rotina (RN-CD-21). A unidade fica desocupada; o momento de gravar isso está em `x-lacunas`. Ação auditada (SEG-08). Entra no recorte do RM-21 (C21-03, 29/11/2026): é a condição de `administradoraMarcarUnidadeDesocupada` e de `administradoraRegistrarRetornoDoProprietario` em unidade alugada.
+         * @description Encerra o contrato no dia ou depois: `encerrado_em` futuro responde `422 DATA_FUTURA_NAO_PERMITIDA` (decisão de Pedro em 25/12/2026; o `fim_contratual` pode ser futuro). O inquilino e os dependentes entram até o fim do 7º dia (`locacao.carencia_fim_contrato_dias`) após o encerramento ou o `fim_contratual` vigente, o que vier primeiro, no fuso do condomínio, e depois são recusados (registrar o encerramento com atraso não amplia nem reabre o acesso); na fase 2 isso é calculado na hora do acesso, sem rotina (RN-CD-21). Desocupar, cadastrar novo contrato ou registrar o retorno do proprietário durante a carência a encerra naquele momento. Sem rotina na fase 2, a saída do inquilino depois da carência (fim do vínculo e da habilitação e situação `desocupada`) é gravada na próxima ação sobre a unidade, com a data do fim da carência (decisões de Pedro em 25/12/2026). `encerrado_em` anterior a `inicio_contratual` responde `422 CONTRATO_DATAS_INVALIDAS`. Ação auditada (SEG-08). Entra no recorte do RM-21 (C21-03, 29/11/2026): é a condição de `administradoraMarcarUnidadeDesocupada` e de `administradoraRegistrarRetornoDoProprietario` em unidade alugada com contrato vigente; contrato vencido não precisa ser encerrado antes (RN-CD-21).
          */
         post: operations["administradoraEncerrarContratoDeLocacao"];
         delete?: never;
@@ -691,7 +731,7 @@ export interface components {
          */
         Data: string;
         DesligarFuncionarioEntradaAdministradora: {
-            /** @description Data no fuso do condomínio (C21-13). */
+            /** @description Data no fuso do condomínio (C21-13), hoje ou passada; futura é recusada (`422 DATA_FUTURA_NAO_PERMITIDA`, RN-CD-08). */
             desligado_em: components["schemas"]["Data"];
             motivo?: string | null;
         };
@@ -702,6 +742,23 @@ export interface components {
              * @example 1
              */
             chamados_devolvidos_a_fila: number;
+        };
+        ContratoLocacaoAdministradora: {
+            id: components["schemas"]["Uuid"];
+            unidade_id: components["schemas"]["Uuid"];
+            inquilino_vinculo_id?: components["schemas"]["Uuid"];
+            /** @example João Alves */
+            inquilino_nome: string;
+            inicio_contratual: components["schemas"]["Data"];
+            /** @description Nulo significa prazo indeterminado (RN-CD-20). Data inclusiva no fuso do condomínio (C21-13). */
+            fim_contratual?: components["schemas"]["Data"] | null;
+            /**
+             * @description Número da última versão (`versao_locacao`).
+             * @example 1
+             */
+            versao_numero: number;
+            /** @description Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior. */
+            encerrado_em?: components["schemas"]["Data"] | null;
         };
         ContratoLocacaoEntradaAdministradora: {
             inquilino: {
@@ -728,22 +785,10 @@ export interface components {
                 email: string;
             }[];
         };
-        ContratoLocacaoAdministradora: {
-            id: components["schemas"]["Uuid"];
-            unidade_id: components["schemas"]["Uuid"];
-            inquilino_vinculo_id?: components["schemas"]["Uuid"];
-            /** @example João Alves */
-            inquilino_nome: string;
-            inicio_contratual: components["schemas"]["Data"];
-            /** @description Nulo significa prazo indeterminado (RN-CD-20). Data inclusiva no fuso do condomínio (C21-13). */
-            fim_contratual?: components["schemas"]["Data"] | null;
-            /**
-             * @description Número da última versão (`versao_locacao`).
-             * @example 1
-             */
-            versao_numero: number;
-            /** @description Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior. */
-            encerrado_em?: components["schemas"]["Data"] | null;
+        RenovarContratoEntradaAdministradora: {
+            /** @description Nova data de fim; nulo para prazo indeterminado. */
+            fim_contratual: components["schemas"]["Data"] | null;
+            motivo?: string | null;
         };
         EncerrarContratoEntradaAdministradora: {
             /** @description Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior. */
@@ -2399,6 +2444,80 @@ export interface operations {
             503: components["responses"]["Erro503"];
         };
     };
+    administradoraListarContratosDeLocacao: {
+        parameters: {
+            query?: {
+                /** @description Itens por página. Padrão 20, máximo 100 (Proposta). */
+                limite?: components["parameters"]["Limite"];
+                /** @description Cursor opaco devolvido em `paginacao.proximo_cursor`. Não interpretar nem montar. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Filtra por unidade. */
+                unidade_id?: components["schemas"]["Uuid"];
+                /** @description Ordenação. Padrão `-inicio_contratual`. */
+                ordenar?: "inicio_contratual" | "-inicio_contratual";
+            };
+            header: {
+                /**
+                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
+                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
+                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
+                 */
+                "X-Condominio-Id": components["parameters"]["CondominioId"];
+                /**
+                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
+                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
+                 *     falta também (lacuna).
+                 */
+                "X-App-Version"?: components["parameters"]["AppVersion"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de resultados. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "dados": [
+                     *         {
+                     *           "id": "00000051-0000-4000-8000-000000000051",
+                     *           "unidade_id": "0000001f-0000-4000-8000-00000000001f",
+                     *           "inquilino_vinculo_id": "0000002a-0000-4000-8000-00000000002a",
+                     *           "inquilino_nome": "João Alves",
+                     *           "inicio_contratual": "2026-03-01",
+                     *           "fim_contratual": "2027-02-28",
+                     *           "versao_numero": 1,
+                     *           "encerrado_em": null
+                     *         }
+                     *       ],
+                     *       "paginacao": {
+                     *         "proximo_cursor": null,
+                     *         "tem_mais": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        dados: components["schemas"]["ContratoLocacaoAdministradora"][];
+                        paginacao: components["schemas"]["Paginacao"];
+                    };
+                };
+            };
+            400: components["responses"]["Erro400"];
+            401: components["responses"]["Erro401"];
+            403: components["responses"]["Erro403AceitesPendentes"];
+            426: components["responses"]["Erro426"];
+            429: components["responses"]["Erro429"];
+            500: components["responses"]["Erro500"];
+            503: components["responses"]["Erro503"];
+        };
+    };
     administradoraCadastrarContratoDeLocacao: {
         parameters: {
             query?: never;
@@ -2474,6 +2593,96 @@ export interface operations {
             403: components["responses"]["Erro403AceitesPendentes"];
             404: components["responses"]["Erro404"];
             /** @description Conflito com o estado atual do recurso. */
+            409: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Regra de negócio violada. */
+            422: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            426: components["responses"]["Erro426"];
+            429: components["responses"]["Erro429"];
+            500: components["responses"]["Erro500"];
+            503: components["responses"]["Erro503"];
+        };
+    };
+    administradoraRenovarContratoDeLocacao: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
+                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
+                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
+                 */
+                "X-Condominio-Id": components["parameters"]["CondominioId"];
+                /**
+                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
+                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
+                 *     falta também (lacuna).
+                 */
+                "X-App-Version"?: components["parameters"]["AppVersion"];
+                /** @description Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador do contrato. */
+                contrato_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "fim_contratual": "2028-02-29",
+                 *       "motivo": "Renovação por mais 12 meses"
+                 *     }
+                 */
+                "application/json": components["schemas"]["RenovarContratoEntradaAdministradora"];
+            };
+        };
+        responses: {
+            /** @description Contrato renovado. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "00000051-0000-4000-8000-000000000051",
+                     *       "unidade_id": "0000001f-0000-4000-8000-00000000001f",
+                     *       "inquilino_vinculo_id": "0000002a-0000-4000-8000-00000000002a",
+                     *       "inquilino_nome": "João Alves",
+                     *       "inicio_contratual": "2026-03-01",
+                     *       "fim_contratual": "2028-02-29",
+                     *       "versao_numero": 2,
+                     *       "encerrado_em": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContratoLocacaoAdministradora"];
+                };
+            };
+            400: components["responses"]["Erro400"];
+            401: components["responses"]["Erro401"];
+            403: components["responses"]["Erro403AceitesPendentes"];
+            404: components["responses"]["Erro404"];
+            /** @description Transição de estado não permitida (decisão de 16/11/2026, guia seção 8). */
             409: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];

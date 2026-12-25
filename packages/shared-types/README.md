@@ -8,7 +8,7 @@ Gerador (prova P1, RM-12): `openapi-typescript` gera os tipos e `scripts/gerar.m
 
 ## Contratos por perfil (RM-21)
 
-De `administradora.yaml`, `sindico.yaml`, `morador.yaml` e `proprietario-nao-residente.yaml` só entra o recorte listado em `PERFIS` (`scripts/gerar.mjs`): blocos, portarias, unidades, ocupação, vínculos, pré-cadastro, funcionários, contratos de locação (cadastro e encerramento), mandatos (só administradora), substituição e as consultas de condomínio e unidade do morador e do proprietário não residente. Ficam fora, por ora, o pré-cadastro em lote e a listagem e renovação de contratos. `comum.yaml` e o AsyncAPI entram inteiros; `plataforma.yaml` fica para o RM-22.
+De `administradora.yaml`, `sindico.yaml`, `morador.yaml` e `proprietario-nao-residente.yaml` só entra o recorte listado em `PERFIS` (`scripts/gerar.mjs`): blocos, portarias, unidades, ocupação, vínculos, pré-cadastro, funcionários, contratos de locação (listagem, cadastro, renovação e encerramento), mandatos (só administradora), substituição e as consultas de condomínio e unidade do morador e do proprietário não residente. Fica fora, por ora, o pré-cadastro em lote. `comum.yaml` e o AsyncAPI entram inteiros; `plataforma.yaml` fica para o RM-22.
 
 Cada perfil gera `src/gerado/<perfil>.{tipos,esquema,validadores}.ts` e é exposto só no seu subcaminho (`@condomifacil/shared-types/administradora`, `/sindico`, `/morador`, `/proprietario-nao-residente`), com `validar<Perfil>`, `esquema<Perfil>` e os tipos `Componentes<Perfil>`, `Operacoes<Perfil>` e `Caminhos<Perfil>`. O índice não os reexporta, para o app não carregar validadores que não usa. Os esquemas alcançados (inclusive de erro e os de `administradora.yaml` referenciados por `sindico.yaml`) são repetidos em cada perfil.
 

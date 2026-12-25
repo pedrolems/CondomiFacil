@@ -127,7 +127,9 @@ const CADASTRO = [
   'PreCadastrarPessoa',
   'ListarFuncionarios',
   'DesligarFuncionario',
+  'ListarContratosDeLocacao',
   'CadastrarContratoDeLocacao',
+  'RenovarContratoDeLocacao',
   'EncerrarContratoDeLocacao',
 ];
 const SUBSTITUICAO = ['ObterSubstituicao', 'AtivarSubstituicao', 'DesativarSubstituicao'];

@@ -356,6 +356,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sindico/gestao/contratos-de-locacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista os contratos de locação
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarContratosDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         */
+        get: operations["sindicoAutogestaoListarContratosDeLocacao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sindico/gestao/unidades/{unidade_id}/contratos-de-locacao": {
         parameters: {
             query?: never;
@@ -370,6 +390,26 @@ export interface paths {
          * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCadastrarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoCadastrarContratoDeLocacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sindico/gestao/contratos-de-locacao/{contrato_id}/renovacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renova o contrato de locação
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRenovarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         */
+        post: operations["sindicoAutogestaoRenovarContratoDeLocacao"];
         delete?: never;
         options?: never;
         head?: never;
@@ -700,7 +740,7 @@ export interface components {
          */
         Data: string;
         DesligarFuncionarioEntradaAdministradora: {
-            /** @description Data no fuso do condomínio (C21-13). */
+            /** @description Data no fuso do condomínio (C21-13), hoje ou passada; futura é recusada (`422 DATA_FUTURA_NAO_PERMITIDA`, RN-CD-08). */
             desligado_em: components["schemas"]["Data"];
             motivo?: string | null;
         };
@@ -711,6 +751,23 @@ export interface components {
              * @example 1
              */
             chamados_devolvidos_a_fila: number;
+        };
+        ContratoLocacaoAdministradora: {
+            id: components["schemas"]["Uuid"];
+            unidade_id: components["schemas"]["Uuid"];
+            inquilino_vinculo_id?: components["schemas"]["Uuid"];
+            /** @example João Alves */
+            inquilino_nome: string;
+            inicio_contratual: components["schemas"]["Data"];
+            /** @description Nulo significa prazo indeterminado (RN-CD-20). Data inclusiva no fuso do condomínio (C21-13). */
+            fim_contratual?: components["schemas"]["Data"] | null;
+            /**
+             * @description Número da última versão (`versao_locacao`).
+             * @example 1
+             */
+            versao_numero: number;
+            /** @description Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior. */
+            encerrado_em?: components["schemas"]["Data"] | null;
         };
         ContratoLocacaoEntradaAdministradora: {
             inquilino: {
@@ -737,22 +794,10 @@ export interface components {
                 email: string;
             }[];
         };
-        ContratoLocacaoAdministradora: {
-            id: components["schemas"]["Uuid"];
-            unidade_id: components["schemas"]["Uuid"];
-            inquilino_vinculo_id?: components["schemas"]["Uuid"];
-            /** @example João Alves */
-            inquilino_nome: string;
-            inicio_contratual: components["schemas"]["Data"];
-            /** @description Nulo significa prazo indeterminado (RN-CD-20). Data inclusiva no fuso do condomínio (C21-13). */
-            fim_contratual?: components["schemas"]["Data"] | null;
-            /**
-             * @description Número da última versão (`versao_locacao`).
-             * @example 1
-             */
-            versao_numero: number;
-            /** @description Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior. */
-            encerrado_em?: components["schemas"]["Data"] | null;
+        RenovarContratoEntradaAdministradora: {
+            /** @description Nova data de fim; nulo para prazo indeterminado. */
+            fim_contratual: components["schemas"]["Data"] | null;
+            motivo?: string | null;
         };
         EncerrarContratoEntradaAdministradora: {
             /** @description Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior. */
@@ -1489,6 +1534,49 @@ export interface components {
                 "application/json": components["schemas"]["Erro"];
             };
         };
+        /** @description Regra de negócio violada. */
+        "_v1_administradora_funcionarios_{funcionario_id}_desligamento-post-responses-422": {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
+        /** @description Página de resultados. */
+        "_v1_administradora_contratos-de-locacao-get-responses-200": {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "dados": [
+                 *         {
+                 *           "id": "00000051-0000-4000-8000-000000000051",
+                 *           "unidade_id": "0000001f-0000-4000-8000-00000000001f",
+                 *           "inquilino_vinculo_id": "0000002a-0000-4000-8000-00000000002a",
+                 *           "inquilino_nome": "João Alves",
+                 *           "inicio_contratual": "2026-03-01",
+                 *           "fim_contratual": "2027-02-28",
+                 *           "versao_numero": 1,
+                 *           "encerrado_em": null
+                 *         }
+                 *       ],
+                 *       "paginacao": {
+                 *         "proximo_cursor": null,
+                 *         "tem_mais": false
+                 *       }
+                 *     }
+                 */
+                "application/json": {
+                    dados: components["schemas"]["ContratoLocacaoAdministradora"][];
+                    paginacao: components["schemas"]["Paginacao"];
+                };
+            };
+        };
         /** @description Contrato cadastrado. */
         "_v1_administradora_unidades_{unidade_id}_contratos-de-locacao-post-responses-201": {
             headers: {
@@ -1523,6 +1611,48 @@ export interface components {
         };
         /** @description Regra de negócio violada. */
         "_v1_administradora_unidades_{unidade_id}_contratos-de-locacao-post-responses-422": {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
+        /** @description Contrato renovado. */
+        "_v1_administradora_contratos-de-locacao_{contrato_id}_renovacao-post-responses-200": {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "id": "00000051-0000-4000-8000-000000000051",
+                 *       "unidade_id": "0000001f-0000-4000-8000-00000000001f",
+                 *       "inquilino_vinculo_id": "0000002a-0000-4000-8000-00000000002a",
+                 *       "inquilino_nome": "João Alves",
+                 *       "inicio_contratual": "2026-03-01",
+                 *       "fim_contratual": "2028-02-29",
+                 *       "versao_numero": 2,
+                 *       "encerrado_em": null
+                 *     }
+                 */
+                "application/json": components["schemas"]["ContratoLocacaoAdministradora"];
+            };
+        };
+        /** @description Transição de estado não permitida (decisão de 16/11/2026, guia seção 8). */
+        "_v1_administradora_contratos-de-locacao_{contrato_id}_renovacao-post-responses-409": {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
+        /** @description Regra de negócio violada. */
+        "_v1_administradora_contratos-de-locacao_{contrato_id}_renovacao-post-responses-422": {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];
                 [name: string]: unknown;
@@ -1633,6 +1763,12 @@ export interface components {
         "get-parameters-6": "nome" | "-nome" | "admitido_em" | "-admitido_em";
         /** @description Identificador do funcionário. */
         "_v1_administradora_funcionarios_{funcionario_id}_desligamento-post-parameters-2": components["schemas"]["Uuid"];
+        /** @description Filtra por unidade. */
+        "_v1_administradora_contratos-de-locacao-get-parameters-4": components["schemas"]["Uuid"];
+        /** @description Ordenação. Padrão `-inicio_contratual`. */
+        "_v1_administradora_contratos-de-locacao-get-parameters-5": "inicio_contratual" | "-inicio_contratual";
+        /** @description Identificador do contrato. */
+        "_v1_administradora_contratos-de-locacao_{contrato_id}_renovacao-post-parameters-2": components["schemas"]["Uuid"];
         /** @description Identificador do contrato. */
         "_v1_administradora_contratos-de-locacao_{contrato_id}_encerramento-post-parameters-2": components["schemas"]["Uuid"];
     };
@@ -1785,6 +1921,17 @@ export interface components {
                  *     }
                  */
                 "application/json": components["schemas"]["ContratoLocacaoEntradaAdministradora"];
+            };
+        };
+        "_v1_administradora_contratos-de-locacao_{contrato_id}_renovacao-post-requestBody": {
+            content: {
+                /**
+                 * @example {
+                 *       "fim_contratual": "2028-02-29",
+                 *       "motivo": "Renovação por mais 12 meses"
+                 *     }
+                 */
+                "application/json": components["schemas"]["RenovarContratoEntradaAdministradora"];
             };
         };
         "_v1_administradora_contratos-de-locacao_{contrato_id}_encerramento-post-requestBody": {
@@ -2721,7 +2868,49 @@ export interface operations {
             403: components["responses"]["Erro403Gestao"];
             404: components["responses"]["Erro404"];
             409: components["responses"]["_v1_administradora_funcionarios_{funcionario_id}_desligamento-post-responses-409"];
-            422: components["responses"]["422"];
+            422: components["responses"]["_v1_administradora_funcionarios_{funcionario_id}_desligamento-post-responses-422"];
+            426: components["responses"]["Erro426"];
+            429: components["responses"]["Erro429"];
+            500: components["responses"]["Erro500"];
+            503: components["responses"]["Erro503"];
+        };
+    };
+    sindicoAutogestaoListarContratosDeLocacao: {
+        parameters: {
+            query?: {
+                /** @description Itens por página. Padrão 20, máximo 100 (Proposta). */
+                limite?: components["parameters"]["Limite"];
+                /** @description Cursor opaco devolvido em `paginacao.proximo_cursor`. Não interpretar nem montar. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Filtra por unidade. */
+                unidade_id?: components["parameters"]["_v1_administradora_contratos-de-locacao-get-parameters-4"];
+                /** @description Ordenação. Padrão `-inicio_contratual`. */
+                ordenar?: components["parameters"]["_v1_administradora_contratos-de-locacao-get-parameters-5"];
+            };
+            header: {
+                /**
+                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
+                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
+                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
+                 */
+                "X-Condominio-Id": components["parameters"]["CondominioId"];
+                /**
+                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
+                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
+                 *     falta também (lacuna).
+                 */
+                "X-App-Version"?: components["parameters"]["AppVersion"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["_v1_administradora_contratos-de-locacao-get-responses-200"];
+            400: components["responses"]["Erro400"];
+            401: components["responses"]["Erro401"];
+            403: components["responses"]["Erro403Gestao"];
             426: components["responses"]["Erro426"];
             429: components["responses"]["Erro429"];
             500: components["responses"]["Erro500"];
@@ -2763,6 +2952,47 @@ export interface operations {
             404: components["responses"]["Erro404"];
             409: components["responses"]["_v1_administradora_unidades_{unidade_id}_contratos-de-locacao-post-responses-409"];
             422: components["responses"]["_v1_administradora_unidades_{unidade_id}_contratos-de-locacao-post-responses-422"];
+            426: components["responses"]["Erro426"];
+            429: components["responses"]["Erro429"];
+            500: components["responses"]["Erro500"];
+            503: components["responses"]["Erro503"];
+        };
+    };
+    sindicoAutogestaoRenovarContratoDeLocacao: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
+                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
+                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
+                 */
+                "X-Condominio-Id": components["parameters"]["CondominioId"];
+                /**
+                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
+                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
+                 *     falta também (lacuna).
+                 */
+                "X-App-Version"?: components["parameters"]["AppVersion"];
+                /** @description Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador do contrato. */
+                contrato_id: components["parameters"]["_v1_administradora_contratos-de-locacao_{contrato_id}_renovacao-post-parameters-2"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["_v1_administradora_contratos-de-locacao_{contrato_id}_renovacao-post-requestBody"];
+        responses: {
+            200: components["responses"]["_v1_administradora_contratos-de-locacao_{contrato_id}_renovacao-post-responses-200"];
+            400: components["responses"]["Erro400"];
+            401: components["responses"]["Erro401"];
+            403: components["responses"]["Erro403Gestao"];
+            404: components["responses"]["Erro404"];
+            409: components["responses"]["_v1_administradora_contratos-de-locacao_{contrato_id}_renovacao-post-responses-409"];
+            422: components["responses"]["_v1_administradora_contratos-de-locacao_{contrato_id}_renovacao-post-responses-422"];
             426: components["responses"]["Erro426"];
             429: components["responses"]["Erro429"];
             500: components["responses"]["Erro500"];

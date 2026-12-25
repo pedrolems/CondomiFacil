@@ -870,7 +870,7 @@ export const esquemaSindico = {
               "$ref": "#/$defs/Data"
             }
           ],
-          "description": "Data no fuso do condomínio (C21-13)."
+          "description": "Data no fuso do condomínio (C21-13), hoje ou passada; futura é recusada (`422 DATA_FUTURA_NAO_PERMITIDA`, RN-CD-08)."
         },
         "motivo": {
           "type": [
@@ -896,6 +896,65 @@ export const esquemaSindico = {
           "examples": [
             1
           ]
+        }
+      }
+    },
+    "ContratoLocacaoAdministradora": {
+      "type": "object",
+      "required": [
+        "id",
+        "unidade_id",
+        "inquilino_nome",
+        "inicio_contratual",
+        "versao_numero"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "unidade_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "inquilino_vinculo_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "inquilino_nome": {
+          "type": "string",
+          "examples": [
+            "João Alves"
+          ]
+        },
+        "inicio_contratual": {
+          "$ref": "#/$defs/Data"
+        },
+        "fim_contratual": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Data"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Nulo significa prazo indeterminado (RN-CD-20). Data inclusiva no fuso do condomínio (C21-13)."
+        },
+        "versao_numero": {
+          "type": "integer",
+          "description": "Número da última versão (`versao_locacao`).",
+          "examples": [
+            1
+          ]
+        },
+        "encerrado_em": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Data"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior."
         }
       }
     },
@@ -975,34 +1034,12 @@ export const esquemaSindico = {
         }
       }
     },
-    "ContratoLocacaoAdministradora": {
+    "RenovarContratoEntradaAdministradora": {
       "type": "object",
       "required": [
-        "id",
-        "unidade_id",
-        "inquilino_nome",
-        "inicio_contratual",
-        "versao_numero"
+        "fim_contratual"
       ],
       "properties": {
-        "id": {
-          "$ref": "#/$defs/Uuid"
-        },
-        "unidade_id": {
-          "$ref": "#/$defs/Uuid"
-        },
-        "inquilino_vinculo_id": {
-          "$ref": "#/$defs/Uuid"
-        },
-        "inquilino_nome": {
-          "type": "string",
-          "examples": [
-            "João Alves"
-          ]
-        },
-        "inicio_contratual": {
-          "$ref": "#/$defs/Data"
-        },
         "fim_contratual": {
           "oneOf": [
             {
@@ -1012,25 +1049,13 @@ export const esquemaSindico = {
               "type": "null"
             }
           ],
-          "description": "Nulo significa prazo indeterminado (RN-CD-20). Data inclusiva no fuso do condomínio (C21-13)."
+          "description": "Nova data de fim; nulo para prazo indeterminado."
         },
-        "versao_numero": {
-          "type": "integer",
-          "description": "Número da última versão (`versao_locacao`).",
-          "examples": [
-            1
+        "motivo": {
+          "type": [
+            "string",
+            "null"
           ]
-        },
-        "encerrado_em": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/Data"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior."
         }
       }
     },
@@ -1758,6 +1783,45 @@ export const esquemaSindico = {
     "res_sindicoAutogestaoDesligarFuncionario_503": {
       "$ref": "#/$defs/Erro"
     },
+    "res_sindicoAutogestaoListarContratosDeLocacao_200": {
+      "type": "object",
+      "required": [
+        "dados",
+        "paginacao"
+      ],
+      "properties": {
+        "dados": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContratoLocacaoAdministradora"
+          }
+        },
+        "paginacao": {
+          "$ref": "#/$defs/Paginacao"
+        }
+      }
+    },
+    "res_sindicoAutogestaoListarContratosDeLocacao_400": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoListarContratosDeLocacao_401": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoListarContratosDeLocacao_403": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoListarContratosDeLocacao_426": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoListarContratosDeLocacao_429": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoListarContratosDeLocacao_500": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoListarContratosDeLocacao_503": {
+      "$ref": "#/$defs/Erro"
+    },
     "req_sindicoAutogestaoCadastrarContratoDeLocacao": {
       "$ref": "#/$defs/ContratoLocacaoEntradaAdministradora"
     },
@@ -1792,6 +1856,42 @@ export const esquemaSindico = {
       "$ref": "#/$defs/Erro"
     },
     "res_sindicoAutogestaoCadastrarContratoDeLocacao_503": {
+      "$ref": "#/$defs/Erro"
+    },
+    "req_sindicoAutogestaoRenovarContratoDeLocacao": {
+      "$ref": "#/$defs/RenovarContratoEntradaAdministradora"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_200": {
+      "$ref": "#/$defs/ContratoLocacaoAdministradora"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_400": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_401": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_403": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_404": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_409": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_422": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_426": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_429": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_500": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoRenovarContratoDeLocacao_503": {
       "$ref": "#/$defs/Erro"
     },
     "req_sindicoAutogestaoEncerrarContratoDeLocacao": {

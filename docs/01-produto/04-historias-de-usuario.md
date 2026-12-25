@@ -1,6 +1,6 @@
 # Histórias de Usuário e Critérios de Aceite — CondomiFacil
 
-04/11/2026 · Atualizado em 25/12/2026 (encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 25/12/2026 (contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## Como ler
 
@@ -131,6 +131,8 @@ Como administradora, quero registrar a saída de um morador, para que ele perca 
 Requisitos: RF-AD-05 · RN-CD-07, RN-VI-08
 
 - [ ] Dado um morador que se mudou, quando registro a mudança, então o acesso dele é desativado na hora.
+- [ ] Dado um inquilino que se mudou, quando registro a mudança, então o acesso dele e dos dependentes é desativado na hora, sem a carência de 7 dias.
+- [ ] Dado um inquilino que se mudou, quando registro a mudança, então o contrato de locação é encerrado na data da saída.
 - [ ] Dado reservas futuras dele, quando a mudança é registrada, então elas são canceladas com reembolso integral.
 - [ ] Dado visitas recorrentes dele, quando a mudança é registrada, então elas são encerradas.
 - [ ] Dado o histórico dele (reservas, reclamações, votos), quando consulto depois, então os registros continuam disponíveis.
@@ -222,6 +224,7 @@ Requisitos: RF-AD-06, RF-AD-14 · RN-CD-08, RN-CD-09, RN-VO-09
 
 - [ ] Dado um funcionário terceirizado, quando o cadastro, então informo o nome da empresa.
 - [ ] Dado um funcionário desligado, quando registro o desligamento, então os chamados abertos dele voltam para a fila do setor.
+- [ ] Dado um funcionário, quando tento desligá-lo com data futura, então o desligamento é recusado.
 - [ ] Dado uma empresa de manutenção, quando a cadastro, então ela não recebe login.
 - [ ] Dado um condomínio sem subsíndico e sem conselho fiscal, quando abro o painel, então vejo um alerta pendente até cadastrar ao menos um membro do conselho.
 
@@ -237,7 +240,11 @@ Requisitos: RF-AD-18, RF-AD-20, RF-AD-21, RF-FI-04 · RN-CD-04, RN-CD-20 a RN-CD
 - [ ] Dado um contrato que termina em 30 dias, quando a rotina diária roda, então eu, o proprietário e o inquilino somos avisados.
 - [ ] Dado um contrato vencido sem renovação, quando passam 7 dias do fim, então o inquilino e os dependentes perdem o acesso, as reservas futuras são canceladas com reembolso e a unidade fica desocupada.
 - [ ] Dado um contrato ativo, quando tento encerrá-lo com data futura, então o encerramento é recusado e nada é agendado.
-- [ ] Dado o fim da locação (encerramento ou fim do contrato sem renovação), quando o inquilino ou um dependente acessa até o fim do 7º dia seguinte, no fuso do condomínio, então entra; depois disso é recusado.
+- [ ] Dado o fim da locação (encerramento ou fim do contrato, o que vier primeiro), quando o inquilino ou um dependente acessa até o fim do 7º dia seguinte, no fuso do condomínio, então entra; depois disso é recusado.
+- [ ] Dado um inquilino na carência, quando a unidade é marcada como desocupada, recebe novo contrato ou tem o retorno do proprietário, então a carência termina naquele momento.
+- [ ] Dado um contrato até 30/11 encerrado só em 03/12, quando o inquilino acessa, então entra até 07/12: o registro atrasado não amplia nem reabre o acesso.
+- [ ] Dado um contrato vencido e não encerrado, quando desocupo a unidade, cadastro novo contrato ou registro o retorno do proprietário, então a ação é aceita e encerra o contrato com a data em que venceu.
+- [ ] Dado um contrato vencido, quando renovo dentro da carência, então a renovação é aceita; depois da carência é recusada e é preciso cadastrar um contrato novo.
 - [ ] Dado que o inquilino tenta reservar uma data depois do fim do contrato, quando escolhe o dia, então a data aparece indisponível com o motivo.
 - [ ] Dado uma unidade desocupada, quando a salvo, então ela fica sem morador habilitado e o proprietário responde pelas cobranças e pelo voto.
 
@@ -245,9 +252,10 @@ Requisitos: RF-AD-18, RF-AD-20, RF-AD-21, RF-FI-04 · RN-CD-04, RN-CD-20 a RN-CD
 
 Como proprietário que não mora na unidade, quero acompanhar o contrato, as cobranças e as ocorrências da unidade, para cuidar do meu imóvel sem invadir a privacidade do inquilino.
 
-Requisitos: RF-AD-19, RF-RS-15, RF-VI-13 · RN-CD-19, RN-CD-23, RN-CD-25, RN-CD-26, RN-RC-16, RN-VI-10, RN-SC-13
+Requisitos: RF-AD-19, RF-RS-15, RF-VI-13 · RN-CD-19, RN-CD-23 a RN-CD-26, RN-RC-16, RN-VI-10, RN-SC-13
 
 - [ ] Dado que sou proprietário não residente, quando entro no app, então vejo cobranças, assembleias, a minha unidade e o menu, e não vejo reservas, visitantes, chamados, encomendas nem o score do inquilino.
+- [ ] Dado um dependente do proprietário, quando a unidade está alugada ou desocupada, então ele não tem acesso de morador por ela.
 - [ ] Dado o contrato da unidade, quando peço a renovação, o encerramento ou o cadastro de um novo inquilino, então a administradora recebe o pedido e sou avisado do resultado.
 - [ ] Dado uma reclamação validada contra a unidade, quando a decisão sai, então recebo a categoria, a data, a decisão e a multa, sem a conversa e sem quem reclamou, e não perco pontos.
 - [ ] Dado uma unidade desocupada e a temporada permitida no condomínio, quando cadastro um hóspede com entrada e saída, então ele aparece na portaria como "hóspede de temporada"; com a temporada desligada (padrão), a opção não aparece.

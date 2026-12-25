@@ -4980,7 +4980,7 @@ paths:
     get:
       operationId: sindicoAutogestaoListarContratosDeLocacao
       summary: Lista os contratos de locação
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarContratosDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
+      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarContratosDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).'
       tags: [autogestao]
       security:
       - bearerJwt: []
@@ -4999,7 +4999,7 @@ paths:
         '401':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao/get/responses/401'
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao/get/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '426':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao/get/responses/426'
         '429':
@@ -5014,6 +5014,9 @@ paths:
       - RN-CD-20
       - RN-CD-21
       - US-AD-10
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/unidades/{unidade_id}/contratos-de-locacao:
     post:
       operationId: sindicoAutogestaoCadastrarContratoDeLocacao
@@ -5066,7 +5069,7 @@ paths:
     post:
       operationId: sindicoAutogestaoRenovarContratoDeLocacao
       summary: Renova o contrato de locação
-      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRenovarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade.'
+      description: 'Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRenovarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).'
       tags: [autogestao]
       security:
       - bearerJwt: []
@@ -5074,6 +5077,7 @@ paths:
       - $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/parameters/0'
       - $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/parameters/1'
       - $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/parameters/2'
+      - $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/parameters/3'
       requestBody:
         $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/requestBody'
       responses:
@@ -5084,11 +5088,13 @@ paths:
         '401':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/responses/401'
         '403':
-          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/responses/403'
+          $ref: '#/components/responses/Erro403Gestao'
         '404':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/responses/404'
         '409':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/responses/409'
+        '422':
+          $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/responses/422'
         '426':
           $ref: './administradora.yaml#/paths/~1v1~1administradora~1contratos-de-locacao~1{contrato_id}~1renovacao/post/responses/426'
         '429':
@@ -5102,6 +5108,9 @@ paths:
       - RN-CD-21
       - RN-CD-22
       - US-AD-10
+      - RN-PL-08
+      - RN-CD-03
+      - RN-CD-06
   /v1/sindico/gestao/contratos-de-locacao/{contrato_id}/encerramento:
     post:
       operationId: sindicoAutogestaoEncerrarContratoDeLocacao

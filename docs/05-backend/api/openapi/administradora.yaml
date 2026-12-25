@@ -673,7 +673,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 nomeDuplicado:
-                  summary: Nome de bloco repetido no condomínio (unicidade no banco; código e texto Proposta)
+                  summary: Nome de bloco repetido no condomínio (unicidade no banco)
                   value:
                     codigo: BLOCO_NOME_JA_EXISTE
                     mensagem: Já existe um bloco com este nome.
@@ -765,7 +765,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 nomeDuplicado:
-                  summary: Nome de bloco repetido no condomínio (unicidade no banco; código e texto Proposta)
+                  summary: Nome de bloco repetido no condomínio (unicidade no banco)
                   value:
                     codigo: BLOCO_NOME_JA_EXISTE
                     mensagem: Já existe um bloco com este nome.
@@ -1195,7 +1195,7 @@ paths:
                     mensagem: Esta chave de idempotência já foi usada com outros dados.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 semBloco:
-                  summary: Condomínio com blocos e `bloco_id` nulo (RN-CD-17; código e texto Proposta)
+                  summary: Condomínio com blocos e `bloco_id` nulo (RN-CD-17)
                   value:
                     codigo: UNIDADE_BLOCO_OBRIGATORIO
                     mensagem: Escolha o bloco da unidade.
@@ -1362,7 +1362,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semBloco:
-                  summary: Condomínio com blocos e `bloco_id` nulo (RN-CD-17; código e texto Proposta)
+                  summary: Condomínio com blocos e `bloco_id` nulo (RN-CD-17)
                   value:
                     codigo: UNIDADE_BLOCO_OBRIGATORIO
                     mensagem: Escolha o bloco da unidade.
@@ -1486,7 +1486,7 @@ paths:
     post:
       operationId: administradoraRegistrarMudancaDeMorador
       summary: Registra a mudança de um morador
-      description: 'Desativa o vínculo do morador que sai com a unidade (e com o condomínio, se não restar outro vínculo ou função), mantém o histórico e deixa a unidade com `regularizacao_pendente` até a administradora definir o novo habilitado, sem mudar a situação de ocupação (RN-CD-07, RN-CD-18; decisão de Pedro em 29/11/2026, C21-02 e C21-05). Data de saída futura responde `422 DATA_FUTURA_NAO_PERMITIDA`, sem agendamento (RN-CD-07; decisão de Pedro em 25/12/2026). A conta só deixa de entrar quando não resta nenhum vínculo vigente (RN-CD-05). Dependentes do inquilino saem junto (RN-CD-20). Reservas futuras, visitas recorrentes e chamados ainda não existem na fase 2: os contadores da resposta são `0` e, quando esses módulos entrarem, a mesma transação os trata (o reembolso passa pelo gateway por outbox, então `reservas_futuras_canceladas` conta cancelamentos, não devoluções pagas; C21-06). Ação auditada (SEG-08).'
+      description: 'Desativa o vínculo do morador que sai com a unidade (e com o condomínio, se não restar outro vínculo ou função), mantém o histórico e deixa a unidade com `regularizacao_pendente` até a administradora definir o novo habilitado, sem mudar a situação de ocupação (RN-CD-07, RN-CD-18; decisão de Pedro em 29/11/2026, C21-02 e C21-05). Data de saída futura responde `422 DATA_FUTURA_NAO_PERMITIDA`, sem agendamento (RN-CD-07; decisão de Pedro em 25/12/2026). A conta só deixa de entrar quando não resta nenhum vínculo vigente (RN-CD-05). Dependentes do inquilino saem junto (RN-CD-20). Mudança registrada para um inquilino encerra o contrato de locação na data da saída e corta na hora o acesso dele e dos dependentes: a carência da RN-CD-21 vale só para o fim ou encerramento do contrato de locação (decisão de Pedro em 25/12/2026). Reservas futuras, visitas recorrentes e chamados ainda não existem na fase 2: os contadores da resposta são `0` e, quando esses módulos entrarem, a mesma transação os trata (o reembolso passa pelo gateway por outbox, então `reservas_futuras_canceladas` conta cancelamentos, não devoluções pagas; C21-06). Ação auditada (SEG-08).'
       tags:
       - condominio
       security:
@@ -1568,7 +1568,7 @@ paths:
                     mensagem: Esta chave de idempotência já foi usada com outros dados.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 dataFutura:
-                  summary: "`saida_em` futura (RN-CD-07; código e texto Proposta)"
+                  summary: "`saida_em` futura (RN-CD-07)"
                   value:
                     codigo: DATA_FUTURA_NAO_PERMITIDA
                     mensagem: A data não pode ser futura.
@@ -1593,7 +1593,7 @@ paths:
     post:
       operationId: administradoraMarcarUnidadeDesocupada
       summary: Marca a unidade como desocupada
-      description: 'Sem morador habilitado: o proprietário vota e paga tudo; ninguém reserva, cadastra visitantes (exceto RN-VI-10) nem abre chamados (RN-CD-24). Ação auditada (SEG-08). Unidade alugada exige encerrar o contrato antes (`administradoraEncerrarContratoDeLocacao`).'
+      description: 'Sem morador habilitado: o proprietário vota e paga tudo; ninguém reserva, cadastra visitantes (exceto RN-VI-10) nem abre chamados (RN-CD-24). Ação auditada (SEG-08). Unidade alugada com contrato vigente exige encerrar o contrato antes (`administradoraEncerrarContratoDeLocacao`). Contrato vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `UNIDADE_COM_CONTRATO_ATIVO` não se aplica a contrato vencido nem a inquilino na carência, que termina naquele momento (RN-CD-21; decisões de Pedro em 25/12/2026).'
       tags:
       - condominio
       security:
@@ -1652,7 +1652,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 comContrato:
-                  summary: Contrato ativo na unidade (RN-CD-21)
+                  summary: Contrato vigente na unidade (RN-CD-21)
                   value:
                     codigo: UNIDADE_COM_CONTRATO_ATIVO
                     mensagem: Encerre o contrato de locação antes de marcar a unidade como desocupada.
@@ -1686,7 +1686,7 @@ paths:
     post:
       operationId: administradoraRegistrarRetornoDoProprietario
       summary: Registra o retorno do proprietário à unidade
-      description: O proprietário volta a ser o morador habilitado e inicia novo score pessoal na unidade, sem alterar o histórico anterior nem os scores de outras unidades (RN-CD-25). Ação auditada (SEG-08). É também o caminho para ocupar pela primeira vez uma unidade `desocupada` com o proprietário representante (C21-01). Unidade alugada exige encerrar o contrato antes (`administradoraEncerrarContratoDeLocacao`).
+      description: O proprietário volta a ser o morador habilitado e inicia novo score pessoal na unidade, sem alterar o histórico anterior nem os scores de outras unidades (RN-CD-25). Ação auditada (SEG-08). É também o caminho para ocupar pela primeira vez uma unidade `desocupada` com o proprietário representante (C21-01). Unidade alugada com contrato vigente exige encerrar o contrato antes (`administradoraEncerrarContratoDeLocacao`). Contrato vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `UNIDADE_COM_INQUILINO_ATIVO` não se aplica por causa de contrato vencido nem de inquilino na carência, que termina naquele momento (RN-CD-21; decisões de Pedro em 25/12/2026).
       tags:
       - condominio
       security:
@@ -1751,7 +1751,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 comInquilino:
-                  summary: Inquilino ainda é o morador habilitado (RN-CD-04)
+                  summary: Inquilino com contrato vigente é o morador habilitado (RN-CD-04)
                   value:
                     codigo: UNIDADE_COM_INQUILINO_ATIVO
                     mensagem: Encerre o contrato do inquilino antes do retorno do proprietário.
@@ -1866,7 +1866,7 @@ paths:
     post:
       operationId: administradoraPreCadastrarPessoa
       summary: Pré-cadastra uma pessoa
-      description: 'Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, a pessoa pode ser pré-cadastrada como proprietário representante não habilitado ou como dependente; o habilitado muda só por mudança de morador ou retorno (RN-CD-04).'
+      description: 'Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, a pessoa pode ser pré-cadastrada como proprietário representante não habilitado ou como dependente; o habilitado muda só por mudança de morador ou retorno (RN-CD-04). `UNIDADE_JA_TEM_MORADOR_HABILITADO` não se aplica por causa de contrato vencido nem de inquilino na carência (RN-CD-21). O dependente do proprietário só tem acesso de morador enquanto o proprietário residir na unidade (RN-CD-19, RN-CD-24; decisões de Pedro em 25/12/2026).'
       tags:
       - condominio
       security:
@@ -2113,7 +2113,7 @@ paths:
     post:
       operationId: administradoraDesligarFuncionario
       summary: Desliga um funcionário
-      description: 'Os chamados abertos dele voltam à fila do setor e as notas da pesquisa ficam no histórico (RN-CD-08). Ação auditada (SEG-08). Na fase 2 não há chamados: `chamados_devolvidos_a_fila` é `0` até o módulo de chamados entrar (C21-06).'
+      description: 'Os chamados abertos dele voltam à fila do setor e as notas da pesquisa ficam no histórico (RN-CD-08). Ação auditada (SEG-08). Na fase 2 não há chamados: `chamados_devolvidos_a_fila` é `0` até o módulo de chamados entrar (C21-06). `desligado_em` futuro responde `422 DATA_FUTURA_NAO_PERMITIDA`, sem agendamento (RN-CD-08; decisão de Pedro em 25/12/2026).'
       tags:
       - condominio
       security:
@@ -2196,6 +2196,12 @@ paths:
                   value:
                     codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
                     mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                dataFutura:
+                  summary: "`desligado_em` futuro (RN-CD-08)"
+                  value:
+                    codigo: DATA_FUTURA_NAO_PERMITIDA
+                    mensagem: A data não pode ser futura.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
@@ -2743,7 +2749,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -2758,11 +2764,12 @@ paths:
       - RN-CD-20
       - RN-CD-21
       - US-AD-10
+      - RN-CD-03
   /v1/administradora/unidades/{unidade_id}/contratos-de-locacao:
     post:
       operationId: administradoraCadastrarContratoDeLocacao
       summary: Cadastra o inquilino com o contrato de locação
-      description: O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13).
+      description: O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13). Novo contrato durante a carência do inquilino anterior (RN-CD-21) encerra a carência naquele momento. Contrato anterior vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `CONTRATO_ATIVO_JA_EXISTE` e `UNIDADE_JA_TEM_MORADOR_HABILITADO` não se aplicam por causa dele nem de inquilino na carência (decisões de Pedro em 25/12/2026).
       tags:
       - condominio
       security:
@@ -2836,7 +2843,7 @@ paths:
                     mensagem: Estas informações mudaram. Atualizamos a tela.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 contratoAtivo:
-                  summary: Unidade com contrato ativo (RN-CD-20; código e texto Proposta, C21-17)
+                  summary: Unidade com contrato vigente (RN-CD-20; código e texto Proposta, C21-17)
                   value:
                     codigo: CONTRATO_ATIVO_JA_EXISTE
                     mensagem: Esta unidade já tem um contrato de locação ativo.
@@ -2889,7 +2896,7 @@ paths:
     post:
       operationId: administradoraRenovarContratoDeLocacao
       summary: Renova o contrato de locação
-      description: Registra nova versão com a nova data de fim, sem apagar a anterior; limites de reserva e visitas recorrentes passam a seguir a nova data (RN-CD-21, RN-CD-22). Ação auditada (SEG-08).
+      description: Registra nova versão com a nova data de fim, sem apagar a anterior; limites de reserva e visitas recorrentes passam a seguir a nova data (RN-CD-21, RN-CD-22). Ação auditada (SEG-08). Contrato vencido pode ser renovado dentro da carência; vencida a carência responde `409 CONTRATO_ESTADO_INVALIDO` e é preciso cadastrar um contrato novo (decisão de Pedro em 25/12/2026).
       tags:
       - condominio
       security:
@@ -2903,6 +2910,7 @@ paths:
         description: Identificador do contrato.
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -2936,7 +2944,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
@@ -2955,6 +2963,34 @@ paths:
                     codigo: CONTRATO_ESTADO_INVALIDO
                     mensagem: Este contrato já foi encerrado.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                carenciaVencida:
+                  summary: 'Contrato vencido com a carência terminada (RN-CD-21; texto Proposta)'
+                  value:
+                    codigo: CONTRATO_ESTADO_INVALIDO
+                    mensagem: O prazo para renovar este contrato terminou. Cadastre um contrato novo.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                idempotenciaReutilizada:
+                  summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+                  value:
+                    codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                    mensagem: Esta chave de idempotência já foi usada com outros dados.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                datasInvalidas:
+                  summary: 'Nova `fim_contratual` antes de `inicio_contratual` (C21-17; texto Proposta)'
+                  value:
+                    codigo: CONTRATO_DATAS_INVALIDAS
+                    mensagem: A data de fim do contrato não pode ser anterior à de início.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -2968,11 +3004,12 @@ paths:
       - RN-CD-21
       - RN-CD-22
       - US-AD-10
+      - RN-CD-03
   /v1/administradora/contratos-de-locacao/{contrato_id}/encerramento:
     post:
       operationId: administradoraEncerrarContratoDeLocacao
       summary: Encerra o contrato de locação
-      description: 'Encerra o contrato no dia ou depois: `encerrado_em` futuro responde `422 DATA_FUTURA_NAO_PERMITIDA` (decisão de Pedro em 25/12/2026; o `fim_contratual` pode ser futuro). O inquilino e os dependentes entram até o fim do 7º dia (`locacao.carencia_fim_contrato_dias`) após a data de encerramento, no fuso do condomínio, e depois são recusados; na fase 2 isso é calculado na hora do acesso, sem rotina (RN-CD-21). A unidade fica desocupada; o momento de gravar isso está em `x-lacunas`. Ação auditada (SEG-08). Entra no recorte do RM-21 (C21-03, 29/11/2026): é a condição de `administradoraMarcarUnidadeDesocupada` e de `administradoraRegistrarRetornoDoProprietario` em unidade alugada.'
+      description: 'Encerra o contrato no dia ou depois: `encerrado_em` futuro responde `422 DATA_FUTURA_NAO_PERMITIDA` (decisão de Pedro em 25/12/2026; o `fim_contratual` pode ser futuro). O inquilino e os dependentes entram até o fim do 7º dia (`locacao.carencia_fim_contrato_dias`) após o encerramento ou o `fim_contratual` vigente, o que vier primeiro, no fuso do condomínio, e depois são recusados (registrar o encerramento com atraso não amplia nem reabre o acesso); na fase 2 isso é calculado na hora do acesso, sem rotina (RN-CD-21). Desocupar, cadastrar novo contrato ou registrar o retorno do proprietário durante a carência a encerra naquele momento. Sem rotina na fase 2, a saída do inquilino depois da carência (fim do vínculo e da habilitação e situação `desocupada`) é gravada na próxima ação sobre a unidade, com a data do fim da carência (decisões de Pedro em 25/12/2026). `encerrado_em` anterior a `inicio_contratual` responde `422 CONTRATO_DATAS_INVALIDAS`. Ação auditada (SEG-08). Entra no recorte do RM-21 (C21-03, 29/11/2026): é a condição de `administradoraMarcarUnidadeDesocupada` e de `administradoraRegistrarRetornoDoProprietario` em unidade alugada com contrato vigente; contrato vencido não precisa ser encerrado antes (RN-CD-21).'
       tags:
       - condominio
       security:
@@ -3056,10 +3093,16 @@ paths:
                     mensagem: Esta chave de idempotência já foi usada com outros dados.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 dataFutura:
-                  summary: "`encerrado_em` futuro (RN-CD-21; código e texto Proposta)"
+                  summary: "`encerrado_em` futuro (RN-CD-21)"
                   value:
                     codigo: DATA_FUTURA_NAO_PERMITIDA
                     mensagem: A data não pode ser futura.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                dataAnteriorAoInicio:
+                  summary: '`encerrado_em` anterior a `inicio_contratual` (RN-CD-21; texto Proposta)'
+                  value:
+                    codigo: CONTRATO_DATAS_INVALIDAS
+                    mensagem: A data de encerramento não pode ser anterior à de início do contrato.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
@@ -11091,7 +11134,7 @@ components:
         desligado_em:
           allOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Data
-          description: Data no fuso do condomínio (C21-13).
+          description: Data no fuso do condomínio (C21-13), hoje ou passada; futura é recusada (`422 DATA_FUTURA_NAO_PERMITIDA`, RN-CD-08).
         motivo:
           type:
           - string
@@ -13895,10 +13938,6 @@ x-lacunas:
 - 'RM-21 (C21-07): emergência e vacância, com prova e dois representantes locais independentes (RN-CD-12, decisão 4A/AG-03), não têm operação aqui; ficam para o RM-22 e a verificação restrita do Admin (BL-DV-06). As operações de substituição cobrem só a ausência programada.'
 - Estado do contrato de locação (`contrato_locacao.estado`) não é enumerado nos docs; `ContratoLocacaoAdministradora` não traz `estado`.
 - 'RM-21 (C21-06): reembolso das reservas canceladas na mudança de morador passa pelo gateway por outbox, fora da fase 2; os contadores de reservas, visitas e chamados valem `0` até esses módulos entrarem.'
-- 'RM-21: o desligamento de funcionário aceita data futura no banco, que depois não permite corrigir; falta decidir se o contrato recusa.'
-- 'RM-21: falta decidir o que acontece se, ainda dentro da carência da RN-CD-21, a unidade for marcada como desocupada, receber novo contrato ou tiver o retorno do proprietário.'
-- 'RM-21: sem rotina na fase 2, falta decidir quando gravar, depois da carência, o encerramento do vínculo e da habilitação e a situação `desocupada`.'
-- 'RM-21: `administradoraListarContratosDeLocacao` e `administradoraRenovarContratoDeLocacao` estão fora do recorte, mas, com a carência conferida no acesso, um contrato vencido sem renovação corta o acesso.'
 
 
 x-decisoes-12-11-2026:

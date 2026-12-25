@@ -1,6 +1,6 @@
 # Guia da API — CondomiFacil
 
-**Estado:** Proposta de 10/11/2026, atualizada em 25/12/2026 (códigos do RM-21 para data futura, bloco obrigatório e nome de bloco repetido), em 23/11/2026 (propostas de texto para `VINCULO_INVALIDO` e `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` e resposta de erro sem guarda na idempotência) e em 20/11/2026 (inclui o retry do refresh e a guarda de 24 h da idempotência), não aceita pelo Pedro. Este guia é a fonte única das convenções que os arquivos YAML de `openapi/` e `asyncapi/` seguem. Onde o texto diz **Proposta**, a escolha não vem de decisão do Pedro nem do PRD. Onde diz **Decisão do Pedro**, vem do pedido de 10/11/2026.
+**Estado:** Proposta de 10/11/2026, atualizada em 25/12/2026 (contrato vencido e renovação depois da carência; códigos do RM-21 para data futura, bloco obrigatório e nome de bloco repetido, com textos aprovados; data futura no desligamento e encerramento anterior ao início do contrato), em 23/11/2026 (propostas de texto para `VINCULO_INVALIDO` e `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` e resposta de erro sem guarda na idempotência) e em 20/11/2026 (inclui o retry do refresh e a guarda de 24 h da idempotência), não aceita pelo Pedro. Este guia é a fonte única das convenções que os arquivos YAML de `openapi/` e `asyncapi/` seguem. Onde o texto diz **Proposta**, a escolha não vem de decisão do Pedro nem do PRD. Onde diz **Decisão do Pedro**, vem do pedido de 10/11/2026.
 
 ## Índice
 
@@ -573,19 +573,21 @@ Em uso no contrato: `RESERVA_ESTADO_INVALIDO`, `VISITA_ESTADO_INVALIDO`, `ENCOME
 | --- | --- | --- | --- | --- |
 | `UNIDADE_IDENTIFICACAO_JA_EXISTE` | `409` | Identificação repetida no mesmo bloco, ou no condomínio sem bloco (criar e atualizar unidade) | "Já existe uma unidade com esta identificação." | MER, UQ condomínio/bloco/identificação |
 | `MANDATO_VIGENTE_JA_EXISTE` | `409` | Já há mandato vigente da mesma função de síndico ou subsíndico | "Já existe um mandato vigente para esta função." | RN-VO-15 |
-| `CONTRATO_ATIVO_JA_EXISTE` | `409` | A unidade já tem contrato de locação ativo | "Esta unidade já tem um contrato de locação ativo." | RN-CD-20 |
-| `CONTRATO_DATAS_INVALIDAS` | `422` | `fim_contratual` anterior a `inicio_contratual` | "A data de fim do contrato não pode ser anterior à de início." | RN-CD-20 |
+| `CONTRATO_ATIVO_JA_EXISTE` | `409` | A unidade já tem contrato de locação vigente (não vale para contrato vencido nem inquilino na carência, RN-CD-21) | "Esta unidade já tem um contrato de locação ativo." | RN-CD-20 |
+| `CONTRATO_DATAS_INVALIDAS` | `422` | `fim_contratual` anterior a `inicio_contratual`; `encerrado_em` anterior a `inicio_contratual` (texto próprio, Proposta: "A data de encerramento não pode ser anterior à de início do contrato.") | "A data de fim do contrato não pode ser anterior à de início." | RN-CD-20, RN-CD-21 |
 | `SUBSTITUICAO_PERIODO_INVALIDO` | `422` | `fim_previsto` não posterior a `inicio` | "O fim previsto precisa ser depois do início." | RN-CD-12 |
 
-Continuam em `422` por regra violada, e não por estado, `UNIDADE_COM_CONTRATO_ATIVO` e `UNIDADE_COM_INQUILINO_ATIVO` (desocupar ou registrar o retorno sem encerrar o contrato antes): são pré-condições que dizem ao app qual operação oferecer (`administradoraEncerrarContratoDeLocacao`).
+Continuam em `422` por regra violada, e não por estado, `UNIDADE_COM_CONTRATO_ATIVO` e `UNIDADE_COM_INQUILINO_ATIVO` (desocupar ou registrar o retorno sem encerrar o contrato vigente antes; contrato vencido é encerrado pela própria ação, com a data em que venceu, e inquilino na carência não bloqueia, RN-CD-21; o mesmo vale para `CONTRATO_ATIVO_JA_EXISTE` e `UNIDADE_JA_TEM_MORADOR_HABILITADO`): são pré-condições que dizem ao app qual operação oferecer (`administradoraEncerrarContratoDeLocacao`).
 
-**Códigos do RM-21 propostos em 25/12/2026 (código e texto são Proposta; as recusas de `saida_em` e `encerrado_em` futuros são decisão de Pedro):**
+**Códigos do RM-21 de 25/12/2026 (código e texto aprovados por Pedro; as recusas de `saida_em`, `encerrado_em` e `desligado_em` futuros são decisão de Pedro):**
 
-| `codigo` | HTTP | Quando | Texto (Proposta) | Origem |
+| `codigo` | HTTP | Quando | Texto | Origem |
 | --- | --- | --- | --- | --- |
-| `DATA_FUTURA_NAO_PERMITIDA` | `422` | `saida_em` da mudança de morador, `encerrado_em` do contrato de locação ou `desde` da desocupação no futuro (em `desde`, a recusa é Proposta: consequência do banco) | "A data não pode ser futura." | RN-CD-07, RN-CD-21 |
+| `DATA_FUTURA_NAO_PERMITIDA` | `422` | `saida_em` da mudança de morador, `encerrado_em` do contrato de locação, `desligado_em` do funcionário ou `desde` da desocupação no futuro (em `desde`, a recusa é consequência do banco) | "A data não pode ser futura." | RN-CD-07, RN-CD-08, RN-CD-21 |
 | `UNIDADE_BLOCO_OBRIGATORIO` | `422` | Criar ou atualizar unidade sem `bloco_id` em condomínio que tem blocos | "Escolha o bloco da unidade." | RN-CD-17 |
 | `BLOCO_NOME_JA_EXISTE` | `409` | Nome de bloco repetido no condomínio (criar e atualizar bloco) | "Já existe um bloco com este nome." | Unicidade no banco (MER, `bloco`) |
+
+**Renovação depois da carência (decisão de Pedro de 25/12/2026):** renovar contrato vencido com a carência terminada responde `409 CONTRATO_ESTADO_INVALIDO`, código já existente (RN-CD-21). Texto próprio, **Proposta**: "O prazo para renovar este contrato terminou. Cadastre um contrato novo."
 
 **Exceção documentada: mês financeiro fechado em `422`** (decisão de Pedro em 16/11/2026). `LANCAMENTO_EM_MES_FECHADO`, `LANCAMENTO_DE_MES_FECHADO_SO_ESTORNA` e `ESTORNO_SO_EM_MES_FECHADO` dependem do estado do mês, mas ficam em `422` com os nomes atuais: são regras que dizem ao app qual ação oferecer (editar ou estornar, RN-FI-25 e RN-FI-28), não conflito de estado genérico. Não viram `MES_FINANCEIRO_ESTADO_INVALIDO`.
 

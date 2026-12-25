@@ -1,6 +1,6 @@
 # User Flows — CondomiFacil
 
-04/11/2026 · Atualizado em 24/11/2026 (fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
+04/11/2026 · Atualizado em 25/12/2026 (fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
 
 ## 1. Objetivo e como ler
 
@@ -315,26 +315,38 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A(["Administradora registra mudança de morador"]) --> B{"É o morador habilitado?"}
+    A(["Administradora registra mudança de morador"]) --> A1{"Data de saída no futuro?"}
+    A1 -->|"Sim"| E1["Recusa: A data não pode ser futura."]
+    E1 --> A
+    A1 -->|"Não"| B{"É o morador habilitado?"}
     B -->|"Sim"| C["Exige escolher o novo morador habilitado da unidade"]
     B -->|"Não"| D
     C --> D["Confirma a mudança"]
     D --> S1["Acesso desativado na hora; histórico mantido"]
     S1 --> S2["Reservas futuras canceladas com reembolso integral se houve recebimento"]
     S2 --> S3["Visitas recorrentes encerradas"]
-    S3 --> Z(["Mudança registrada"])
-    F(["Administradora desliga funcionário"]) --> F1["Sistema devolve os chamados abertos à fila do setor"]
+    S3 --> S4{"Quem sai é o inquilino?"}
+    S4 -->|"Sim"| S5["Contrato encerrado na data da saída; inquilino e dependentes sem acesso na hora, sem carência"]
+    S4 -->|"Não"| Z
+    S5 --> Z(["Mudança registrada"])
+    F(["Administradora desliga funcionário"]) --> F0{"Data de desligamento no futuro?"}
+    F0 -->|"Sim"| E2["Recusa: A data não pode ser futura."]
+    E2 --> F
+    F0 -->|"Não"| F1["Sistema devolve os chamados abertos à fila do setor"]
     F1 --> F2(["Acesso desativado; notas da pesquisa ficam no histórico"])
     classDef ok fill:#E8F5E9,stroke:#2E7D32,color:#0B1A44
     classDef sis fill:#F3F6FC,stroke:#0E359D,stroke-dasharray:5 5,color:#0B1A44
     class Z,F2 ok
-    class S1,S2,S3,F1 sis
+    class E1,E2 erro
+    class S1,S2,S3,S5,F1 sis
+    classDef erro fill:#FDECEC,stroke:#C62828,color:#0B1A44
 ```
 
 | Situação | O que o usuário vê | Como sai | Regra |
 | --- | --- | --- | --- |
 | Unidade ficaria sem morador habilitado | "Escolha quem passa a responder pela unidade ou marque-a como desocupada." | Escolhe ou marca | RN-CD-04, RN-CD-24 |
-| Quem sai é o inquilino | A mudança encerra o contrato de locação na data informada | Fluxo 4.5 | RN-CD-21 |
+| Quem sai é o inquilino | A mudança encerra o contrato de locação na data informada; ele e os dependentes perdem o acesso na hora, sem carência | Fluxo 4.5 | RN-CD-07, RN-CD-21 |
+| Data de saída ou de desligamento no futuro | "A data não pode ser futura." | Registra no dia ou depois | RN-CD-07, RN-CD-08 |
 | Morador era responsável financeiro | "Defina o novo responsável pelas despesas [ordinárias/extraordinárias]." (padrão: novo morador habilitado; na unidade desocupada, o proprietário) | Confirma ou escolhe | RN-FI-03 |
 | Morador era síndico ou subsíndico | "Esta pessoa tem mandato ativo. Encerre o mandato antes." | Fluxo 4.4 | RN-CD-13 |
 
@@ -380,10 +392,14 @@ flowchart TD
     D1 --> S1["Convite de primeiro acesso ao inquilino e aos dependentes"]
     S1 --> F(["Alugada"])
     F --> S2["30 dias antes do fim: aviso à administradora, ao proprietário e ao inquilino"]
-    S2 --> G{"Renova?"}
-    G -->|"Sim, com nova data de fim"| F
-    G -->|"Encerra ou não responde"| S3["7 dias após o fim: inquilino e dependentes desativados, como numa mudança (fluxo 4.3)"]
-    S3 --> H(["Desocupada"])
+    S2 --> G{"O que acontece com o contrato?"}
+    G -->|"Renova até o fim da carência, com nova data de fim"| F
+    G -->|"Encerra, no dia ou depois, inclusive antes do fim"| S3["Carência: acesso até o fim do 7º dia após o encerramento ou o fim do contrato, o que vier primeiro"]
+    G -->|"Vence sem renovação nem encerramento"| S3
+    S3 -->|"Desocupar, novo contrato ou retorno do proprietário"| S4["Carência termina na hora; contrato vencido é encerrado com a data em que venceu"]
+    S3 -->|"Carência termina sem ação"| S5["Acesso recusado; a saída é gravada na próxima ação sobre a unidade, com a data do fim da carência"]
+    S4 --> H
+    S5 --> H(["Desocupada"])
     H --> I{"O que acontece depois?"}
     I -->|"Novo inquilino"| B
     I -->|"Proprietário volta a morar"| J(["Ocupada pelo proprietário"])
@@ -392,12 +408,21 @@ flowchart TD
     classDef sis fill:#F3F6FC,stroke:#0E359D,stroke-dasharray:5 5,color:#0B1A44
     class F,H,J ok
     class E1 erro
-    class S1,S2,S3 sis
+    class S1,S2,S3,S4,S5 sis
 ```
 
 | Situação | O que o usuário vê | Como sai | Regra |
 | --- | --- | --- | --- |
-| Data de fim antes do início | "A data de fim precisa ser depois do início do contrato." | Corrige | RN-CD-20 |
+| Data de fim antes do início | "A data de fim do contrato não pode ser anterior à de início." | Corrige | RN-CD-20 |
+| Encerramento com data futura | "A data não pode ser futura." | Registra no dia ou depois | RN-CD-21 |
+| Encerramento com data anterior ao início | "A data de encerramento não pode ser anterior à de início do contrato." | Corrige | RN-CD-21 |
+| Encerramento registrado com atraso (contrato até 30/11, encerrado em 03/12) | O acesso vai até 07/12; o registro não amplia nem reabre o acesso | — | RN-CD-21 |
+| Novo contrato com outro ainda vigente | "Esta unidade já tem um contrato de locação ativo." | Encerra o atual antes | RN-CD-20 |
+| Desocupar com contrato vigente | "Encerre o contrato de locação antes de marcar a unidade como desocupada." | Encerra o contrato | RN-CD-21 |
+| Retorno do proprietário com contrato vigente | "Encerre o contrato do inquilino antes do retorno do proprietário." | Encerra o contrato | RN-CD-04 |
+| Desocupar, cadastrar contrato ou registrar o retorno com contrato vencido | A ação é aceita e encerra o contrato com a data em que venceu | — | RN-CD-21 |
+| Renovação depois da carência | "O prazo para renovar este contrato terminou. Cadastre um contrato novo." (Proposta) | Cadastra um contrato novo | RN-CD-21 |
+| Dependente do proprietário com a unidade alugada ou desocupada | Não tem acesso de morador por essa unidade | — | RN-CD-19, RN-CD-24 |
 | Inquilino escolhe uma data de reserva depois do fim do contrato | A data aparece indisponível: "Seu contrato vai até [data]." | Escolhe outra data ou pede a renovação ao proprietário | RN-CD-22 |
 | Visita recorrente além do fim do contrato | O término vem preenchido com o fim do contrato e não pode passar dele | Ajusta | RN-CD-22 |
 | Proprietário pede cadastro, renovação ou encerramento | O pedido entra na fila de solicitações da administradora | Acompanha em Unidade | RN-CD-23 |

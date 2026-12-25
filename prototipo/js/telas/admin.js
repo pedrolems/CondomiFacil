@@ -158,12 +158,23 @@ def('admin', 'unidades', 'Unidades e moradores', 'Cadastros (4.3)', () => {
     const hab = m.papel.includes('habilitado');
     const mandato = /Síndico|Subsíndica/.test(m.papel);
     if (mandato) return dialog({ tone: 'warning', icon: 'triangle-alert', title: 'Mandato ativo', text: 'Esta pessoa tem mandato ativo. Encerre o mandato antes.', actions: [{ label: 'Ir para mandatos', on: () => go('admin/reunioes') }, { label: 'Voltar', v: 'secondary' }] });
-    sheet(() => `<h2 class="t-title-md">Registrar mudança de ${m.nome}</h2>
+    const inquilino = /^Inquilin/.test(m.papel);
+    let erro = '';
+    FORM.msaida = HOJE_PROTO;
+    const abrir = () => sheet(() => `<h2 class="t-title-md">Registrar mudança de ${m.nome}</h2>
+      ${campoData('msaida', 'Data de saída', erro)}
       ${hab ? `${banner('warning', 'user-x', 'Escolha quem passa a responder pela unidade.', { inline: true })}${choice('novoHab', 'Lucas Lima', 'Lucas Lima')}${choice('novoHab', 'Novo morador (convite)', 'Novo morador (enviar convite)')}${choice('novoHab', 'desocupada', 'Marcar a unidade como desocupada')}` : ''}
-      ${/^Inquilin/.test(m.papel) ? banner('info', 'key-round', 'Quem sai é o inquilino: a mudança encerra o contrato de locação na data de hoje.', { inline: true }) : ''}
+      ${inquilino ? banner('info', 'key-round', 'Quem sai é o inquilino: o contrato de locação é encerrado na data da saída. Ele e os dependentes perdem o acesso na hora, sem carência.', { inline: true }) : ''}
       ${m.papel.includes('financeiro') ? `<div class="field"><span class="field-label">Defina o novo responsável financeiro</span><select class="select"><option>${FORM.novoHab || 'Novo morador habilitado'} (padrão)</option><option>Helena Duarte · proprietária</option></select></div>` : ''}
       <div class="card t-body-sm"><b>O que acontece</b><ul style="margin:4px 0 0;padding-left:18px"><li>O acesso é desativado na hora; o histórico fica.</li><li>Reservas futuras são canceladas com reembolso integral.</li><li>Visitas recorrentes são encerradas.</li></ul></div>
-      ${btn('Confirmar mudança', { v: 'danger', block: true, disabled: hab && !FORM.novoHab, on: () => { m.ativo = false; closeLayer(); rerender(); toast('Mudança registrada.'); } })}`);
+      ${btn('Confirmar mudança', { v: 'danger', block: true, disabled: hab && !FORM.novoHab, on: () => {
+        const u = inquilino ? uniState(m.un) : null;
+        erro = erroData(FORM.msaida, u && u.inq && isoDe(u.inq.ini));
+        if (erro) { abrir(); return; }
+        if (u) cortarAcesso(u, m.un);
+        m.ativo = false; closeLayer(); rerender(); toast('Mudança registrada.');
+      } })}`);
+    abrir();
   };
   return {
     nav: 'unidades',
@@ -176,6 +187,25 @@ def('admin', 'unidades', 'Unidades e moradores', 'Cadastros (4.3)', () => {
 
 /* ---- Unidade: locação e unidade desocupada (fluxo 4.5; RN-CD-20 a RN-CD-26, RN-FI-03) ---- */
 const UNI = {};
+/* Datas de locação e desligamento; "hoje" é HOJE_PROTO. O inquilino guarda ini/fim em dd/mm/aaaa. */
+const isoDe = br => /^\d{2}\/\d{2}\/\d{4}$/.test(br || '') ? br.split('/').reverse().join('-') : '';
+const erroData = (data, inicio) => !data ? 'Informe a data.' : data > HOJE_PROTO ? 'A data não pode ser futura.' : inicio && data < inicio ? 'A data de encerramento não pode ser anterior à de início do contrato.' : '';
+const campoData = (id, label, erro) => field(label, input(id, { type: 'date', attr: erro ? 'aria-invalid="true"' : '' }), { error: erro, for: 'f-' + id });
+/* Fim da locação = o que vier primeiro entre encerramento e fim do contrato; o acesso vale até o fim do 7º dia depois */
+function locacao(inq) {
+  const fim = isoDe(inq.fim), enc = inq.encerradoEm || '';
+  const em = enc && (!fim || enc < fim) ? enc : (enc || fim < HOJE_PROTO) ? fim : '';
+  if (!em) return null;
+  const ate = new Date(_dia(em) + 7 * 864e5).toISOString().slice(0, 10);
+  return { em: dbr(em), ate: dbr(ate), carencia: HOJE_PROTO <= ate };
+}
+/* Tira o acesso do inquilino e dos dependentes e deixa a unidade sem locação */
+function cortarAcesso(u, un) {
+  if (!u.inq) return;
+  const nomes = [u.inq.nome, ...u.inq.dependentes];
+  S.moradores.filter(m => m.un === un && nomes.includes(m.nome)).forEach(m => m.ativo = false);
+  u.inq = null; u.des = true; if (u.P) u.P.desocupada = true;
+}
 function uniState(un) {
   if (UNI[un]) return UNI[un];
   if (un === S.prop.un) return { prop: S.prop.nome, inq: S.prop.desocupada ? null : S.prop.inq, des: S.prop.desocupada, P: S.prop };
@@ -183,8 +213,11 @@ function uniState(un) {
   return UNI[un];
 }
 def('admin', 'unidade', 'Detalhe da unidade', 'Cadastros (4.5)', ctx => {
-  const un = ctx.arg || S.prop.un, u = uniState(un), inq = u.inq;
-  const estado = u.des ? 'Desocupada' : inq ? 'Alugada' : 'Ocupada pelo proprietário';
+  const un = ctx.arg || S.prop.un, u = uniState(un);
+  if (u.inq && locacao(u.inq)?.carencia === false) cortarAcesso(u, un);
+  const inq = u.inq, finda = inq && locacao(inq);
+  const estado = u.des ? 'Desocupada' : finda ? (inq.encerradoEm ? 'Contrato encerrado' : 'Contrato vencido') : inq ? 'Alugada' : 'Ocupada pelo proprietário';
+  const avisoFinda = finda ? ` O contrato de ${esc(inq.nome)} é encerrado em ${finda.em}, e o inquilino e os dependentes perdem o acesso agora.` : '';
   const sel = opts => `<select class="select">${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
   const ord = inq ? [inq.nome + ' · inquilino (padrão)', u.prop + ' · proprietário'] : [u.prop + (u.des ? ' · proprietário (padrão)' : ' · morador habilitado (padrão)')];
   const ext = inq ? [u.prop + ' · proprietário (padrão)', inq.nome + ' · inquilino'] : ord;
@@ -197,42 +230,70 @@ def('admin', 'unidade', 'Detalhe da unidade', 'Cadastros (4.5)', ctx => {
       const ini = FORM.iini ?? '2026-12-01', fim = FORM.ifim ?? '2027-11-30';
       if (!(FORM.in || '').trim()) { toast('Informe o nome do inquilino.'); return; }
       if (fim && fim <= ini) { toast('A data de fim precisa ser depois do início do contrato.'); return; }
+      cortarAcesso(u, un);
       setInq({ nome: FORM.in, ini: dbr(ini), fim: fim ? dbr(fim) : 'prazo indeterminado', dias: 390, dependentes: (FORM.idep || '').split(',').map(x => x.trim()).filter(Boolean) });
       S.moradores.push({ nome: FORM.in, un, papel: 'Inquilino · Morador habilitado · Responsável pelas ordinárias', email: FORM.ie || '', ativo: true });
       closeLayer(); resetForm(); rerender(); toast('Inquilino cadastrado. Convite de primeiro acesso enviado.');
     } })}`);
   const renovar = () => sheet(() => `<h2 class="t-title-md">Renovar contrato de ${esc(inq.nome)}</h2>${field('Nova data de fim', input('rnf', { type: 'date', value: FORM.rnf ?? '2028-01-31' }))}
-    ${btn('Renovar contrato', { block: true, on: () => { inq.fim = dbr(FORM.rnf ?? '2028-01-31'); inq.dias = 450; closeLayer(); rerender(); toast('Contrato renovado até ' + inq.fim + '. O inquilino e o proprietário foram avisados.'); } })}`);
-  const encerrar = () => dialog({ tone: 'warning', icon: 'triangle-alert', title: `Encerrar o contrato de ${inq.nome}?`, text: 'O acesso do inquilino e dos dependentes é desativado, como numa mudança: reservas futuras são canceladas com reembolso e visitas recorrentes são encerradas. Cobranças já emitidas continuam no nome dele. A unidade fica desocupada.',
-    actions: [{ label: 'Encerrar contrato', v: 'danger', on: () => { S.moradores.filter(m => m.nome === inq.nome || inq.dependentes.includes(m.nome)).forEach(m => m.ativo = false); setInq(null); rerender(); toast('Contrato encerrado. A unidade está desocupada.'); } }, { label: 'Voltar', v: 'secondary' }] });
-  const marcarDes = () => dialog({ title: 'Marcar a unidade como desocupada?', text: `Ninguém mora na unidade. ${u.prop} passa a proprietário não residente: vota e responde por todas as cobranças. Ninguém reserva, cadastra visitantes nem abre chamados pela unidade.`,
-    actions: [{ label: 'Marcar como desocupada', on: () => { u.des = true; if (u.P) u.P.desocupada = true; rerender(); toast('Unidade marcada como desocupada.'); } }, { label: 'Voltar', v: 'secondary' }] });
-  const volta = () => dialog({ title: `${u.prop} volta a morar na unidade?`, text: 'O vínculo muda para morador: passa a ser o morador habilitado e ganha score, começando em 100.',
-    actions: [{ label: 'Confirmar', on: () => { UNI[un] = { prop: u.prop, inq: null, des: false }; rerender(); toast(u.prop + ' agora é o morador habilitado da unidade.'); } }, { label: 'Voltar', v: 'secondary' }] });
+    ${btn('Renovar contrato', { block: true, on: () => { delete inq.encerradoEm; inq.fim = dbr(FORM.rnf ?? '2028-01-31'); inq.dias = 450; closeLayer(); rerender(); toast('Contrato renovado até ' + inq.fim + '. O inquilino e o proprietário foram avisados.'); } })}`);
+  const encerrar = () => {
+    let erro = '';
+    FORM.denc = HOJE_PROTO;
+    const abrir = () => sheet(() => `<h2 class="t-title-md">Encerrar o contrato de ${esc(inq.nome)}?</h2>
+      ${campoData('denc', 'Data de encerramento', erro)}
+      <div class="card t-body-sm"><b>O que acontece</b><ul style="margin:4px 0 0;padding-left:18px"><li>O inquilino e os dependentes entram até o fim do 7º dia após o fim da locação (o que vier primeiro: encerramento ou fim do contrato).</li><li>Depois disso o acesso é desativado, como numa mudança: reservas futuras são canceladas com reembolso e visitas recorrentes são encerradas. Cobranças já emitidas continuam no nome dele.</li><li>A carência termina antes se a unidade for desocupada, receber novo contrato ou o proprietário voltar a morar.</li></ul></div>
+      ${btn('Encerrar contrato', { v: 'danger', block: true, on: () => {
+        erro = erroData(FORM.denc, isoDe(inq.ini));
+        if (erro) { abrir(); return; }
+        inq.encerradoEm = FORM.denc;
+        const l = locacao(inq);
+        closeLayer(); rerender(); toast(l.carencia ? `Contrato encerrado. Acesso até ${l.ate}.` : `Contrato encerrado. O acesso terminou em ${l.ate}.`);
+      } })}`);
+    abrir();
+  };
+  const marcarDes = () => dialog({ title: 'Marcar a unidade como desocupada?', text: `Ninguém mora na unidade. ${u.prop} passa a proprietário não residente: vota e responde por todas as cobranças. Ninguém reserva, cadastra visitantes nem abre chamados pela unidade.${avisoFinda}`,
+    actions: [{ label: 'Marcar como desocupada', on: () => { cortarAcesso(u, un); u.des = true; if (u.P) u.P.desocupada = true; rerender(); toast('Unidade marcada como desocupada.'); } }, { label: 'Voltar', v: 'secondary' }] });
+  const volta = () => dialog({ title: `${u.prop} volta a morar na unidade?`, text: 'O vínculo muda para morador: passa a ser o morador habilitado e ganha score, começando em 100.' + avisoFinda,
+    actions: [{ label: 'Confirmar', on: () => { cortarAcesso(u, un); UNI[un] = { prop: u.prop, inq: null, des: false }; rerender(); toast(u.prop + ' agora é o morador habilitado da unidade.'); } }, { label: 'Voltar', v: 'secondary' }] });
   return {
     nav: 'unidades',
     body: `${head(esc(un), 'Residencial Jardim Azul · locação e unidade desocupada (fluxo 4.5)', btn('Voltar à lista', { v: 'secondary', icon: 'arrow-left', on: 'admin/unidades' }))}
     <div class="form stack-5" style="max-width:720px">
-      <div class="row">${badge(estado, inq ? 'info' : 'neutral')}</div>
+      <div class="row">${badge(estado, finda ? 'warning' : inq ? 'info' : 'neutral', finda ? 'clock' : undefined)}</div>
+      ${finda ? banner('warning', 'clock', `Contrato ${inq.encerradoEm ? 'encerrado' : 'vencido'}: locação finda em ${finda.em}. O inquilino e os dependentes entram até o fim de ${finda.ate}.`, { inline: true }) : ''}
       ${card({ icon: 'user', title: 'Proprietário: ' + esc(u.prop), sub: inq || u.des ? 'Não residente · vota pela unidade' : 'Mora na unidade · morador habilitado · vota pela unidade' })}
-      ${inq ? card({ icon: 'key-round', title: 'Inquilino: ' + esc(inq.nome), sub: `Contrato de ${inq.ini} a ${inq.fim}` + (inq.dependentes.length ? ' · dependentes: ' + inq.dependentes.map(esc).join(', ') : ''), body: 'Morador habilitado da unidade. Aviso automático 30 dias antes do fim; sem renovação, o acesso é desativado 7 dias depois do fim.', foot: btn('Renovar contrato', { v: 'secondary', size: 'sm', on: renovar }) + btn('Encerrar contrato', { v: 'text', size: 'sm', on: encerrar }) }) : ''}
+      ${inq ? card({ icon: 'key-round', title: 'Inquilino: ' + esc(inq.nome), sub: `Contrato de ${inq.ini} a ${inq.fim}` + (inq.dependentes.length ? ' · dependentes: ' + inq.dependentes.map(esc).join(', ') : ''), body: 'Morador habilitado da unidade. Aviso automático 30 dias antes do fim; sem renovação, o acesso é desativado 7 dias depois do fim.', foot: btn('Renovar contrato', { v: 'secondary', size: 'sm', on: renovar }) + (inq.encerradoEm ? '' : btn('Encerrar contrato', { v: 'text', size: 'sm', on: encerrar })) }) : ''}
       ${u.des ? banner('info', 'house', 'Unidade desocupada: sem morador habilitado. O proprietário vota e responde pelas cobranças ordinárias e extraordinárias.', { inline: true }) : ''}
       <h2 class="t-title-sm">Responsáveis financeiros</h2>
       <div class="grid-2">${field('Despesas ordinárias', sel(ord))}${field('Despesas extraordinárias', sel(ext))}</div>
       <p class="help" style="margin:0">Taxa mensal e multa por infração são ordinárias; fundo de reserva e obras, extraordinárias. Mude se o contrato de locação disser outra coisa.</p>
       <div>${btn('Salvar responsáveis', { on: () => toast('Responsáveis financeiros salvos.') })}</div>
       <hr class="hr">
-      <div class="row wrap">${!inq ? btn('Cadastrar inquilino', { icon: 'user-plus', on: novoInq }) : ''}${!inq && !u.des ? btn('Marcar como desocupada', { v: 'secondary', icon: 'house', on: marcarDes }) : ''}${u.des ? btn('Proprietário volta a morar', { v: 'secondary', icon: 'log-in', on: volta }) : ''}</div>
+      <div class="row wrap">${!inq || finda ? btn('Cadastrar inquilino', { icon: 'user-plus', on: novoInq }) : ''}${(!inq || finda) && !u.des ? btn('Marcar como desocupada', { v: 'secondary', icon: 'house', on: marcarDes }) : ''}${u.des || finda ? btn('Proprietário volta a morar', { v: 'secondary', icon: 'log-in', on: volta }) : ''}</div>
     </div>`,
   };
 });
+
+function desligar(f) {
+  let erro = '';
+  FORM.ddes = HOJE_PROTO;
+  const abrir = () => sheet(() => `<h2 class="t-title-md">Desligar ${f.nome}?</h2><p class="t-body-sm">O acesso é desativado na hora. Os chamados abertos voltam para a fila do setor, e as notas da pesquisa ficam no histórico.</p>
+    ${campoData('ddes', 'Data do desligamento', erro)}
+    ${btn('Desligar funcionário', { v: 'danger', block: true, on: () => {
+      erro = erroData(FORM.ddes);
+      if (erro) { abrir(); return; }
+      f.ativo = false; closeLayer(); rerender(); toast(f.nome + ' desligado. Chamados devolvidos à fila.');
+    } })}`);
+  abrir();
+}
 
 /* Atendimento (RN-CH-19): só média e quantidade; desligado e portaria ficam de fora */
 const avalCelula = f => { if (!f.ativo) return '—'; const r = avalResumo(f.nome); return r.n ? `<span class="row wrap" style="gap:8px">${starsRead(r.media)}<span>${mediaTxt(r.media)} · ${r.n} ${r.n === 1 ? 'avaliação' : 'avaliações'}</span></span>` : '—'; };
 def('admin', 'funcionarios', 'Funcionários', 'Cadastros (4.3)', () => ({
   nav: 'funcionarios',
   body: `${head('Funcionários', 'Score visível só para a administradora.', btn('Novo funcionário', { icon: 'plus', on: () => toast('Formulário de pré-cadastro de funcionário.') }))}
-    ${table([{ t: 'Nome' }, { t: 'Setor' }, { t: 'Portaria' }, { t: 'Score', r: true }, { t: 'Atendimento' }, { t: 'Situação' }, { t: '', r: true }], S.funcionarios.map(f => `<tr><td><b>${f.nome}</b></td><td>${f.setor}</td><td>${f.portaria || '—'}</td><td class="r">${f.score}</td><td>${avalCelula(f)}</td><td>${f.ativo ? badge('Ativo', 'success') : badge('Desligado', 'neutral')}</td>${menuCell([['pencil', 'Editar', () => toast('Dados salvos.')], ['user-x', 'Registrar desligamento', () => dialog({ title: `Desligar ${f.nome}?`, text: 'O acesso é desativado na hora. Os chamados abertos voltam para a fila do setor, e as notas da pesquisa ficam no histórico.', actions: [{ label: 'Desligar funcionário', v: 'danger', on: () => { f.ativo = false; rerender(); toast(f.nome + ' desligado. Chamados devolvidos à fila.'); } }, { label: 'Cancelar', v: 'secondary' }] })]])}</tr>`))}
+    ${table([{ t: 'Nome' }, { t: 'Setor' }, { t: 'Portaria' }, { t: 'Score', r: true }, { t: 'Atendimento' }, { t: 'Situação' }, { t: '', r: true }], S.funcionarios.map(f => `<tr><td><b>${f.nome}</b></td><td>${f.setor}</td><td>${f.portaria || '—'}</td><td class="r">${f.score}</td><td>${avalCelula(f)}</td><td>${f.ativo ? badge('Ativo', 'success') : badge('Desligado', 'neutral')}</td>${menuCell([['pencil', 'Editar', () => toast('Dados salvos.')], ['user-x', 'Registrar desligamento', () => desligar(f)]])}</tr>`))}
     <h2 class="t-title-sm section-title">Atendimento das empresas de manutenção</h2>
     ${table([{ t: 'Empresa' }, { t: 'Serviço' }, { t: 'Atendimento' }], S.empresas.map(e => `<tr><td><b>${e.nome}</b></td><td>${e.serv}</td><td>${avalCelula({ nome: e.nome, ativo: true })}</td></tr>`))}
     <p class="help">Média e número de avaliações dos chamados concluídos. Comentários, chamados e moradores não aparecem aqui, e a avaliação não muda o score.</p>`,

@@ -1,4 +1,4 @@
-// Factories determinísticas e carga de cenários fictícios (RM-25; tabelas do RM-20).
+// Factories determinísticas e carga de cenários fictícios (RM-25; tabelas do RM-20 e do RM-21).
 // IDs: UUID v5 de (namespace do cenário, chave lógica). A carga roda como "fixtures" (BYPASSRLS) e
 // só em banco descartável: confere o host permitido antes de conectar e o marcador
 // infra_local.banco_descartavel (gravado pelo provisionamento, inacessível ao app_user) antes de
@@ -28,6 +28,97 @@ export interface Condominio {
   documento_protegido: string | null;
   fuso_horario: string;
   criado_em: string;
+  modalidade_gestao: 'com_administradora' | 'autogestao_essencial' | 'gestao_suporte' | null;
+}
+
+export interface Bloco {
+  id: string;
+  condominio_id: string;
+  nome: string;
+}
+
+export interface Unidade {
+  id: string;
+  condominio_id: string;
+  bloco_id: string | null;
+  identificacao: string;
+  fracao_ideal: string | null;
+  situacao_ocupacao: 'residida_pelo_proprietario' | 'alugada' | 'desocupada';
+  regularizacao_pendente: boolean;
+  versao: number;
+}
+
+export interface Portaria {
+  id: string;
+  condominio_id: string;
+  nome: string;
+  atende_todos_blocos: boolean;
+}
+
+export interface PortariaBloco {
+  condominio_id: string;
+  portaria_id: string;
+  bloco_id: string;
+}
+
+export interface VinculoCondominio {
+  id: string;
+  condominio_id: string;
+  usuario_id: string;
+  inicio: string;
+  fim: string | null;
+}
+
+export interface ContratoLocacao {
+  id: string;
+  condominio_id: string;
+  unidade_id: string;
+  inquilino_vinculo_id: string;
+  inicio: string;
+  encerrado_em: string | null;
+}
+
+export interface VersaoLocacao {
+  id: string;
+  condominio_id: string;
+  contrato_locacao_id: string;
+  numero: number;
+  inicio_contratual: string;
+  /** Fim exclusivo; nulo = prazo indeterminado. */
+  fim_contratual: string | null;
+  registrado_por_id: string;
+  registrado_em: string;
+  motivo: string | null;
+}
+
+export interface VinculoUnidade {
+  id: string;
+  condominio_id: string;
+  vinculo_condominio_id: string;
+  unidade_id: string;
+  tipo: 'proprietario_representante' | 'inquilino' | 'dependente';
+  inicio: string;
+  fim: string | null;
+  contrato_locacao_id: string | null;
+  responsavel_vinculo_id: string | null;
+}
+
+export interface EpisodioMoradia {
+  id: string;
+  condominio_id: string;
+  vinculo_unidade_id: string;
+  inicio: string;
+  fim: string | null;
+}
+
+export interface HabilitacaoUnidade {
+  id: string;
+  condominio_id: string;
+  unidade_id: string;
+  vinculo_unidade_id: string;
+  inicio: string;
+  fim: string | null;
+  registrado_por_id: string;
 }
 
 export interface Usuario {
@@ -123,10 +214,22 @@ export interface Manifesto {
   sessoes?: Sessao[];
   desafios?: DesafioAcesso[];
   controlesLogin?: ControleLogin[];
+  blocos?: Bloco[];
+  unidades?: Unidade[];
+  portarias?: Portaria[];
+  portariaBlocos?: PortariaBloco[];
+  vinculosCondominio?: VinculoCondominio[];
+  contratosLocacao?: ContratoLocacao[];
+  versoesLocacao?: VersaoLocacao[];
+  vinculosUnidade?: VinculoUnidade[];
+  episodiosMoradia?: EpisodioMoradia[];
+  habilitacoesUnidade?: HabilitacaoUnidade[];
 }
 
 // Ordem de carga (respeita as FKs) e tabela de cada lista do manifesto. Documento e versão entram
-// na mesma transação, o que satisfaz a constraint diferida "documento exige versão".
+// na mesma transação, o que satisfaz a constraint diferida "documento exige versão"; o mesmo vale
+// para portaria e blocos e para unidade ocupada e habilitado. O terceiro item é a coluna que
+// identifica as linhas da carga no hash de estado, quando não é "id".
 const TABELAS = [
   ['condominio', 'condominios'],
   ['usuario', 'usuarios'],
@@ -137,6 +240,16 @@ const TABELAS = [
   ['sessao', 'sessoes'],
   ['desafio_acesso', 'desafios'],
   ['controle_login', 'controlesLogin'],
+  ['bloco', 'blocos'],
+  ['unidade', 'unidades'],
+  ['portaria', 'portarias'],
+  ['portaria_bloco', 'portariaBlocos', 'portaria_id'],
+  ['vinculo_condominio', 'vinculosCondominio'],
+  ['contrato_locacao', 'contratosLocacao'],
+  ['versao_locacao', 'versoesLocacao'],
+  ['vinculo_unidade', 'vinculosUnidade'],
+  ['episodio_moradia', 'episodiosMoradia'],
+  ['habilitacao_unidade', 'habilitacoesUnidade'],
 ] as const;
 
 /** Factory: todas as colunas explícitas (inclusive criado_em) para o estado ser reprodutível. */
@@ -151,6 +264,7 @@ export function condominio(
     documento_protegido: null,
     fuso_horario: 'America/Sao_Paulo',
     criado_em: '2026-01-01T00:00:00.000Z',
+    modalidade_gestao: null,
     ...dados,
   };
 }
@@ -291,6 +405,157 @@ export function controleLogin(
   };
 }
 
+/**
+ * Unidades e pessoas de um condomínio (RM-21): 101 residida pelo proprietário, 102 alugada com
+ * inquilino e dependente, 103 desocupada. Com `comBlocos`, as duas primeiras ficam no bloco A e a
+ * terceira no B, que tem portaria própria. As listas saem sempre nesta ordem.
+ */
+export function moradores(
+  cenario: string,
+  cond: Condominio,
+  { comBlocos }: { comBlocos: boolean },
+) {
+  const id = (tipo: string, chave: string) => idDe(cenario, tipo, `${cond.id}:${chave}`);
+  const doCondominio = { condominio_id: cond.id };
+  const vigente = { ...doCondominio, inicio: INSTANTE, fim: null };
+
+  const blocos: Bloco[] = (comBlocos ? ['A', 'B'] : []).map((nome) => ({
+    id: id('bloco', nome),
+    ...doCondominio,
+    nome,
+  }));
+  const [blocoA, blocoB] = blocos;
+  const unidade = (
+    identificacao: string,
+    bloco: Bloco | undefined,
+    situacao_ocupacao: Unidade['situacao_ocupacao'],
+  ): Unidade => ({
+    id: id('unidade', identificacao),
+    ...doCondominio,
+    bloco_id: bloco?.id ?? null,
+    identificacao,
+    fracao_ideal: null,
+    situacao_ocupacao,
+    regularizacao_pendente: false,
+    versao: 1,
+  });
+  const residida = unidade('101', blocoA, 'residida_pelo_proprietario');
+  const alugada = unidade('102', blocoA, 'alugada');
+  const desocupada = unidade('103', blocoB, 'desocupada');
+
+  const portaria = (nome: string, atende_todos_blocos: boolean): Portaria => ({
+    id: id('portaria', nome),
+    ...doCondominio,
+    nome,
+    atende_todos_blocos,
+  });
+  const principal = portaria('Portaria principal', true);
+  const portariaB = portaria('Portaria do bloco B', false);
+
+  const pessoas = ['proprietario-101', 'proprietario-102', 'inquilino-102', 'dependente-102'].map(
+    (papel) => {
+      const u = usuario(cenario, `${papel}.${cond.id.slice(0, 8)}`, {
+        nome: `Pessoa Fictícia ${papel}`,
+      });
+      const v: VinculoCondominio = {
+        id: id('vinculo_condominio', papel),
+        ...vigente,
+        usuario_id: u.id,
+      };
+      return { u, v };
+    },
+  );
+  const [dono101, dono102, inquilino, dependente] = pessoas as [
+    (typeof pessoas)[0],
+    (typeof pessoas)[0],
+    (typeof pessoas)[0],
+    (typeof pessoas)[0],
+  ];
+
+  const contrato: ContratoLocacao = {
+    id: id('contrato_locacao', '102'),
+    ...doCondominio,
+    unidade_id: alugada.id,
+    inquilino_vinculo_id: inquilino.v.id,
+    inicio: INSTANTE,
+    encerrado_em: null,
+  };
+  const vinculo = (
+    chave: string,
+    pessoa: (typeof pessoas)[0],
+    unidade_id: string,
+    tipo: VinculoUnidade['tipo'],
+    contrato_locacao_id: string | null = null,
+    responsavel_vinculo_id: string | null = null,
+  ): VinculoUnidade => ({
+    id: id('vinculo_unidade', chave),
+    ...vigente,
+    vinculo_condominio_id: pessoa.v.id,
+    unidade_id,
+    tipo,
+    contrato_locacao_id,
+    responsavel_vinculo_id,
+  });
+  const vDono101 = vinculo('dono-101', dono101, residida.id, 'proprietario_representante');
+  const vDono102 = vinculo('dono-102', dono102, alugada.id, 'proprietario_representante');
+  const vInquilino = vinculo('inquilino', inquilino, alugada.id, 'inquilino', contrato.id);
+  const vDependente = vinculo(
+    'dependente',
+    dependente,
+    alugada.id,
+    'dependente',
+    contrato.id,
+    vInquilino.id,
+  );
+  const habilitar = (v: VinculoUnidade): HabilitacaoUnidade => ({
+    id: id('habilitacao_unidade', v.id),
+    ...vigente,
+    unidade_id: v.unidade_id,
+    vinculo_unidade_id: v.id,
+    registrado_por_id: dono101.u.id,
+  });
+
+  return {
+    usuarios: pessoas.map((p) => p.u),
+    blocos,
+    unidades: [residida, alugada, desocupada],
+    portarias: comBlocos ? [principal, portariaB] : [principal],
+    portariaBlocos: blocoB
+      ? [{ ...doCondominio, portaria_id: portariaB.id, bloco_id: blocoB.id }]
+      : [],
+    vinculosCondominio: pessoas.map((p) => p.v),
+    contratosLocacao: [contrato],
+    versoesLocacao: [
+      {
+        id: id('versao_locacao', '102:1'),
+        ...doCondominio,
+        contrato_locacao_id: contrato.id,
+        numero: 1,
+        inicio_contratual: '2026-01-01',
+        fim_contratual: '2028-07-01', // 30 meses; o último dia é 30/06/2028
+        registrado_por_id: dono102.u.id,
+        registrado_em: INSTANTE,
+        motivo: null,
+      },
+    ],
+    vinculosUnidade: [vDono101, vDono102, vInquilino, vDependente],
+    episodiosMoradia: [vDono101, vInquilino, vDependente].map((v) => ({
+      id: id('episodio_moradia', v.id),
+      ...vigente,
+      vinculo_unidade_id: v.id,
+    })),
+    habilitacoesUnidade: [habilitar(vDono101), habilitar(vInquilino)],
+  } satisfies Partial<Manifesto>;
+}
+
+/** Junta as listas de `moradores` de vários condomínios num só manifesto. */
+export function juntar(
+  partes: ReturnType<typeof moradores>[],
+): Omit<Manifesto, 'cenario' | 'condominios'> {
+  const campos = Object.keys(partes[0] ?? {}) as (keyof ReturnType<typeof moradores>)[];
+  return Object.fromEntries(campos.map((c) => [c, partes.flatMap((p) => p[c] as unknown[])]));
+}
+
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export type ResultadoCarga = 'carregado' | 'ja-pronto';
@@ -303,9 +568,10 @@ export async function carregarCenario(
   exigirHostDescartavel(amb.host);
   const namespace = namespaceDoCenario(manifesto.cenario);
   const manifestoHash = sha256(JSON.stringify(manifesto));
-  const listas = TABELAS.map(([tabela, campo]) => ({
+  const listas = TABELAS.map(([tabela, campo, coluna = 'id']) => ({
     tabela: `condomifacil.${tabela}`,
-    linhas: (manifesto[campo] ?? []) as { id: string }[],
+    coluna,
+    linhas: (manifesto[campo] ?? []) as unknown as Record<string, string>[],
   })).filter((l) => l.linhas.length > 0);
   const sql = conectar(amb, 'fixtures', banco);
   try {
@@ -321,10 +587,10 @@ export async function carregarCenario(
     return await sql.begin(async (tx) => {
       const estadoAtual = async () => {
         let h = '';
-        for (const { tabela, linhas } of listas) {
+        for (const { tabela, coluna, linhas } of listas) {
           const [r] = await tx<[{ h: string }]>`
-            select coalesce(md5(string_agg(row_to_json(c)::text, ',' order by c.id)), '') as h
-            from ${tx(tabela)} c where c.id = any(${linhas.map((l) => l.id)}::uuid[])`;
+            select coalesce(md5(string_agg(row_to_json(c)::text, ',' order by row_to_json(c)::text)), '') as h
+            from ${tx(tabela)} c where c.${tx(coluna)} = any(${linhas.map((l) => l[coluna]!)}::uuid[])`;
           h += `${tabela}:${r.h};`;
         }
         return h;

@@ -60,12 +60,28 @@ export interface AuditoriaPlataforma {
   registrada_em: Generated<Timestamp>;
 }
 
+export interface Bloco {
+  condominio_id: string;
+  id: Generated<string>;
+  nome: string;
+}
+
 export interface Condominio {
   criado_em: Generated<Timestamp>;
   documento_protegido: string | null;
   fuso_horario: Generated<string>;
   id: string;
+  modalidade_gestao: string | null;
   nome: string;
+}
+
+export interface ContratoLocacao {
+  condominio_id: string;
+  encerrado_em: Timestamp | null;
+  id: Generated<string>;
+  inicio: Timestamp;
+  inquilino_vinculo_id: string;
+  unidade_id: string;
 }
 
 export interface ControleLogin {
@@ -106,6 +122,14 @@ export interface DocumentoVersao {
   vigente_desde: Timestamp;
 }
 
+export interface EpisodioMoradia {
+  condominio_id: string;
+  fim: Timestamp | null;
+  id: Generated<string>;
+  inicio: Timestamp;
+  vinculo_unidade_id: string;
+}
+
 export interface EventoSaida {
   carga_minima_restrita: Json;
   chave_idempotencia: string;
@@ -117,6 +141,16 @@ export interface EventoSaida {
   tentativas: Generated<number>;
   tipo: string;
   ultimo_erro_sanitizado: string | null;
+}
+
+export interface HabilitacaoUnidade {
+  condominio_id: string;
+  fim: Timestamp | null;
+  id: Generated<string>;
+  inicio: Timestamp;
+  registrado_por_id: string;
+  unidade_id: string;
+  vinculo_unidade_id: string;
 }
 
 export interface ParametroCondominio {
@@ -151,6 +185,19 @@ export interface ParametroPadrao {
   vigente_desde: Timestamp;
 }
 
+export interface Portaria {
+  atende_todos_blocos: boolean;
+  condominio_id: string;
+  id: Generated<string>;
+  nome: string;
+}
+
+export interface PortariaBloco {
+  bloco_id: string;
+  condominio_id: string;
+  portaria_id: string;
+}
+
 export interface RequisicaoIdempotente {
   chave: string;
   condominio_id: string;
@@ -177,6 +224,17 @@ export interface Sessao {
   usuario_id: string;
 }
 
+export interface Unidade {
+  bloco_id: string | null;
+  condominio_id: string;
+  fracao_ideal: Numeric | null;
+  id: Generated<string>;
+  identificacao: string;
+  regularizacao_pendente: Generated<boolean>;
+  situacao_ocupacao: Generated<string>;
+  versao: Generated<number>;
+}
+
 export interface Usuario {
   anonimizado_em: Timestamp | null;
   email_normalizado: string | null;
@@ -187,20 +245,63 @@ export interface Usuario {
   tema_preferido: Generated<string>;
 }
 
+export interface VersaoLocacao {
+  condominio_id: string;
+  contrato_locacao_id: string;
+  fim_contratual: Timestamp | null;
+  id: Generated<string>;
+  inicio_contratual: Timestamp;
+  motivo: string | null;
+  numero: number;
+  registrado_em: Generated<Timestamp>;
+  registrado_por_id: string;
+}
+
+export interface VinculoCondominio {
+  condominio_id: string;
+  fim: Timestamp | null;
+  id: Generated<string>;
+  inicio: Timestamp;
+  usuario_id: string;
+}
+
+export interface VinculoUnidade {
+  condominio_id: string;
+  contrato_locacao_id: string | null;
+  fim: Timestamp | null;
+  id: Generated<string>;
+  inicio: Timestamp;
+  inquilino_vinculo_id: Generated<string | null>;
+  responsavel_vinculo_id: string | null;
+  tipo: string;
+  unidade_id: string;
+  vinculo_condominio_id: string;
+}
+
 export interface DB {
   aceite: Aceite;
   auditoria: Auditoria;
   auditoria_plataforma: AuditoriaPlataforma;
+  bloco: Bloco;
   condominio: Condominio;
+  contrato_locacao: ContratoLocacao;
   controle_login: ControleLogin;
   desafio_acesso: DesafioAcesso;
   documento: Documento;
   documento_versao: DocumentoVersao;
+  episodio_moradia: EpisodioMoradia;
   evento_saida: EventoSaida;
+  habilitacao_unidade: HabilitacaoUnidade;
   parametro_condominio: ParametroCondominio;
   parametro_definicao: ParametroDefinicao;
   parametro_padrao: ParametroPadrao;
+  portaria: Portaria;
+  portaria_bloco: PortariaBloco;
   requisicao_idempotente: RequisicaoIdempotente;
   sessao: Sessao;
+  unidade: Unidade;
   usuario: Usuario;
+  versao_locacao: VersaoLocacao;
+  vinculo_condominio: VinculoCondominio;
+  vinculo_unidade: VinculoUnidade;
 }

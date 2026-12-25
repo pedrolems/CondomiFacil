@@ -33,18 +33,28 @@ test('(a) db:instalar aplica todas as migrations do zero e termina com validate 
       'aceite',
       'auditoria',
       'auditoria_plataforma',
+      'bloco',
       'condominio',
+      'contrato_locacao',
       'controle_login',
       'desafio_acesso',
       'documento',
       'documento_versao',
+      'episodio_moradia',
       'evento_saida',
+      'habilitacao_unidade',
       'parametro_condominio',
       'parametro_definicao',
       'parametro_padrao',
+      'portaria',
+      'portaria_bloco',
       'requisicao_idempotente',
       'sessao',
+      'unidade',
       'usuario',
+      'versao_locacao',
+      'vinculo_condominio',
+      'vinculo_unidade',
     ]);
   } finally {
     await su.end();
@@ -69,6 +79,10 @@ test('(g) recriar o banco e recarregar o cenário dá o mesmo inventário', asyn
   expect(primeira['condomifacil.parametro_padrao']).toMatch(/^35:/);
   expect(primeira['condomifacil.documento']).toMatch(/^3:/);
   expect(primeira['condomifacil.documento_versao']).toMatch(/^3:/);
+  // RM-21: três unidades por condomínio; o Beta não tem blocos.
+  expect(primeira['condomifacil.unidade']).toMatch(/^9:/);
+  expect(primeira['condomifacil.bloco']).toMatch(/^4:/);
+  expect(primeira['condomifacil.habilitacao_unidade']).toMatch(/^6:/);
   expect(segunda).toEqual(primeira);
   console.log('inventário restaurado:', primeira);
 });

@@ -9,6 +9,7 @@ import {
   type OpcoesDoBanco,
 } from './compartilhado/tenant/index.js';
 import { EmailModule } from './integracoes/email/email.module.js';
+import { EstruturaAdministradoraController } from './interfaces/http/administradora/estrutura.controller.js';
 import { AcessoController } from './interfaces/http/comum/acesso.controller.js';
 import { EuController } from './interfaces/http/comum/eu.controller.js';
 import { AcessoModule } from './modulos/acesso/index.js';
@@ -20,6 +21,8 @@ import {
 import { logDeRequisicao } from './interfaces/http/comum/log-de-requisicao.js';
 import { requestId } from './interfaces/http/comum/request-id.js';
 import { SaudeController } from './interfaces/http/comum/saude.controller.js';
+import { EstruturaAutogestaoController } from './interfaces/http/sindico/estrutura.controller.js';
+import { CondominioModule } from './modulos/condominio/index.js';
 
 @Module({ controllers: [SaudeController] })
 export class ApiModule {}
@@ -34,7 +37,7 @@ export interface OpcoesDaApi {
   logger?: LoggerJson;
 }
 
-/** API com banco: saúde mais o acesso do RM-20. `ApiModule` sozinho segue sem banco (testes de saúde). */
+/** API com banco: saúde, acesso (RM-20) e estrutura do condomínio (RM-21). `ApiModule` sozinho segue sem banco (testes de saúde). */
 @Module({})
 export class ApiComBancoModule {
   static registrar(o: OpcoesDaApi): DynamicModule {
@@ -47,8 +50,14 @@ export class ApiComBancoModule {
         EmailModule,
         AutenticacaoModule.registrar(o.acesso, { relogio: o.relogio, logger: o.logger }),
         AcessoModule.registrar({ relogio: o.relogio }),
+        CondominioModule,
       ],
-      controllers: [AcessoController, EuController],
+      controllers: [
+        AcessoController,
+        EuController,
+        EstruturaAdministradoraController,
+        EstruturaAutogestaoController,
+      ],
     };
   }
 }
@@ -69,7 +78,7 @@ export function configurarApp(
   app.enableCors({
     origin: config.CORS_ALLOWED_ORIGINS,
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     exposedHeaders: ['Retry-After', 'X-Request-Id'],
   });
 }

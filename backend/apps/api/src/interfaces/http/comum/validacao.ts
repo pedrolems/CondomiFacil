@@ -1,12 +1,19 @@
-import { validarComum } from '@condomifacil/shared-types';
+import { validarComum, type ResultadoValidacao } from '@condomifacil/shared-types';
 import { RecursoNaoEncontrado, RequisicaoInvalida } from '../../../compartilhado/erros/index.js';
 import { UUID } from '../../../compartilhado/uuid.js';
 
 type NomeDoEsquema = Parameters<typeof validarComum>[0];
 
-/** Valida o corpo pelo Ajv gerado do contrato. O detalhe cita só o campo, nunca o valor enviado. */
-export function validarCorpo<T>(esquema: NomeDoEsquema, corpo: unknown): T {
-  const r = validarComum(esquema, corpo ?? {});
+/**
+ * Valida o corpo pelo Ajv gerado do contrato (comum, ou o `validar` do perfil). O detalhe cita só o
+ * campo, nunca o valor enviado.
+ */
+export function validarCorpo<T, N extends string = NomeDoEsquema>(
+  esquema: N,
+  corpo: unknown,
+  validar = validarComum as (nome: N, dado: unknown) => ResultadoValidacao,
+): T {
+  const r = validar(esquema, corpo ?? {});
   if (r.valido) return (corpo ?? {}) as T;
   throw new RequisicaoInvalida(
     r.erros.map((e) => {

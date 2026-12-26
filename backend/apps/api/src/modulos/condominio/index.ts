@@ -1,2 +1,10 @@
-// Fachada pública prevista do módulo condominio.
-// Sem implementação. Fonte: docs/05-backend/01-backend.md, seção 3.
+// Fachada pública do módulo condominio: blocos, portarias e unidades (RM-21).
+export {
+  EstruturaServico,
+  type Ator,
+  type EntradaDeBloco,
+  type EntradaDePortaria,
+  type EntradaDeUnidade,
+  type FiltrosDeUnidade,
+} from './aplicacao/estrutura.servico.js';
+export { CondominioModule } from './condominio.module.js';

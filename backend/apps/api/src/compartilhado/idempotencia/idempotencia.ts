@@ -16,9 +16,6 @@ export interface Requisicao {
   corpo: unknown;
 }
 
-// Sinal interno: perdi a corrida pela chave; desfaz o ato inteiro e relê a resposta gravada.
-class PerdeuACorrida extends Error {}
-
 const canonico = (v: unknown): unknown =>
   Array.isArray(v)
     ? v.map(canonico)
@@ -37,8 +34,11 @@ const hashDoCorpo = (corpo: unknown) =>
 
 /**
  * Idempotency-Key (E17): a guarda é gravada na MESMA transação do ato, então ato e guarda nascem ou
- * somem juntos. Sem ON CONFLICT DO UPDATE (com RLS ele erra em vez de filtrar): a corrida é
- * resolvida pela PK (23505) e a linha expirada, por UPDATE ... where expira_em <= now().
+ * somem juntos. Pedidos simultâneos com a mesma chave fazem fila num bloqueio da transação, antes de
+ * ler a guarda: sem ele o segundo executaria o ato e esbarraria na unicidade do próprio ato antes da
+ * PK da guarda. Em READ COMMITTED (padrão do servidor, não alterado pelo TenantContext), a leitura
+ * depois da espera já vê a linha gravada. Linha expirada: UPDATE ... where expira_em <= now() (sem
+ * ON CONFLICT DO UPDATE, que com RLS erra em vez de filtrar).
  */
 @Injectable()
 export class Idempotencia {
@@ -50,20 +50,7 @@ export class Idempotencia {
     ato: (tx: Transacao) => Promise<RespostaDoAto>,
   ): Promise<RespostaDoAto & { repetida: boolean }> {
     if (!req.chave) return { ...(await this.tenant.executar(ctx, ato)), repetida: false };
-    // Segunda volta só ocorre após perder a corrida; na terceira a linha já existe e é válida.
-    for (let volta = 0; ; volta++) {
-      try {
-        return await this.tenant.executar(ctx, (tx) =>
-          this.uma(tx, ctx, req as Required<Requisicao>, ato),
-        );
-      } catch (e) {
-        const chaveDuplicada =
-          (e as { code?: string }).code === '23505' &&
-          (e as { constraint_name?: string }).constraint_name === 'requisicao_idempotente_pkey';
-        if ((e instanceof PerdeuACorrida || chaveDuplicada) && volta < 2) continue;
-        throw e;
-      }
-    }
+    return this.tenant.executar(ctx, (tx) => this.uma(tx, ctx, req as Required<Requisicao>, ato));
   }
 
   private async uma(
@@ -73,6 +60,8 @@ export class Idempotencia {
     ato: (tx: Transacao) => Promise<RespostaDoAto>,
   ) {
     const hash = hashDoCorpo(req.corpo);
+    const trava = `idempotencia:${ctx.condominioId}:${ctx.usuarioId}:${req.chave}`;
+    await sql`select pg_advisory_xact_lock(hashtextextended(${trava}, 0))`.execute(tx);
     const existente = await tx
       .selectFrom('requisicao_idempotente')
       .selectAll()
@@ -105,7 +94,7 @@ export class Idempotencia {
       resposta: (r.corpo ?? null) as never,
     };
     if (existente) {
-      const renovada = await tx
+      await tx
         .updateTable('requisicao_idempotente')
         .set({
           ...valores,
@@ -116,9 +105,7 @@ export class Idempotencia {
         .where('usuario_id', '=', ctx.usuarioId)
         .where('chave', '=', req.chave)
         .where('expira_em', '<=', sql<Date>`now()`)
-        .executeTakeFirst();
-      // Outra requisição renovou a chave primeiro: o UPDATE não casa mais; desfaz o ato.
-      if (renovada.numUpdatedRows === 0n) throw new PerdeuACorrida();
+        .execute();
     } else {
       await tx
         .insertInto('requisicao_idempotente')

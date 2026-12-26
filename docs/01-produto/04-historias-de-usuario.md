@@ -1,6 +1,6 @@
 # Histórias de Usuário e Critérios de Aceite — CondomiFacil
 
-04/11/2026 · Atualizado em 25/12/2026 (contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 26/12/2026 (conta no pré-cadastro e proprietário na carência, decisões de Pedro de 26/12/2026: US-AD-01; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## Como ler
 
@@ -115,6 +115,8 @@ Requisitos: RF-AD-01, RF-AD-04 · RN-CD-01, RN-CD-04, RN-PL-08
 - [ ] Dada recusa ou contestação de representação, quando revisada, então há motivo, complementação e revisão independente; alegação isolada não suspende poderes. Sem revisor, nova concessão contestada aguarda. Até nomear operador antes do primeiro condomínio oficial, só dados fictícios, sem Pedro como Admin.
 - [ ] Dado um inquilino na carência, quando tento pré-cadastrar outro morador responsável na unidade, então é recusado: antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário.
 - [ ] Dado um proprietário que não reside na unidade, quando tento pré-cadastrar um dependente dele, então é recusado, porque o dependente não teria acesso.
+- [ ] Dado um e-mail que já tem conta, quando pré-cadastro a pessoa (busca pelo e-mail exato, normalizado), então a conta é reaproveitada sem alterar nome nem outro dado dela; se não existir, é criada.
+- [ ] Dado um inquilino na carência, quando pré-cadastro o proprietário, tenha ou não conta no app, então o cadastro é aceito sem torná-lo morador responsável.
 
 ### US-AD-02 — Solicitar cadastro como síndico
 

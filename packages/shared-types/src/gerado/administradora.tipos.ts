@@ -225,7 +225,7 @@ export interface paths {
         };
         /**
          * Lista as pessoas com vínculo no condomínio
-         * @description Consulta moradores, funcionários e demais vínculos do condomínio; base do pré-cadastro e das mudanças (RN-CD-01).
+         * @description Consulta moradores, funcionários e demais vínculos do condomínio; base do pré-cadastro e das mudanças (RN-CD-01). Devolve só vínculos vigentes; quem saiu não aparece, e o histórico fica no banco (decisão de Pedro em 26/12/2026).
          */
         get: operations["administradoraListarVinculos"];
         put?: never;
@@ -247,7 +247,7 @@ export interface paths {
         put?: never;
         /**
          * Pré-cadastra uma pessoa
-         * @description Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, a pessoa pode ser pré-cadastrada como proprietário representante não habilitado ou como dependente; o habilitado muda só por mudança de morador ou retorno (RN-CD-04). Durante a carência não se pré-cadastra outro morador responsável na unidade: antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário (`422 UNIDADE_JA_TEM_MORADOR_HABILITADO`, RN-CD-21). O dependente do proprietário só tem acesso de morador enquanto o proprietário residir na unidade, e não se pré-cadastra dependente de proprietário que não reside nela (`422 VINCULO_PROPRIETARIO_NAO_RESIDENTE`, código Proposta; RN-CD-19, RN-CD-24; decisões de Pedro em 25/12/2026).
+         * @description Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `setor` é obrigatório para `tipo` `funcionario` (`400` sem ele) e é gravado em minúsculas (Proposta, 26/12/2026). Proprietário representante já vigente na unidade, pessoa já vinculada à unidade ou funcionário já cadastrado respondem `409 CONFLITO_DADO_ALTERADO` (Proposta, 26/12/2026). `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, o proprietário representante não habilitado entra com `tipo` `proprietario_nao_residente`, e a pessoa pode ser pré-cadastrada como dependente; `tipo` `morador` com `tipo_vinculo` `proprietario_representante` responde `422 UNIDADE_JA_TEM_MORADOR_HABILITADO` (Proposta, 26/12/2026); o habilitado muda só por mudança de morador ou retorno (RN-CD-04). Durante a carência não se pré-cadastra outro morador responsável na unidade: antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário (`422 UNIDADE_JA_TEM_MORADOR_HABILITADO`, RN-CD-21). O dependente do proprietário só tem acesso de morador enquanto o proprietário residir na unidade, e não se pré-cadastra dependente de proprietário que não reside nela (`422 VINCULO_PROPRIETARIO_NAO_RESIDENTE`, código aprovado por Pedro em 26/12/2026; RN-CD-19, RN-CD-24; decisões de Pedro em 25/12/2026). O pré-cadastro procura a conta pelo e-mail exato (normalizado) e a cria se não existir; conta existente é reaproveitada sem alterar nome nem outro dado dela (RN-CD-01). Durante a carência do inquilino, dá para pré-cadastrar o proprietário, tenha ou não conta no app, sem torná-lo morador responsável (RN-CD-21; decisões de Pedro em 26/12/2026).
          */
         post: operations["administradoraPreCadastrarPessoa"];
         delete?: never;
@@ -327,7 +327,7 @@ export interface paths {
         put?: never;
         /**
          * Cadastra o inquilino com o contrato de locação
-         * @description O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13). Novo contrato durante a carência do inquilino anterior (RN-CD-21) encerra a carência naquele momento. Contrato anterior vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `CONTRATO_ATIVO_JA_EXISTE` e `UNIDADE_JA_TEM_MORADOR_HABILITADO` não se aplicam por causa dele nem de inquilino na carência (decisões de Pedro em 25/12/2026).
+         * @description O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13). Novo contrato durante a carência do inquilino anterior (RN-CD-21) encerra a carência naquele momento. Contrato anterior vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `CONTRATO_ATIVO_JA_EXISTE` não se aplica por causa dele nem de inquilino na carência (decisões de Pedro em 25/12/2026). Esta operação não responde `UNIDADE_JA_TEM_MORADOR_HABILITADO`: o proprietário residente vira não residente (RN-CD-20). Pessoa já vinculada à unidade responde `409 CONFLITO_DADO_ALTERADO` (Proposta, 26/12/2026).
          */
         post: operations["administradoraCadastrarContratoDeLocacao"];
         delete?: never;
@@ -655,7 +655,7 @@ export interface components {
              */
             visitas_recorrentes_encerradas: number;
             /**
-             * @description Verdadeiro até a administradora definir o novo morador habilitado; a unidade fica com `regularizacao_pendente` (RN-CD-04, RN-CD-18).
+             * @description Verdadeiro sempre que a unidade fica sem morador habilitado, inclusive desocupada (Proposta, 26/12/2026). Até a administradora definir o novo habilitado, a unidade ocupada fica com `regularizacao_pendente` (RN-CD-04, RN-CD-18).
              * @example true
              */
             unidade_sem_morador_habilitado: boolean;
@@ -679,7 +679,7 @@ export interface components {
              * @example ana.souza@exemplo.com.br
              */
             email: string;
-            /** @description Funções vigentes (morador, funcionário, mandato). */
+            /** @description Funções vigentes; valores usados: `morador`, `proprietario_nao_residente`, `funcionario`, `sindico`, `subsindico`, `conselho_fiscal` (Proposta, 26/12/2026). */
             funcoes?: string[];
             inicio: components["schemas"]["DataHora"];
             fim?: components["schemas"]["DataHora"] | null;
@@ -707,7 +707,10 @@ export interface components {
             tipo_vinculo?: "proprietario_representante" | "dependente" | null;
             /** @description Para `dependente`: vínculo da unidade do morador responsável (proprietário representante ou inquilino); os dependentes do inquilino saem junto com ele (RN-CD-20). */
             responsavel_vinculo_unidade_id?: components["schemas"]["Uuid"] | null;
-            /** @example limpeza */
+            /**
+             * @description Obrigatório quando `tipo` é `funcionario` (`400` sem ele); gravado em minúsculas (Proposta, 26/12/2026).
+             * @example limpeza
+             */
             setor?: string | null;
             /** @description Só para funcionário terceirizado: preenchido marca o terceirizado (RN-CD-09); com `tipo` diferente de `funcionario`, `400`. */
             empresa_nome?: string | null;
@@ -2261,6 +2264,16 @@ export interface operations {
             400: components["responses"]["Erro400"];
             401: components["responses"]["Erro401"];
             403: components["responses"]["Erro403AceitesPendentes"];
+            /** @description Conflito de estado ou de dado. */
+            409: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
             /** @description Regra de negócio violada. */
             422: {
                 headers: {

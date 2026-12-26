@@ -285,7 +285,7 @@ export interface paths {
         };
         /**
          * Lista as pessoas com vínculo no condomínio
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarVinculos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarVinculos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10). Devolve só vínculos vigentes; quem saiu não aparece, e o histórico fica no banco (decisão de Pedro em 26/12/2026).
          */
         get: operations["sindicoAutogestaoListarVinculos"];
         put?: never;
@@ -664,7 +664,7 @@ export interface components {
              */
             visitas_recorrentes_encerradas: number;
             /**
-             * @description Verdadeiro até a administradora definir o novo morador habilitado; a unidade fica com `regularizacao_pendente` (RN-CD-04, RN-CD-18).
+             * @description Verdadeiro sempre que a unidade fica sem morador habilitado, inclusive desocupada (Proposta, 26/12/2026). Até a administradora definir o novo habilitado, a unidade ocupada fica com `regularizacao_pendente` (RN-CD-04, RN-CD-18).
              * @example true
              */
             unidade_sem_morador_habilitado: boolean;
@@ -688,7 +688,7 @@ export interface components {
              * @example ana.souza@exemplo.com.br
              */
             email: string;
-            /** @description Funções vigentes (morador, funcionário, mandato). */
+            /** @description Funções vigentes; valores usados: `morador`, `proprietario_nao_residente`, `funcionario`, `sindico`, `subsindico`, `conselho_fiscal` (Proposta, 26/12/2026). */
             funcoes?: string[];
             inicio: components["schemas"]["DataHora"];
             fim?: components["schemas"]["DataHora"] | null;
@@ -716,7 +716,10 @@ export interface components {
             tipo_vinculo?: "proprietario_representante" | "dependente" | null;
             /** @description Para `dependente`: vínculo da unidade do morador responsável (proprietário representante ou inquilino); os dependentes do inquilino saem junto com ele (RN-CD-20). */
             responsavel_vinculo_unidade_id?: components["schemas"]["Uuid"] | null;
-            /** @example limpeza */
+            /**
+             * @description Obrigatório quando `tipo` é `funcionario` (`400` sem ele); gravado em minúsculas (Proposta, 26/12/2026).
+             * @example limpeza
+             */
             setor?: string | null;
             /** @description Só para funcionário terceirizado: preenchido marca o terceirizado (RN-CD-09); com `tipo` diferente de `funcionario`, `400`. */
             empresa_nome?: string | null;
@@ -1456,6 +1459,16 @@ export interface components {
                  *     }
                  */
                 "application/json": components["schemas"]["VinculoAdministradora"];
+            };
+        };
+        /** @description Conflito de estado ou de dado. */
+        "_v1_administradora_pre-cadastros-post-responses-409": {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
             };
         };
         /** @description Regra de negócio violada. */
@@ -2783,6 +2796,7 @@ export interface operations {
             400: components["responses"]["Erro400"];
             401: components["responses"]["Erro401"];
             403: components["responses"]["Erro403Gestao"];
+            409: components["responses"]["_v1_administradora_pre-cadastros-post-responses-409"];
             422: components["responses"]["_v1_administradora_pre-cadastros-post-responses-422"];
             426: components["responses"]["Erro426"];
             429: components["responses"]["Erro429"];

@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: CondomiFacil API - interface do síndico, subsíndico e síndico profissional
   version: 0.1.0-proposta
-  description: '**Proposta de 10/11/2026, atualizada em 15/11/2026**, não aceita pelo Pedro. Tudo o que não vem de decisão do Pedro ou do
+  description: '**Proposta de 10/11/2026, atualizada em 26/12/2026**, não aceita pelo Pedro. Tudo o que não vem de decisão do Pedro ou do
     PRD (caminhos, nomes de campos, códigos de erro, filtros, ordenações padrão) é Proposta; o guia `../01-guia-da-api.md`
     é a fonte das convenções.
 
@@ -4671,7 +4671,7 @@ paths:
     get:
       operationId: sindicoAutogestaoListarVinculos
       summary: Lista as pessoas com vínculo no condomínio
-      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarVinculos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+      description: Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarVinculos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10). Devolve só vínculos vigentes; quem saiu não aparece, e o histórico fica no banco (decisão de Pedro em 26/12/2026).
       tags:
       - autogestao
       security:
@@ -4732,6 +4732,8 @@ paths:
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
           $ref: '#/components/responses/Erro403Gestao'
+        '409':
+          $ref: ./administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/409
         '422':
           $ref: ./administradora.yaml#/paths/~1v1~1administradora~1pre-cadastros/post/responses/422
         '426':

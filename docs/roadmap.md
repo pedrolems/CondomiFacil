@@ -1,6 +1,6 @@
 # Roadmap de desenvolvimento do CondomiFacil
 
-**Data de elaboração:** 15/11/2026. **Atualizado em:** 25/11/2026. **Referência das decisões e do diagnóstico:** 14/11/2026, com atualizações registradas de 16/11/2026 e 17/11/2026. **Autor e responsável pelas decisões de produto:** Pedro Lemos.
+**Data de elaboração:** 15/11/2026. **Atualizado em:** 26/12/2026. **Referência das decisões e do diagnóstico:** 14/11/2026, com atualizações registradas de 16/11/2026 e 17/11/2026. **Autor e responsável pelas decisões de produto:** Pedro Lemos.
 
 **Estado:** plano detalhado para revisão e acompanhamento. Design fechado e fase 1 em andamento: RM-10 a RM-15 executados em 18 e 19/11/2026 (base do monorepo, API NestJS só com `GET /v1/saude`, app Expo com a tela de saúde, tokens e componentes da tela de saúde com Storybook, tipos gerados do contrato e CI de PR); RM-16 (PoCs P2 a P5) liberado e executado em 20/11/2026, com as quatro aprovadas e aceitas por Pedro na mesma data (ADRs 001, 003, 007 e 008 aceitos com ressalvas; ADR-014 continua condicionado; fase 2 não liberada). Não há funcionalidade de negócio, banco, integrações nem infraestrutura operacional implementados. Criar este roadmap não autoriza iniciar o MVP, contratar serviços, executar PoCs, publicar, commitar ou enviar alterações.
 
@@ -515,7 +515,7 @@ Falhas voltam ao pacote responsável, com reteste e regressão proporcional. Nã
 | RM-74 | Preparar treinamento e distribuição | Materiais por perfil, contingência de portaria, builds internos/TestFlight/Play conforme guia e disponibilidade web controlada |
 | RM-75 | Aprovar roteiro/saída do piloto | Pedro define período de observação, cenários essenciais, indicadores e critérios de interrupção/sucesso antes de começar |
 
-**Checklist pré-piloto:** G1 aprovado; revisão de nuvem concluída; backup restaurável e ensaio comprovado; credenciais/contas por ambiente; dados reais sem seeds de teste; autorização e contratos; suporte/contingência prontos; responsáveis e decisão de início registrados; parecer jurídico SEG-16 emitido (hoje Pulado — Inacessível desde 17/11/2026; obrigatório antes do primeiro dado real); texto revisado do RF-AC-07 aprovado pelo parecer antes do primeiro uso real. Sem essas condições, manter testes fictícios em dev/staging.
+**Checklist pré-piloto:** G1 aprovado; revisão de nuvem concluída; backup restaurável e ensaio comprovado; credenciais/contas por ambiente; dados reais sem seeds de teste; autorização e contratos; suporte/contingência prontos; responsáveis e decisão de início registrados; parecer jurídico SEG-16 emitido (hoje Pulado — Inacessível desde 17/11/2026; obrigatório antes do primeiro dado real); texto revisado do RF-AC-07 aprovado pelo parecer antes do primeiro uso real; aviso ao titular de conta ativa vinculada por pré-cadastro, com texto aprovado por Pedro (D23, 26/12/2026). Sem essas condições, manter testes fictícios em dev/staging.
 
 Complementar RM-72 com o [runbook, seção 8](09-infra/monitoramento-e-runbook.md):
 

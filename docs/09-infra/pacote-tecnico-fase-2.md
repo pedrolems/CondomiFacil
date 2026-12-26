@@ -1,6 +1,6 @@
 # Pacote técnico da fase 2 — acesso, condomínio e permissões (RM-20 a RM-25)
 
-**Data:** 20/11/2026. **Atualizado em:** 25/12/2026 (decisões D10 a D14: contrato vencido, renovação, início da carência e dependentes do proprietário; decisões D4 a D9: carência, listar e renovar contratos e data futura no desligamento; encerramento sem data futura, carência no acesso e blocos e portarias no recorte do RM-21; data de saída do morador não pode ser futura; divergência C21-19 do bloco opcional resolvida; antes, 25/11/2026). **Autor do produto e responsável pelas decisões:** Pedro Lemos.
+**Data:** 20/11/2026. **Atualizado em:** 26/12/2026 (próximos passos do RM-21, seção 6.1; decisões D20 a D25: leitura de nome e e-mail, conta no pré-cadastro, pré-cadastro do proprietário na carência, aviso ao titular, lista de vínculos vigentes e limite do pré-cadastro; antes, 25/12/2026, decisões D10 a D14: contrato vencido, renovação, início da carência e dependentes do proprietário; decisões D4 a D9: carência, listar e renovar contratos e data futura no desligamento; encerramento sem data futura, carência no acesso e blocos e portarias no recorte do RM-21; data de saída do morador não pode ser futura; divergência C21-19 do bloco opcional resolvida; antes, 25/11/2026). **Autor do produto e responsável pelas decisões:** Pedro Lemos.
 
 **Estado:** fase 2 liberada por Pedro em 20/11/2026. **Pacote aprovado por Pedro em 21/11/2026, com todas as decisões E1 a E22 na opção A (E1, E6, E7 e E17 já aprovadas em A em 20/11/2026; as demais em 21/11/2026; seção 7).** O código de produto da fase 2 está liberado, na ordem RM-25 e RM-24, RM-20 e RM-21, RM-23 e RM-22, na branch `feat/fase-2-acesso`, com commit por pacote RM aprovado um a um por Pedro (E22). O recorte do MER, da política de acesso e do contrato descrito aqui vale pelo aceite em E1 (opção A); o restante desses documentos continua proposta não aceita. Nada aqui libera deploy no Render ou no Supabase, dados reais, integração com o Asaas, commit, push ou merge. O formato segue o [pacote da fase 1](pacote-tecnico-fase-1.md). As fontes são o [roadmap](../roadmap.md) (seções 5.5, 5.6, 5.8 e 7), os [resultados das PoCs P2 a P5](../03-arquitetura/criterios-de-poc.md) e os relatórios em `pocs/rm-16/*/RELATORIO.md`. RM-25 executado em 21/11/2026 (commit `b883ba8`); RM-24 executado em 23/11/2026. RM-20 executado em 24/11/2026 (commit `97a8b93`) e dado como concluído por Pedro em 25/11/2026, depois da prova E21 no iPhone.
 
@@ -71,7 +71,7 @@ Os nomes vêm do [MER/DER](../04-banco-de-dados/01-mer-e-der.md) e as ações po
 | RM-24 | `auditoria_plataforma` | G | Inserção pelo processo; consulta humana não definida (8.2) |
 | RM-24 | `evento_saida` | T | Gravado na transação do fato; sem acesso humano (E13) |
 | RM-24 | `requisicao_idempotente` | T | Registrada no MER em 23/11/2026 (E17) |
-| RM-20 | `usuario` | G | Titular lê o próprio e altera senha e tema; pré-cadastro só pelo processo; sem DELETE operacional. Colunas de credencial só pelo papel de autenticação (E6). Modelo físico de 24/11/2026: RLS forçada; `email_normalizado` obrigatório até a anonimização; `estado` `pre_cadastrado`/`ativo`/`desativado`; tema `aparelho`/`claro`/`escuro` ([MER §4.1](../04-banco-de-dados/01-mer-e-der.md#41-identidade-acesso-e-aceites)) |
+| RM-20 | `usuario` | G | Titular lê o próprio e altera senha e tema; pré-cadastro só pelo processo; sem DELETE operacional. Nome e e-mail também são lidos por vínculo com o condomínio aberto (D20), e o pré-cadastro procura a conta pelo e-mail exato (D21). Colunas de credencial só pelo papel de autenticação (E6). Modelo físico de 24/11/2026: RLS forçada; `email_normalizado` obrigatório até a anonimização; `estado` `pre_cadastrado`/`ativo`/`desativado`; tema `aparelho`/`claro`/`escuro` ([MER §4.1](../04-banco-de-dados/01-mer-e-der.md#41-identidade-acesso-e-aceites)) |
 | RM-20 | `sessao`, `desafio_acesso`, `controle_login` | G | Só o módulo `autenticacao`, **sem RLS como exceção explícita**, listada no teste de catálogo (P2, seção 6, item 2). Modelo físico de 24/11/2026: `sessao` com uma linha por sessão e colunas do retry B+E; refresh `<sessao_id>.<segredo>` ([ADR-007](../03-arquitetura/adr/007-autorizacao-jwt-sem-papeis.md)) |
 | RM-20 | `documento`, `documento_versao`, `aceite` | G/T | Documento só existe com versão publicada (P-15); aceite imutável do titular; novo aceite por versão (RN-CD-03). Publicação global sem autor definido (8.2): só fixture na fase 2. Modelo físico de 24/11/2026: um documento global por tipo e um por tipo e condomínio; versão sem rascunho; `conteudo_texto` obrigatório até existir `arquivo`, com o XOR de volta quando `arquivo` entrar |
 | RM-21 | `condominio` | T (raiz) | Admin cria pelo processo (E7); `modalidade_gestao` e `fuso_horario` (E3) |
@@ -147,6 +147,12 @@ O contrato está em [`docs/05-backend/api/`](../05-backend/api/README.md), propo
 - Decidido em 25/12/2026, por Pedro (D17): renovação com nova data de fim no passado é recusada; saída de morador anterior ao início do contrato é recusada.
 - Decidido em 25/12/2026, por Pedro (D18): durante a carência não se pré-cadastra outro morador responsável na unidade; antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário.
 - Decidido em 25/12/2026, por Pedro (D19): não se pré-cadastra dependente de proprietário que não reside na unidade (ele não teria acesso, D14).
+- Decidido em 26/12/2026, por Pedro (D20): o banco libera, por política de RLS explícita (sem `SECURITY DEFINER`, E7 A), a leitura de nome e e-mail de quem tem ou teve vínculo com o condomínio aberto; a API limita quais perfis veem. Os dados não são copiados para o vínculo. A permissão passa por análise de segurança.
+- Decidido em 26/12/2026, por Pedro (D21): o pré-cadastro procura a conta pelo e-mail exato (normalizado) e a cria se não existir; conta existente é reaproveitada sem alterar nome nem outro dado dela. A permissão passa por análise de segurança.
+- Decidido em 26/12/2026, por Pedro (D22): durante a carência do inquilino, dá para pré-cadastrar o proprietário, tenha ou não conta no app, sem torná-lo morador responsável (complementa D18).
+- Decidido em 26/12/2026, por Pedro (D23): conta ativa vinculada por pré-cadastro terá aviso ao titular, obrigatório antes do primeiro dado real, com texto a aprovar por Pedro; fora do RM-21.
+- Decidido em 26/12/2026, por Pedro (D24): a lista de vínculos devolve só os vigentes; quem saiu não aparece (o histórico fica no banco).
+- Decidido em 26/12/2026, por Pedro (D25): o pré-cadastro é limitado a 20 por minuto por usuário autenticado (provisório, configurável e em memória, como E16); o excesso responde `429 LIMITE_DE_TAXA_EXCEDIDO` com `Retry-After`.
 - Não há operação para cadastrar administradora nem para listar os condomínios da administradora (`administradora.yaml` e `plataforma.yaml`, `x-lacunas`).
 - Não há operação para a primeira atribuição de Admin ou Suporte, nem para a primeira habilitação com comprovantes, ausência, contestação e transição (BL-DV-05 e BL-DV-06 da [baseline](../baseline-de-escopo-mvp.md)).
 - `packages/shared-types` hoje gera só `comum.yaml` e o AsyncAPI (D3 da fase 1). Os demais arquivos do recorte precisam entrar na geração (E10).
@@ -190,6 +196,27 @@ Regras mantidas: a pasta organiza, não protege (backend 3.4); `dominio/` sem Ne
 | 5 | RM-23 | Autorização em HTTP e RLS, cache de papel, cache do cliente; escopo dos canais ainda inexistentes em E20 | Revogar função, vínculo ou tenant tira a capacidade dentro da janela do cache (E15), inclusive por rota direta; `X-Condominio-Id` sem vínculo dá a resposta de E8 com corpo idêntico para existente e inexistente; recurso de outro condomínio dá 404; logout e revogação limpam o cache do app; suporte fora do Gestão + Suporte não abre contexto; administradora sem acesso a reclamações e scores segue por guard e RLS |
 | 6 | RM-22 | Cadastro de condomínio com plano e modalidade pela plataforma; administradora vinculada; autogestão (síndico executa, sub em substituição, conselho fiscaliza, AG-01 A); solicitações; suporte só no Gestão + Suporte; primeira habilitação conforme E11 | Ninguém concede poder a si mesmo (decisão 3A); solicitação só é atendida por outro perfil; transição de modalidade auditada (RN-PL, 11.1); primeiro responsável só com a comprovação aprovada em E11; todas as ações em `auditoria` ou `auditoria_plataforma` |
 | Saída | Fase 2 | Jornada completa: pré-cadastro, primeiro acesso, aceites, contexto, tela permitida por perfil | Critérios do roadmap, seção 7; `pnpm check`, job de banco do CI e `test:a11y` passando; relatório com versões, hashes, saída dos testes e falhas, sem segredo |
+
+### 6.1 Próximos passos do RM-21 (registrados a pedido de Pedro em 26/12/2026)
+
+**Situação em 26/12/2026:** itens 1 e 2 e parte 1 do item 3 enviados à `feat/fase-2-acesso` (até `1dbd817`). A parte 2 do item 3 (vínculos, pré-cadastro, ocupação e contratos de locação) está implementada, revisada e testada (267 testes com banco), com os dois commits aprovados por Pedro para a mesma branch.
+
+Seguir nesta ordem:
+
+1. **Commits da parte 2:** aprovados por Pedro (`docs(api): registrar decisões de pré-cadastro e alinhar contrato` e `feat(condominio): gerir pessoas, ocupação e contratos na API`). Concluído; seguir do passo 2.
+2. **Vínculo com a unidade no contrato da API:** incluir, na lista de vínculos e na resposta do pré-cadastro, as unidades de cada pessoa com o `vinculo_unidade_id`. Sem ele, o app não registra o retorno do proprietário (RN-CD-25) nem a saída de um dependente (RN-CD-07).
+3. **Convite de primeiro acesso por e-mail** (US-AD-01, fluxo 4.1): enviar no pré-cadastro e no cadastro de contrato, só para quem ainda não ativou a conta. O texto precisa da aprovação de Pedro antes. O aviso a quem já tem conta ativa continua fora do RM-21 (D23).
+4. **Contrato com início futuro:** permitir cancelá-lo antes do início, cortando na hora o acesso do inquilino e dos dependentes. Hoje um cadastro errado fica preso até a data de início (exceção a definir em relação a D9).
+5. **Contrato cadastrado com `fim_contratual` já passado:** recusar com `422 CONTRATO_DATAS_INVALIDAS` e o texto "A data de fim do contrato não pode estar no passado."
+6. **Limite no cadastro de contrato:** manter o mesmo teto da D25, contando cada pessoa, e recusar com `400` o contrato com mais de 20 pessoas. Hoje ele recebe sempre `429`.
+7. **Guia da API, seção 9:** nas operações da parte 2, repetir a mesma `Idempotency-Key` não repete o efeito, mas devolve o estado atual, e não a resposta original (a guarda não armazena nome nem e-mail). Ajustar a frase.
+8. **Parte 3 do item 3:** funcionários, mandatos e substituição. Toda escrita que cria ou encerra vínculo precisa passar por `travarVinculos` (`unidade-em-uso.ts`).
+9. **Parte 4 do item 3:** consultas do morador e do proprietário não residente.
+10. **Itens 4 e 5 do RM-21:** telas mínimas e provas de ponta a ponta.
+
+Os passos 2 a 6 mudam regra ou contrato: ao executá-los, atualizar a cadeia de rastreabilidade (RN, RF, US, fluxo e contrato).
+
+**A confirmar:** o campo `motivo` da mudança de morador e do encerramento é texto livre gravado na auditoria, que não se apaga; alguém pode escrever um nome ali.
 
 ## 7. Decisões E1 a E22 — aprovadas (opção A)
 

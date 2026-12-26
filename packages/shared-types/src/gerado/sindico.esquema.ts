@@ -614,7 +614,7 @@ export const esquemaSindico = {
         },
         "unidade_sem_morador_habilitado": {
           "type": "boolean",
-          "description": "Verdadeiro até a administradora definir o novo morador habilitado; a unidade fica com `regularizacao_pendente` (RN-CD-04, RN-CD-18).",
+          "description": "Verdadeiro sempre que a unidade fica sem morador habilitado, inclusive desocupada (Proposta, 26/12/2026). Até a administradora definir o novo habilitado, a unidade ocupada fica com `regularizacao_pendente` (RN-CD-04, RN-CD-18).",
           "examples": [
             true
           ]
@@ -692,7 +692,7 @@ export const esquemaSindico = {
               "morador"
             ]
           },
-          "description": "Funções vigentes (morador, funcionário, mandato)."
+          "description": "Funções vigentes; valores usados: `morador`, `proprietario_nao_residente`, `funcionario`, `sindico`, `subsindico`, `conselho_fiscal` (Proposta, 26/12/2026)."
         },
         "inicio": {
           "$ref": "#/$defs/DataHora"
@@ -786,6 +786,7 @@ export const esquemaSindico = {
             "string",
             "null"
           ],
+          "description": "Obrigatório quando `tipo` é `funcionario` (`400` sem ele); gravado em minúsculas (Proposta, 26/12/2026).",
           "examples": [
             "limpeza"
           ]
@@ -1691,6 +1692,9 @@ export const esquemaSindico = {
       "$ref": "#/$defs/Erro"
     },
     "res_sindicoAutogestaoPreCadastrarPessoa_403": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoAutogestaoPreCadastrarPessoa_409": {
       "$ref": "#/$defs/Erro"
     },
     "res_sindicoAutogestaoPreCadastrarPessoa_422": {

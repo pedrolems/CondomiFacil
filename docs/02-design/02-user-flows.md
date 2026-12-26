@@ -1,6 +1,6 @@
 # User Flows — CondomiFacil
 
-04/11/2026 · Atualizado em 25/12/2026 (contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: fluxos 4.1, 4.3 e 4.5; fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
+04/11/2026 · Atualizado em 26/12/2026 (conta no pré-cadastro e proprietário na carência, fluxo 4.1, e textos de erro aprovados, fluxos 4.1, 4.3 e 4.5, decisões de Pedro de 26/12/2026; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: fluxos 4.1, 4.3 e 4.5; fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
 
 ## 1. Objetivo e como ler
 
@@ -234,6 +234,8 @@ A implantação segue uma ordem fixa, porque cada etapa depende da anterior: est
 
 **Variante Essencial com autogestão — direção aceita em 17/11/2026 (AG-02 A, RN-CD-01):** sem autoridade previamente habilitada, a primeira identidade e representação da gestão são verificadas pelo Admin da plataforma em capacidade restrita. Aplicam-se os comprovantes por evento, validação independente, recusa motivada e revisão de RN 3.1. Operador será nomeado antes do primeiro condomínio oficial; até lá, somente dados fictícios, sem Pedro como Admin. A verificação não concede acesso ao conteúdo de gestão, reclamações ou scores nem usa Suporte no Essencial. O diagrama abaixo mantém a variante com administradora; não demonstra o procedimento inicial da autogestão já concluído.
 
+**Conta no pré-cadastro (decisões de Pedro de 26/12/2026, RN-CD-01, RN-CD-21):** o pré-cadastro procura a conta pelo e-mail exato (normalizado) e a cria se não existir; conta existente é reaproveitada sem alterar nome nem outro dado dela; durante a carência do inquilino, dá para pré-cadastrar o proprietário, tenha ou não conta no app, sem torná-lo morador responsável.
+
 ```mermaid
 flowchart TD
     A(["Admin da plataforma cadastra o condomínio e o plano"]) --> B["Administradora cadastra blocos, portarias e unidades"]
@@ -271,7 +273,7 @@ flowchart TD
 | Planilha fora do modelo | "O arquivo não segue o modelo. Baixe o modelo e preencha de novo." | Baixa o modelo | RF-AD-01 |
 | Linha com e-mail repetido, unidade inexistente ou campo obrigatório vazio | Linha em vermelho com o motivo | Corrige e reimporta; linhas válidas não são perdidas | RF-AD-01 |
 | Unidade sem morador habilitado | "Escolha o morador habilitado da unidade X ou marque-a como desocupada." | Escolhe ou marca | RN-CD-04, RN-CD-24 |
-| Dependente de proprietário que não reside na unidade | "O proprietário não mora nesta unidade, por isso o dependente dele não teria acesso." (Proposta) | Não se cadastra | RN-CD-19 |
+| Dependente de proprietário que não reside na unidade | "O proprietário não mora nesta unidade, por isso o dependente dele não teria acesso." | Não se cadastra | RN-CD-19 |
 | Unidade alugada na planilha | Colunas do inquilino com início e fim do contrato; o proprietário entra como não residente | Preenche | RN-CD-20 |
 | Síndico e subsíndico da mesma unidade | "Síndico e subsíndico precisam ser de unidades diferentes." | Escolhe outra pessoa | RN-CD-10 |
 | Condomínio sem subsíndico nem conselho fiscal | Alerta pendente no painel até cadastrar um membro do conselho | Cadastra o conselho | RN-VO-09 |
@@ -348,7 +350,7 @@ flowchart TD
 | Unidade ficaria sem morador habilitado | "Escolha quem passa a responder pela unidade ou marque-a como desocupada." | Escolhe ou marca | RN-CD-04, RN-CD-24 |
 | Quem sai é o inquilino | A mudança encerra o contrato de locação na data informada; ele e os dependentes perdem o acesso na hora, sem carência | Fluxo 4.5 | RN-CD-07, RN-CD-21 |
 | Contrato já vencido quando a mudança é registrada | O contrato é encerrado na data do vencimento, não na da saída | — | RN-CD-07 |
-| Saída anterior ao início do contrato | "A data de saída não pode ser anterior à de início do contrato." (Proposta) | Corrige | RN-CD-07 |
+| Saída anterior ao início do contrato | "A data de saída não pode ser anterior à de início do contrato." | Corrige | RN-CD-07 |
 | Data de saída ou de desligamento no futuro | "A data não pode ser futura." | Registra no dia ou depois | RN-CD-07, RN-CD-08 |
 | Morador era responsável financeiro | "Defina o novo responsável pelas despesas [ordinárias/extraordinárias]." (padrão: novo morador habilitado; na unidade desocupada, o proprietário) | Confirma ou escolhe | RN-FI-03 |
 | Morador era síndico ou subsíndico | "Esta pessoa tem mandato ativo. Encerre o mandato antes." | Fluxo 4.4 | RN-CD-13 |
@@ -426,8 +428,8 @@ flowchart TD
 | Desocupar, cadastrar contrato ou registrar o retorno com contrato vencido | A ação é aceita e encerra o contrato com a data em que venceu | — | RN-CD-21 |
 | Renovação depois da carência | "O prazo para renovar este contrato terminou. Cadastre um contrato novo." | Cadastra um contrato novo | RN-CD-21 |
 | Renovação de contrato já encerrado, mesmo durante a carência | "Este contrato já foi encerrado." | Cadastra um contrato novo | RN-CD-21 |
-| Renovação com nova data de fim no passado | "A nova data de fim não pode estar no passado." (Proposta) | Corrige | RN-CD-21 |
-| Pré-cadastrar outro morador responsável durante a carência | "O inquilino ainda está no prazo de carência. Antes, desocupe a unidade, cadastre um novo contrato ou registre o retorno do proprietário." (Proposta) | Faz uma das três ações | RN-CD-21 |
+| Renovação com nova data de fim no passado | "A nova data de fim não pode estar no passado." | Corrige | RN-CD-21 |
+| Pré-cadastrar outro morador responsável durante a carência | "O inquilino ainda está no prazo de carência. Antes, desocupe a unidade, cadastre um novo contrato ou registre o retorno do proprietário." | Faz uma das três ações | RN-CD-21 |
 | Dependente do proprietário com a unidade alugada ou desocupada | Não tem acesso de morador por essa unidade | — | RN-CD-19, RN-CD-24 |
 | Inquilino escolhe uma data de reserva depois do fim do contrato | A data aparece indisponível: "Seu contrato vai até [data]." | Escolhe outra data ou pede a renovação ao proprietário | RN-CD-22 |
 | Visita recorrente além do fim do contrato | O término vem preenchido com o fim do contrato e não pode passar dele | Ajusta | RN-CD-22 |

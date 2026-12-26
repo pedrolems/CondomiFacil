@@ -1,6 +1,6 @@
 # LGPD — CondomiFacil
 
-**Data:** 14/11/2026. **Estado:** proposta para revisão de Pedro Lemos e assessoria jurídica.
+**Data:** 14/11/2026. **Atualizado em:** 26/12/2026. **Estado:** proposta para revisão de Pedro Lemos e assessoria jurídica.
 
 O CondomiFacil está na fase de Design, sem backend, aplicativo ou banco implementados. Este documento descreve o tratamento **planejado**, consolida regras existentes e apresenta inventário, RIPD preliminar, minutas de política de privacidade e termos, atendimento aos titulares e estrutura contratual. Não é política publicada, contrato assinado, parecer jurídico ou comprovação de conformidade.
 
@@ -233,6 +233,7 @@ O arquivo de acesso deve ser privado, vinculado ao titular, com autorização re
 | Pendência | Evidência necessária / envolvidos |
 | --- | --- |
 | Parecer jurídico SEG-16 | Pulado — Inacessível (17/11/2026): não bloqueia G0; obrigatório antes do primeiro dado real (piloto), conforme o [roadmap](../roadmap.md). Histórico: registrado como Pendente - Inacessível em 16/11/2026, com Pedro sem acesso a advogado e acesso futuro incerto; [pacote preparado em 16/11/2026](pacote-para-validacao-juridica.md). Análise profissional e condições impeditivas permanecem pendentes antes do primeiro dado real; até lá, somente dados fictícios |
+| Aviso ao titular no pré-cadastro (D23, 26/12/2026) | Conta ativa vinculada por pré-cadastro terá aviso ao titular; obrigatório antes do primeiro dado real, com texto a aprovar por Pedro; fora do RM-21 |
 | Identidade dos agentes e canais | Pedro/jurídico/controladores: partes, representantes, encarregado/canal e função operacional LGPD; processo para titulares sem conta |
 | Bases legais | Jurídico/controlador: hipótese por finalidade, obrigação concreta, teste B9 e análise de sensíveis/menores; não aprovar tabela em bloco |
 | Retenções | Jurídico/engenharia/controlador: resolver P-09, modelos/bloqueios, anexos, provas financeiras e pesquisa; preservar regra de visitantes e registro específico de incidentes |

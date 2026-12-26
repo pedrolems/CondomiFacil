@@ -1,6 +1,6 @@
 # Guia da API — CondomiFacil
 
-**Estado:** Proposta de 10/11/2026, atualizada em 25/12/2026 (contrato encerrado, datas retroativas e pré-cadastro, D15 a D19; contrato vencido e renovação depois da carência; códigos do RM-21 para data futura, bloco obrigatório e nome de bloco repetido, com textos aprovados; data futura no desligamento e encerramento anterior ao início do contrato), em 23/11/2026 (propostas de texto para `VINCULO_INVALIDO` e `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` e resposta de erro sem guarda na idempotência) e em 20/11/2026 (inclui o retry do refresh e a guarda de 24 h da idempotência), não aceita pelo Pedro. Este guia é a fonte única das convenções que os arquivos YAML de `openapi/` e `asyncapi/` seguem. Onde o texto diz **Proposta**, a escolha não vem de decisão do Pedro nem do PRD. Onde diz **Decisão do Pedro**, vem do pedido de 10/11/2026.
+**Estado:** Proposta de 10/11/2026, atualizada em 26/12/2026 (textos de erro e o código `VINCULO_PROPRIETARIO_NAO_RESIDENTE` aprovados; limite de taxa do pré-cadastro, D25), em 25/12/2026 (contrato encerrado, datas retroativas e pré-cadastro, D15 a D19; contrato vencido e renovação depois da carência; códigos do RM-21 para data futura, bloco obrigatório e nome de bloco repetido, com textos aprovados; data futura no desligamento e encerramento anterior ao início do contrato), em 23/11/2026 (propostas de texto para `VINCULO_INVALIDO` e `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` e resposta de erro sem guarda na idempotência) e em 20/11/2026 (inclui o retry do refresh e a guarda de 24 h da idempotência), não aceita pelo Pedro. Este guia é a fonte única das convenções que os arquivos YAML de `openapi/` e `asyncapi/` seguem. Onde o texto diz **Proposta**, a escolha não vem de decisão do Pedro nem do PRD. Onde diz **Decisão do Pedro**, vem do pedido de 10/11/2026.
 
 ## Índice
 
@@ -589,15 +589,15 @@ Continuam em `422` por regra violada, e não por estado, `UNIDADE_COM_CONTRATO_A
 
 **Renovação depois da carência (decisão de Pedro de 25/12/2026):** renovar contrato vencido com a carência terminada responde `409 CONTRATO_ESTADO_INVALIDO`, código já existente (RN-CD-21). Texto próprio, aprovado por Pedro em 25/12/2026: "O prazo para renovar este contrato terminou. Cadastre um contrato novo."
 
-**Recusas decididas por Pedro em 25/12/2026 (D15 a D19):** os códigos já existentes são reutilizados onde servem; o código novo e os textos marcados Proposta (25/12/2026) estão a validar por Pedro.
+**Recusas decididas por Pedro em 25/12/2026 (D15 a D19):** os códigos já existentes são reutilizados onde servem; o código novo e os textos foram aprovados por Pedro em 26/12/2026.
 
 | `codigo` | HTTP | Quando | Texto | Origem |
 | --- | --- | --- | --- | --- |
 | `CONTRATO_ESTADO_INVALIDO` | `409` | Renovar contrato já encerrado, inclusive durante a carência | "Este contrato já foi encerrado." (o mesmo do contrato) | RN-CD-21 |
-| `CONTRATO_DATAS_INVALIDAS` | `422` | Renovação com nova data de fim no passado | "A nova data de fim não pode estar no passado." (Proposta) | RN-CD-21 |
-| `CONTRATO_DATAS_INVALIDAS` | `422` | `saida_em` anterior a `inicio_contratual` | "A data de saída não pode ser anterior à de início do contrato." (Proposta) | RN-CD-07 |
-| `UNIDADE_JA_TEM_MORADOR_HABILITADO` | `422` | Pré-cadastro de outro morador responsável durante a carência | "O inquilino ainda está no prazo de carência. Antes, desocupe a unidade, cadastre um novo contrato ou registre o retorno do proprietário." (Proposta) | RN-CD-21 |
-| `VINCULO_PROPRIETARIO_NAO_RESIDENTE` (código Proposta) | `422` | Pré-cadastro de dependente de proprietário que não reside na unidade | "O proprietário não mora nesta unidade, por isso o dependente dele não teria acesso." (Proposta) | RN-CD-19 |
+| `CONTRATO_DATAS_INVALIDAS` | `422` | Renovação com nova data de fim no passado | "A nova data de fim não pode estar no passado." (aprovado por Pedro em 26/12/2026) | RN-CD-21 |
+| `CONTRATO_DATAS_INVALIDAS` | `422` | `saida_em` anterior a `inicio_contratual` | "A data de saída não pode ser anterior à de início do contrato." (aprovado por Pedro em 26/12/2026) | RN-CD-07 |
+| `UNIDADE_JA_TEM_MORADOR_HABILITADO` | `422` | Pré-cadastro de outro morador responsável durante a carência | "O inquilino ainda está no prazo de carência. Antes, desocupe a unidade, cadastre um novo contrato ou registre o retorno do proprietário." (aprovado por Pedro em 26/12/2026) | RN-CD-21 |
+| `VINCULO_PROPRIETARIO_NAO_RESIDENTE` (código aprovado por Pedro em 26/12/2026) | `422` | Pré-cadastro de dependente de proprietário que não reside na unidade | "O proprietário não mora nesta unidade, por isso o dependente dele não teria acesso." (aprovado por Pedro em 26/12/2026) | RN-CD-19 |
 
 **Exceção documentada: mês financeiro fechado em `422`** (decisão de Pedro em 16/11/2026). `LANCAMENTO_EM_MES_FECHADO`, `LANCAMENTO_DE_MES_FECHADO_SO_ESTORNA` e `ESTORNO_SO_EM_MES_FECHADO` dependem do estado do mês, mas ficam em `422` com os nomes atuais: são regras que dizem ao app qual ação oferecer (editar ou estornar, RN-FI-25 e RN-FI-28), não conflito de estado genérico. Não viram `MES_FINANCEIRO_ESTADO_INVALIDO`.
 
@@ -616,7 +616,9 @@ Substituído em 20/11/2026: a lacuna do tempo de guarda da `Idempotency-Key` foi
 
 **Proposta.** Excesso responde `429` com o cabeçalho `Retry-After` (componente `RetryAfter`) e `codigo` `LIMITE_DE_TAXA_EXCEDIDO`. Ponto de partida sugerido pela arquitetura 3.3: limite por IP e por e-mail nos endpoints de acesso (SEG-04) e por usuário nos demais.
 
-**Lacuna:** os valores dos limites (requisições, janela) não estão definidos em nenhum doc. Nenhum número aparece nos contratos.
+**Decisão do Pedro em 26/12/2026 (D25):** o pré-cadastro é limitado a 20 por minuto por usuário autenticado (provisório, configurável e em memória, como E16); o excesso responde `429 LIMITE_DE_TAXA_EXCEDIDO` com `Retry-After`.
+
+**Lacuna:** os valores dos demais limites (requisições, janela) não estão definidos em nenhum doc. Nenhum número aparece nos contratos.
 
 ## 11. Envio de arquivos
 

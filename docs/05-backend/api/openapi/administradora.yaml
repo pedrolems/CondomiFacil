@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: CondomiFacil API - interface da administradora
   version: 0.1.0-proposta
-  description: '**Proposta de 10/11/2026, atualizada em 15/11/2026**, não aceita pelo Pedro. Tudo o que não vem de decisão do Pedro nem do PRD (caminhos, nomes de campos de entrada, códigos de erro, valores de enumerações de entrada) é Proposta. Estados e regras vêm das Regras de Negócio e do MER/DER.
+  description: '**Proposta de 10/11/2026, atualizada em 26/12/2026**, não aceita pelo Pedro. Tudo o que não vem de decisão do Pedro nem do PRD (caminhos, nomes de campos de entrada, códigos de erro, valores de enumerações de entrada) é Proposta. Estados e regras vêm das Regras de Negócio e do MER/DER.
 
 
     Interface do painel web da administradora, em `/v1/administradora/*` (pasta `administradora/`, `01-backend.md` 3.3). O Suporte da plataforma usa as mesmas rotas nos condomínios do plano Gestão + Suporte (PRD 3, RN-CD-16, RN-PL-02), depois de abrir o contexto em `/v1/plataforma/condominios/{condominio_id}/contexto-suporte`. As operações de reclamações recusam o suporte com `403` (PRD 3, `01-backend.md` 3.3); a pasta organiza, a recusa é de guard e de RLS.
@@ -1462,6 +1462,12 @@ paths:
               schema:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
+                dataFutura:
+                  summary: '`inicio` futuro (Proposta, 26/12/2026)'
+                  value:
+                    codigo: DATA_FUTURA_NAO_PERMITIDA
+                    mensagem: A data não pode ser futura.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 desocupada:
                   summary: Unidade marcada como desocupada (RN-CD-24)
                   value:
@@ -1574,7 +1580,7 @@ paths:
                     mensagem: A data não pode ser futura.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 saidaAntesDoInicio:
-                  summary: '`saida_em` anterior a `inicio_contratual` (RN-CD-07; texto Proposta, 25/12/2026)'
+                  summary: '`saida_em` anterior a `inicio_contratual` (RN-CD-07; texto aprovado por Pedro em 26/12/2026)'
                   value:
                     codigo: CONTRATO_DATAS_INVALIDAS
                     mensagem: A data de saída não pode ser anterior à de início do contrato.
@@ -1756,6 +1762,12 @@ paths:
               schema:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
+                dataFutura:
+                  summary: '`inicio` futuro (Proposta, 26/12/2026)'
+                  value:
+                    codigo: DATA_FUTURA_NAO_PERMITIDA
+                    mensagem: A data não pode ser futura.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 comInquilino:
                   summary: Inquilino com contrato vigente é o morador habilitado (RN-CD-04)
                   value:
@@ -1784,7 +1796,7 @@ paths:
     get:
       operationId: administradoraListarVinculos
       summary: Lista as pessoas com vínculo no condomínio
-      description: Consulta moradores, funcionários e demais vínculos do condomínio; base do pré-cadastro e das mudanças (RN-CD-01).
+      description: Consulta moradores, funcionários e demais vínculos do condomínio; base do pré-cadastro e das mudanças (RN-CD-01). Devolve só vínculos vigentes; quem saiu não aparece, e o histórico fica no banco (decisão de Pedro em 26/12/2026).
       tags:
       - condominio
       security:
@@ -1872,7 +1884,7 @@ paths:
     post:
       operationId: administradoraPreCadastrarPessoa
       summary: Pré-cadastra uma pessoa
-      description: 'Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, a pessoa pode ser pré-cadastrada como proprietário representante não habilitado ou como dependente; o habilitado muda só por mudança de morador ou retorno (RN-CD-04). Durante a carência não se pré-cadastra outro morador responsável na unidade: antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário (`422 UNIDADE_JA_TEM_MORADOR_HABILITADO`, RN-CD-21). O dependente do proprietário só tem acesso de morador enquanto o proprietário residir na unidade, e não se pré-cadastra dependente de proprietário que não reside nela (`422 VINCULO_PROPRIETARIO_NAO_RESIDENTE`, código Proposta; RN-CD-19, RN-CD-24; decisões de Pedro em 25/12/2026).'
+      description: 'Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `setor` é obrigatório para `tipo` `funcionario` (`400` sem ele) e é gravado em minúsculas (Proposta, 26/12/2026). Proprietário representante já vigente na unidade, pessoa já vinculada à unidade ou funcionário já cadastrado respondem `409 CONFLITO_DADO_ALTERADO` (Proposta, 26/12/2026). `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, o proprietário representante não habilitado entra com `tipo` `proprietario_nao_residente`, e a pessoa pode ser pré-cadastrada como dependente; `tipo` `morador` com `tipo_vinculo` `proprietario_representante` responde `422 UNIDADE_JA_TEM_MORADOR_HABILITADO` (Proposta, 26/12/2026); o habilitado muda só por mudança de morador ou retorno (RN-CD-04). Durante a carência não se pré-cadastra outro morador responsável na unidade: antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário (`422 UNIDADE_JA_TEM_MORADOR_HABILITADO`, RN-CD-21). O dependente do proprietário só tem acesso de morador enquanto o proprietário residir na unidade, e não se pré-cadastra dependente de proprietário que não reside nela (`422 VINCULO_PROPRIETARIO_NAO_RESIDENTE`, código aprovado por Pedro em 26/12/2026; RN-CD-19, RN-CD-24; decisões de Pedro em 25/12/2026). O pré-cadastro procura a conta pelo e-mail exato (normalizado) e a cria se não existir; conta existente é reaproveitada sem alterar nome nem outro dado dela (RN-CD-01). Durante a carência do inquilino, dá para pré-cadastrar o proprietário, tenha ou não conta no app, sem torná-lo morador responsável (RN-CD-21; decisões de Pedro em 26/12/2026).'
       tags:
       - condominio
       security:
@@ -1918,6 +1930,34 @@ paths:
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
           $ref: ./componentes/comum.yaml#/components/responses/Erro403AceitesPendentes
+        '409':
+          description: Conflito de estado ou de dado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                representanteVigente:
+                  summary: 'A unidade já tem proprietário representante vigente (RN-CD-26; Proposta, 26/12/2026)'
+                  value:
+                    codigo: CONFLITO_DADO_ALTERADO
+                    mensagem: Estas informações mudaram. Atualizamos a tela.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                jaVinculada:
+                  summary: 'Pessoa já vinculada à unidade (Proposta, 26/12/2026)'
+                  value:
+                    codigo: CONFLITO_DADO_ALTERADO
+                    mensagem: Estas informações mudaram. Atualizamos a tela.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                funcionarioJaCadastrado:
+                  summary: 'Funcionário já cadastrado (Proposta, 26/12/2026)'
+                  value:
+                    codigo: CONFLITO_DADO_ALTERADO
+                    mensagem: Estas informações mudaram. Atualizamos a tela.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '422':
           description: Regra de negócio violada.
           headers:
@@ -1941,13 +1981,13 @@ paths:
                     mensagem: Esta chave de idempotência já foi usada com outros dados.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 inquilinoNaCarencia:
-                  summary: 'Outro morador responsável durante a carência (RN-CD-21; texto Proposta, 25/12/2026)'
+                  summary: 'Outro morador responsável durante a carência (RN-CD-21; texto aprovado por Pedro em 26/12/2026)'
                   value:
                     codigo: UNIDADE_JA_TEM_MORADOR_HABILITADO
                     mensagem: O inquilino ainda está no prazo de carência. Antes, desocupe a unidade, cadastre um novo contrato ou registre o retorno do proprietário.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 proprietarioNaoResidente:
-                  summary: 'Dependente de proprietário que não reside na unidade (RN-CD-19; código e texto Proposta, 25/12/2026)'
+                  summary: 'Dependente de proprietário que não reside na unidade (RN-CD-19; código e texto aprovados por Pedro em 26/12/2026)'
                   value:
                     codigo: VINCULO_PROPRIETARIO_NAO_RESIDENTE
                     mensagem: O proprietário não mora nesta unidade, por isso o dependente dele não teria acesso.
@@ -2787,7 +2827,7 @@ paths:
     post:
       operationId: administradoraCadastrarContratoDeLocacao
       summary: Cadastra o inquilino com o contrato de locação
-      description: O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13). Novo contrato durante a carência do inquilino anterior (RN-CD-21) encerra a carência naquele momento. Contrato anterior vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `CONTRATO_ATIVO_JA_EXISTE` e `UNIDADE_JA_TEM_MORADOR_HABILITADO` não se aplicam por causa dele nem de inquilino na carência (decisões de Pedro em 25/12/2026).
+      description: 'O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13). Novo contrato durante a carência do inquilino anterior (RN-CD-21) encerra a carência naquele momento. Contrato anterior vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `CONTRATO_ATIVO_JA_EXISTE` não se aplica por causa dele nem de inquilino na carência (decisões de Pedro em 25/12/2026). Esta operação não responde `UNIDADE_JA_TEM_MORADOR_HABILITADO`: o proprietário residente vira não residente (RN-CD-20). Pessoa já vinculada à unidade responde `409 CONFLITO_DADO_ALTERADO` (Proposta, 26/12/2026).'
       tags:
       - condominio
       security:
@@ -2860,6 +2900,12 @@ paths:
                     codigo: CONFLITO_DADO_ALTERADO
                     mensagem: Estas informações mudaram. Atualizamos a tela.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                jaVinculada:
+                  summary: 'Pessoa já vinculada à unidade (Proposta, 26/12/2026)'
+                  value:
+                    codigo: CONFLITO_DADO_ALTERADO
+                    mensagem: Estas informações mudaram. Atualizamos a tela.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 contratoAtivo:
                   summary: Unidade com contrato vigente (RN-CD-20; código e texto Proposta, C21-17)
                   value:
@@ -2887,12 +2933,6 @@ paths:
                   value:
                     codigo: CONTRATO_DATAS_INVALIDAS
                     mensagem: A data de fim do contrato não pode ser anterior à de início.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-                jaTemHabilitado:
-                  summary: Unidade ocupada com outro morador habilitado (RN-CD-04)
-                  value:
-                    codigo: UNIDADE_JA_TEM_MORADOR_HABILITADO
-                    mensagem: Esta unidade já tem um morador habilitado. Registre a mudança de morador antes.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
@@ -3010,7 +3050,7 @@ paths:
                     mensagem: A data de fim do contrato não pode ser anterior à de início.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 fimNoPassado:
-                  summary: 'Nova `fim_contratual` no passado (RN-CD-21; texto Proposta, 25/12/2026)'
+                  summary: 'Nova `fim_contratual` no passado (RN-CD-21; texto aprovado por Pedro em 26/12/2026)'
                   value:
                     codigo: CONTRATO_DATAS_INVALIDAS
                     mensagem: A nova data de fim não pode estar no passado.
@@ -10936,7 +10976,7 @@ components:
           description: '`0` na fase 2, sem módulo de visitantes (C21-06).'
         unidade_sem_morador_habilitado:
           type: boolean
-          description: Verdadeiro até a administradora definir o novo morador habilitado; a unidade fica com `regularizacao_pendente` (RN-CD-04, RN-CD-18).
+          description: 'Verdadeiro sempre que a unidade fica sem morador habilitado, inclusive desocupada (Proposta, 26/12/2026). Até a administradora definir o novo habilitado, a unidade ocupada fica com `regularizacao_pendente` (RN-CD-04, RN-CD-18).'
           examples:
           - true
     DesocuparUnidadeAdministradora:
@@ -10986,7 +11026,7 @@ components:
             type: string
             examples:
             - morador
-          description: Funções vigentes (morador, funcionário, mandato).
+          description: 'Funções vigentes; valores usados: `morador`, `proprietario_nao_residente`, `funcionario`, `sindico`, `subsindico`, `conselho_fiscal` (Proposta, 26/12/2026).'
         inicio:
           $ref: ./componentes/comum.yaml#/components/schemas/DataHora
         fim:
@@ -11045,6 +11085,7 @@ components:
           type:
           - string
           - 'null'
+          description: 'Obrigatório quando `tipo` é `funcionario` (`400` sem ele); gravado em minúsculas (Proposta, 26/12/2026).'
           examples:
           - limpeza
         empresa_nome:

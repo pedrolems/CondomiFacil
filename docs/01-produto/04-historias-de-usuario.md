@@ -1,6 +1,6 @@
 # Histórias de Usuário e Critérios de Aceite — CondomiFacil
 
-04/11/2026 · Atualizado em 25/12/2026 (contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 25/12/2026 (contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## Como ler
 
@@ -113,6 +113,8 @@ Requisitos: RF-AD-01, RF-AD-04 · RN-CD-01, RN-CD-04, RN-PL-08
 
 - [ ] Dada a primeira habilitação da autogestão, quando se solicita representação, então exige identidade, condomínio e ata/termo do evento; contratação profissional inclui contrato e autorização. Insuficiência pede complemento sem conceder poder provisório (RN 3.1).
 - [ ] Dada recusa ou contestação de representação, quando revisada, então há motivo, complementação e revisão independente; alegação isolada não suspende poderes. Sem revisor, nova concessão contestada aguarda. Até nomear operador antes do primeiro condomínio oficial, só dados fictícios, sem Pedro como Admin.
+- [ ] Dado um inquilino na carência, quando tento pré-cadastrar outro morador responsável na unidade, então é recusado: antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário.
+- [ ] Dado um proprietário que não reside na unidade, quando tento pré-cadastrar um dependente dele, então é recusado, porque o dependente não teria acesso.
 
 ### US-AD-02 — Solicitar cadastro como síndico
 
@@ -133,6 +135,8 @@ Requisitos: RF-AD-05 · RN-CD-07, RN-VI-08
 - [ ] Dado um morador que se mudou, quando registro a mudança, então o acesso dele é desativado na hora.
 - [ ] Dado um inquilino que se mudou, quando registro a mudança, então o acesso dele e dos dependentes é desativado na hora, sem a carência de 7 dias.
 - [ ] Dado um inquilino que se mudou, quando registro a mudança, então o contrato de locação é encerrado na data da saída.
+- [ ] Dado um contrato já vencido, quando registro a mudança do inquilino, então o contrato é encerrado na data do vencimento, não na da saída.
+- [ ] Dado uma data de saída anterior ao início do contrato, quando tento registrar a mudança, então ela é recusada.
 - [ ] Dado reservas futuras dele, quando a mudança é registrada, então elas são canceladas com reembolso integral.
 - [ ] Dado visitas recorrentes dele, quando a mudança é registrada, então elas são encerradas.
 - [ ] Dado o histórico dele (reservas, reclamações, votos), quando consulto depois, então os registros continuam disponíveis.
@@ -245,6 +249,8 @@ Requisitos: RF-AD-18, RF-AD-20, RF-AD-21, RF-FI-04 · RN-CD-04, RN-CD-20 a RN-CD
 - [ ] Dado um contrato até 30/11 encerrado só em 03/12, quando o inquilino acessa, então entra até 07/12: o registro atrasado não amplia nem reabre o acesso.
 - [ ] Dado um contrato vencido e não encerrado, quando desocupo a unidade, cadastro novo contrato ou registro o retorno do proprietário, então a ação é aceita e encerra o contrato com a data em que venceu.
 - [ ] Dado um contrato vencido, quando renovo dentro da carência, então a renovação é aceita; depois da carência é recusada e é preciso cadastrar um contrato novo.
+- [ ] Dado um contrato já encerrado, quando tento renová-lo, mesmo durante a carência, então a renovação é recusada.
+- [ ] Dada uma renovação com nova data de fim no passado, quando tento salvar, então é recusada.
 - [ ] Dado que o inquilino tenta reservar uma data depois do fim do contrato, quando escolhe o dia, então a data aparece indisponível com o motivo.
 - [ ] Dado uma unidade desocupada, quando a salvo, então ela fica sem morador habilitado e o proprietário responde pelas cobranças e pelo voto.
 

@@ -235,8 +235,17 @@ def('admin', 'unidade', 'Detalhe da unidade', 'Cadastros (4.5)', ctx => {
       S.moradores.push({ nome: FORM.in, un, papel: 'Inquilino · Morador habilitado · Responsável pelas ordinárias', email: FORM.ie || '', ativo: true });
       closeLayer(); resetForm(); rerender(); toast('Inquilino cadastrado. Convite de primeiro acesso enviado.');
     } })}`);
-  const renovar = () => sheet(() => `<h2 class="t-title-md">Renovar contrato de ${esc(inq.nome)}</h2>${field('Nova data de fim', input('rnf', { type: 'date', value: FORM.rnf ?? '2028-01-31' }))}
-    ${btn('Renovar contrato', { block: true, on: () => { delete inq.encerradoEm; inq.fim = dbr(FORM.rnf ?? '2028-01-31'); inq.dias = 450; closeLayer(); rerender(); toast('Contrato renovado até ' + inq.fim + '. O inquilino e o proprietário foram avisados.'); } })}`);
+  const renovar = () => {
+    let erro = '';
+    FORM.rnf = '2028-01-31';
+    const abrir = () => sheet(() => `<h2 class="t-title-md">Renovar contrato de ${esc(inq.nome)}</h2>${campoData('rnf', 'Nova data de fim', erro)}
+      ${btn('Renovar contrato', { block: true, on: () => {
+        erro = locacao(inq)?.carencia === false ? 'O prazo para renovar este contrato terminou. Cadastre um contrato novo.' : !FORM.rnf ? 'Informe a data.' : FORM.rnf < HOJE_PROTO ? 'A nova data de fim não pode estar no passado.' : '';
+        if (erro) { abrir(); return; }
+        inq.fim = dbr(FORM.rnf); inq.dias = 450; closeLayer(); rerender(); toast('Contrato renovado até ' + inq.fim + '. O inquilino e o proprietário foram avisados.');
+      } })}`);
+    abrir();
+  };
   const encerrar = () => {
     let erro = '';
     FORM.denc = HOJE_PROTO;
@@ -263,7 +272,7 @@ def('admin', 'unidade', 'Detalhe da unidade', 'Cadastros (4.5)', ctx => {
       <div class="row">${badge(estado, finda ? 'warning' : inq ? 'info' : 'neutral', finda ? 'clock' : undefined)}</div>
       ${finda ? banner('warning', 'clock', `Contrato ${inq.encerradoEm ? 'encerrado' : 'vencido'}: locação finda em ${finda.em}. O inquilino e os dependentes entram até o fim de ${finda.ate}.`, { inline: true }) : ''}
       ${card({ icon: 'user', title: 'Proprietário: ' + esc(u.prop), sub: inq || u.des ? 'Não residente · vota pela unidade' : 'Mora na unidade · morador habilitado · vota pela unidade' })}
-      ${inq ? card({ icon: 'key-round', title: 'Inquilino: ' + esc(inq.nome), sub: `Contrato de ${inq.ini} a ${inq.fim}` + (inq.dependentes.length ? ' · dependentes: ' + inq.dependentes.map(esc).join(', ') : ''), body: 'Morador habilitado da unidade. Aviso automático 30 dias antes do fim; sem renovação, o acesso é desativado 7 dias depois do fim.', foot: btn('Renovar contrato', { v: 'secondary', size: 'sm', on: renovar }) + (inq.encerradoEm ? '' : btn('Encerrar contrato', { v: 'text', size: 'sm', on: encerrar })) }) : ''}
+      ${inq ? card({ icon: 'key-round', title: 'Inquilino: ' + esc(inq.nome), sub: `Contrato de ${inq.ini} a ${inq.fim}` + (inq.dependentes.length ? ' · dependentes: ' + inq.dependentes.map(esc).join(', ') : ''), body: 'Morador habilitado da unidade. Aviso automático 30 dias antes do fim; sem renovação, o acesso é desativado 7 dias depois do fim.', foot: inq.encerradoEm ? '' : btn('Renovar contrato', { v: 'secondary', size: 'sm', on: renovar }) + btn('Encerrar contrato', { v: 'text', size: 'sm', on: encerrar }) }) : ''}
       ${u.des ? banner('info', 'house', 'Unidade desocupada: sem morador habilitado. O proprietário vota e responde pelas cobranças ordinárias e extraordinárias.', { inline: true }) : ''}
       <h2 class="t-title-sm">Responsáveis financeiros</h2>
       <div class="grid-2">${field('Despesas ordinárias', sel(ord))}${field('Despesas extraordinárias', sel(ext))}</div>

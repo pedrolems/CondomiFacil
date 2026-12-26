@@ -6,6 +6,11 @@ import { CONFIG_ACESSO, type ConfigAcesso } from '../config.js';
 // Hash de uma senha que ninguém tem: o login de e-mail inexistente gasta o mesmo tempo de um real.
 let senhaFalsa: Promise<string> | undefined;
 
+/** Forma única do e-mail: a do login e a do pré-cadastro (RN-CD-01). */
+export function normalizarEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
 /**
  * Tudo o que protege credencial: HMAC com segredo do servidor (nunca hash simples) para e-mail,
  * código e refresh, e Argon2id com os parâmetros padrão da biblioteca (64 MiB, 3 passes, 4 de
@@ -16,7 +21,7 @@ export class Credenciais {
   constructor(@Inject(CONFIG_ACESSO) private readonly config: ConfigAcesso) {}
 
   normalizarEmail(email: string): string {
-    return email.trim().toLowerCase();
+    return normalizarEmail(email);
   }
 
   // O domínio separa os usos: o mesmo valor em usos diferentes dá HMACs diferentes.

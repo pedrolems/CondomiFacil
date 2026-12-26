@@ -7,7 +7,7 @@ import { RELOGIO, type Relogio } from './relogio.js';
 const JANELA_MS = 60_000;
 
 /**
- * Limite de taxa de /v1/acesso/* (E16), por IP e por e-mail, em janela fixa de 1 minuto e em
+ * Limite de taxa de /v1/acesso/* (E16), por IP e por e-mail, e do pré-cadastro por usuário, em janela fixa de 1 minuto e em
  * memória. shortcut: o contador se perde ao reiniciar e não é compartilhado entre instâncias;
  * mover para o banco ou um cache se a API passar de uma instância. O e-mail entra só como HMAC.
  */
@@ -29,7 +29,12 @@ export class LimitadorDeTaxa {
     this.consumir(`email:${this.cred.chaveDeLimite(email)}`, this.config.limiteEmailPorMinuto);
   }
 
-  private consumir(chave: string, limite: number): void {
+  /** O pré-cadastro revela se o e-mail já tem conta: o teto vale por usuário autenticado. */
+  porPreCadastro(usuarioId: string, pessoas = 1): void {
+    this.consumir(`pre-cadastro:${usuarioId}`, this.config.limitePreCadastroPorMinuto, pessoas);
+  }
+
+  private consumir(chave: string, limite: number, usos = 1): void {
     const agora = this.relogio.agora().getTime();
     if (this.janelas.size > 10_000) {
       for (const [k, j] of this.janelas) if (agora >= j.inicio + JANELA_MS) this.janelas.delete(k);
@@ -39,7 +44,7 @@ export class LimitadorDeTaxa {
       j = { inicio: agora, usos: 0 };
       this.janelas.set(chave, j);
     }
-    j.usos += 1;
+    j.usos += usos;
     if (j.usos > limite) throw new LimiteDeTaxaExcedido((j.inicio + JANELA_MS - agora) / 1000 || 1);
   }
 }

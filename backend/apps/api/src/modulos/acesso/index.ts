@@ -13,7 +13,12 @@ export {
   type ContextoDaRequisicao,
   type RequisicaoComContexto,
 } from './aplicacao/contexto.guard.js';
-export { ContextoServico } from './aplicacao/contexto.servico.js';
+export {
+  ContextoServico,
+  diasDeCarencia,
+  unidadesDosVinculos,
+} from './aplicacao/contexto.servico.js';
+export { dataLocal, dentroDaCarencia, somarDias, ultimoDiaDeAcesso } from './dominio/carencia.js';
 export type { ContextoDoCondominio, Modalidade, Papel, RegraDeAcesso } from './dominio/contexto.js';
 export {
   FONTE_PAPEL_ADMINISTRADORA,

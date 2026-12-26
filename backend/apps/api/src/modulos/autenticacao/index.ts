@@ -6,6 +6,7 @@ export {
   type Autenticacao,
   type RequisicaoAutenticada,
 } from './aplicacao/autenticado.guard.js';
+export { normalizarEmail } from './aplicacao/credenciais.js';
 export { LimitadorDeTaxa } from './aplicacao/limitador-de-taxa.js';
 export { RELOGIO, relogioDoSistema, type Relogio } from './aplicacao/relogio.js';
 export { AutenticacaoModule } from './autenticacao.module.js';

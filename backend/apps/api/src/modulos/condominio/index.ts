@@ -1,4 +1,4 @@
-// Fachada pública do módulo condominio: blocos, portarias e unidades (RM-21).
+// Fachada pública do módulo condominio: blocos, portarias, unidades e pessoas, ocupação e contratos (RM-21).
 export {
   EstruturaServico,
   type Ator,
@@ -7,4 +7,23 @@ export {
   type EntradaDeUnidade,
   type FiltrosDeUnidade,
 } from './aplicacao/estrutura.servico.js';
+export {
+  PessoasServico,
+  type EntradaDePreCadastro,
+  type FiltrosDeVinculo,
+} from './aplicacao/pessoas.servico.js';
+export {
+  OcupacaoServico,
+  type EntradaDeDesocupacao,
+  type EntradaDeHabilitado,
+  type EntradaDeMudanca,
+  type EntradaDeRetorno,
+} from './aplicacao/ocupacao.servico.js';
+export {
+  ContratosServico,
+  type EntradaDeContrato,
+  type EntradaDeEncerramento,
+  type EntradaDeRenovacao,
+  type FiltrosDeContrato,
+} from './aplicacao/contratos.servico.js';
 export { CondominioModule } from './condominio.module.js';

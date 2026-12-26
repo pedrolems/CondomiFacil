@@ -590,7 +590,7 @@ describe('lista de unidades', () => {
     expect(await nomes('situacao_ocupacao=desocupada&sem_bloco=false')).toHaveLength(7);
   });
 
-  test('morador habilitado: sem nome visível o campo é omitido, nunca nulo', async () => {
+  test('morador habilitado vem com o nome, só no próprio condomínio (D20)', async () => {
     const s = await cenario('autogestao');
     const morador = await pessoa(s.c);
     const habitar = async (p: typeof morador, identificacao: string) => {
@@ -624,14 +624,22 @@ describe('lista de unidades', () => {
       nome: s.p.nome,
       tipo: 'proprietario_representante',
     });
-    // Limitação registrada: a RLS de `usuario` esconde o nome de terceiros.
     const alheio = conforme(
       'autogestao',
       'ObterUnidade',
       200,
       await s.get(`/unidades/${deOutro.u}`),
     );
-    expect(alheio).not.toHaveProperty('morador_habilitado');
+    expect(alheio.morador_habilitado).toMatchObject({
+      vinculo_unidade_id: deOutro.vu,
+      nome: morador.nome,
+    });
+
+    // Outro condomínio: nem a unidade nem o nome.
+    const b = await cenario('autogestao');
+    const negado = await b.get(`/unidades/${deOutro.u}`);
+    expect(negado.status).toBe(404);
+    expect(JSON.stringify(negado.body)).not.toContain(morador.nome);
   });
 });
 
@@ -703,6 +711,6 @@ describe('rotas', () => {
       }
     }
     expect(soltas).toEqual([]);
-    expect(protegidas).toHaveLength(20);
+    expect(protegidas).toHaveLength(40);
   });
 });

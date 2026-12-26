@@ -52,7 +52,9 @@ export class ContextoServico {
         .executeTakeFirst();
       if (!vinculo) return null;
 
-      const unidades = await this.unidades(tx, vinculo.id, vinculo.fuso_horario, agora);
+      const unidades = (await unidadesDosVinculos(tx, [vinculo.id], vinculo.fuso_horario, agora))
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- só sai do resultado
+        .map(({ vinculo_condominio_id, ...u }) => u);
       const papeis: PapelEfetivo[] = [];
       for (const p of ['morador', 'proprietario_nao_residente'] as const) {
         if (unidades.some((u) => u.papel === p)) papeis.push(efetivo(p));
@@ -114,85 +116,6 @@ export class ContextoServico {
     return itens;
   }
 
-  private async unidades(
-    tx: Transacao,
-    vinculoId: string,
-    fuso: string,
-    agora: Date,
-  ): Promise<UnidadeDoContexto[]> {
-    const linhas = await tx
-      .selectFrom('vinculo_unidade as vu')
-      .innerJoin('unidade as u', 'u.id', 'vu.unidade_id')
-      .leftJoin('bloco as b', 'b.id', 'u.bloco_id')
-      .leftJoin('contrato_locacao as cl', 'cl.id', 'vu.contrato_locacao_id')
-      .where('vu.vinculo_condominio_id', '=', vinculoId)
-      .where('vu.inicio', '<=', agora)
-      // Fim gravado corta na hora, sem carência (mudança registrada).
-      .where('vu.fim', 'is', null)
-      // Sem contrato: dependente do proprietário só enquanto o dono reside (RN-CD-19). Com contrato:
-      // só na unidade alugada, com versão, e o encerrado cede ao novo contrato ativo (D5).
-      .where(
-        sql<boolean>`case
-          when vu.contrato_locacao_id is null then
-            vu.tipo <> 'dependente' or u.situacao_ocupacao = 'residida_pelo_proprietario'
-          else
-            u.situacao_ocupacao = 'alugada'
-            and exists (select 1 from condomifacil.versao_locacao v
-              where v.contrato_locacao_id = cl.id)
-            and (cl.encerrado_em is null or not exists (select 1
-              from condomifacil.contrato_locacao novo
-              where novo.unidade_id = vu.unidade_id and novo.encerrado_em is null))
-          end`,
-      )
-      // Dependente cai junto com o vínculo do responsável.
-      .where(
-        sql<boolean>`not exists (select 1 from condomifacil.vinculo_unidade r
-          where r.id = vu.responsavel_vinculo_id and r.fim is not null)`,
-      )
-      .orderBy('vu.unidade_id')
-      .select([
-        'vu.unidade_id',
-        'vu.tipo',
-        'vu.contrato_locacao_id',
-        'u.identificacao',
-        'u.situacao_ocupacao',
-        'b.nome as bloco_nome',
-        'cl.encerrado_em',
-        sql<string | null>`(select v.fim_contratual::text from condomifacil.versao_locacao v
-          where v.contrato_locacao_id = cl.id order by v.numero desc limit 1)`.as('fim_contratual'),
-        sql<boolean>`exists (select 1 from condomifacil.habilitacao_unidade h
-          where h.vinculo_unidade_id = vu.id and h.inicio <= ${agora} and h.fim is null)`.as(
-          'habilitado',
-        ),
-      ])
-      .execute();
-
-    const dias = linhas.some((l) => l.contrato_locacao_id) ? await this.carencia(tx, agora) : 0;
-    return linhas
-      .filter(
-        (l) =>
-          !l.contrato_locacao_id ||
-          dentroDaCarencia(
-            agora,
-            fuso,
-            { encerradoEm: l.encerrado_em, fimContratual: l.fim_contratual },
-            dias,
-          ),
-      )
-      .map((l) => ({
-        unidade_id: l.unidade_id,
-        identificacao: l.identificacao,
-        bloco_nome: l.bloco_nome,
-        tipo_vinculo: l.tipo as UnidadeDoContexto['tipo_vinculo'],
-        morador_habilitado: l.habilitado,
-        papel:
-          l.tipo === 'proprietario_representante' &&
-          l.situacao_ocupacao !== 'residida_pelo_proprietario'
-            ? 'proprietario_nao_residente'
-            : 'morador',
-      }));
-  }
-
   private async mandatos(tx: Transacao, vinculoId: string, agora: Date): Promise<PapelEfetivo[]> {
     const vigentes = await tx
       .selectFrom('mandato')
@@ -226,28 +149,111 @@ export class ContextoServico {
     }
     return papeis;
   }
+}
 
-  private async carencia(tx: Transacao, agora: Date): Promise<number> {
-    const proprio = await tx
-      .selectFrom('parametro_condominio as p')
+/** Unidades a que os vínculos dão acesso hoje: a carência e o D14 valem na leitura, sem gravar. */
+export async function unidadesDosVinculos(
+  tx: Transacao,
+  vinculoIds: string[],
+  fuso: string,
+  agora: Date,
+): Promise<(UnidadeDoContexto & { vinculo_condominio_id: string })[]> {
+  if (!vinculoIds.length) return [];
+  const linhas = await tx
+    .selectFrom('vinculo_unidade as vu')
+    .innerJoin('unidade as u', 'u.id', 'vu.unidade_id')
+    .leftJoin('bloco as b', 'b.id', 'u.bloco_id')
+    .leftJoin('contrato_locacao as cl', 'cl.id', 'vu.contrato_locacao_id')
+    .where('vu.vinculo_condominio_id', 'in', vinculoIds)
+    .where('vu.inicio', '<=', agora)
+    // Fim gravado corta na hora, sem carência (mudança registrada).
+    .where('vu.fim', 'is', null)
+    // Sem contrato: dependente do proprietário só enquanto o dono reside (RN-CD-19). Com contrato:
+    // só na unidade alugada, com versão, e o encerrado cede ao novo contrato ativo (D5).
+    .where(
+      sql<boolean>`case
+        when vu.contrato_locacao_id is null then
+          vu.tipo <> 'dependente' or u.situacao_ocupacao = 'residida_pelo_proprietario'
+        else
+          u.situacao_ocupacao = 'alugada'
+          and exists (select 1 from condomifacil.versao_locacao v
+            where v.contrato_locacao_id = cl.id)
+          and (cl.encerrado_em is null or not exists (select 1
+            from condomifacil.contrato_locacao novo
+            where novo.unidade_id = vu.unidade_id and novo.encerrado_em is null))
+        end`,
+    )
+    // Dependente cai junto com o vínculo do responsável.
+    .where(
+      sql<boolean>`not exists (select 1 from condomifacil.vinculo_unidade r
+        where r.id = vu.responsavel_vinculo_id and r.fim is not null)`,
+    )
+    .orderBy('vu.unidade_id')
+    .select([
+      'vu.vinculo_condominio_id',
+      'vu.unidade_id',
+      'vu.tipo',
+      'vu.contrato_locacao_id',
+      'u.identificacao',
+      'u.situacao_ocupacao',
+      'b.nome as bloco_nome',
+      'cl.encerrado_em',
+      sql<string | null>`(select v.fim_contratual::text from condomifacil.versao_locacao v
+        where v.contrato_locacao_id = cl.id order by v.numero desc limit 1)`.as('fim_contratual'),
+      sql<boolean>`exists (select 1 from condomifacil.habilitacao_unidade h
+        where h.vinculo_unidade_id = vu.id and h.inicio <= ${agora} and h.fim is null)`.as(
+        'habilitado',
+      ),
+    ])
+    .execute();
+
+  const dias = linhas.some((l) => l.contrato_locacao_id) ? await diasDeCarencia(tx, agora) : 0;
+  return linhas
+    .filter(
+      (l) =>
+        !l.contrato_locacao_id ||
+        dentroDaCarencia(
+          agora,
+          fuso,
+          { encerradoEm: l.encerrado_em, fimContratual: l.fim_contratual },
+          dias,
+        ),
+    )
+    .map((l) => ({
+      vinculo_condominio_id: l.vinculo_condominio_id,
+      unidade_id: l.unidade_id,
+      identificacao: l.identificacao,
+      bloco_nome: l.bloco_nome,
+      tipo_vinculo: l.tipo as UnidadeDoContexto['tipo_vinculo'],
+      morador_habilitado: l.habilitado,
+      papel:
+        l.tipo === 'proprietario_representante' &&
+        l.situacao_ocupacao !== 'residida_pelo_proprietario'
+          ? 'proprietario_nao_residente'
+          : 'morador',
+    }));
+}
+
+export async function diasDeCarencia(tx: Transacao, agora: Date): Promise<number> {
+  const proprio = await tx
+    .selectFrom('parametro_condominio as p')
+    .innerJoin('parametro_definicao as d', 'd.id', 'p.definicao_id')
+    .where('d.chave', '=', CARENCIA)
+    .where('p.vigente_desde', '<=', agora)
+    .orderBy('p.vigente_desde', 'desc')
+    .select('p.valor_json')
+    .limit(1)
+    .executeTakeFirst();
+  const valor =
+    proprio ??
+    (await tx
+      .selectFrom('parametro_padrao as p')
       .innerJoin('parametro_definicao as d', 'd.id', 'p.definicao_id')
       .where('d.chave', '=', CARENCIA)
       .where('p.vigente_desde', '<=', agora)
       .orderBy('p.vigente_desde', 'desc')
       .select('p.valor_json')
       .limit(1)
-      .executeTakeFirst();
-    const valor =
-      proprio ??
-      (await tx
-        .selectFrom('parametro_padrao as p')
-        .innerJoin('parametro_definicao as d', 'd.id', 'p.definicao_id')
-        .where('d.chave', '=', CARENCIA)
-        .where('p.vigente_desde', '<=', agora)
-        .orderBy('p.vigente_desde', 'desc')
-        .select('p.valor_json')
-        .limit(1)
-        .executeTakeFirstOrThrow());
-    return Number(valor.valor_json);
-  }
+      .executeTakeFirstOrThrow());
+  return Number(valor.valor_json);
 }

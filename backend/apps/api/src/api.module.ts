@@ -10,6 +10,8 @@ import {
 } from './compartilhado/tenant/index.js';
 import { EmailModule } from './integracoes/email/email.module.js';
 import { EstruturaAdministradoraController } from './interfaces/http/administradora/estrutura.controller.js';
+import { OcupacaoAdministradoraController } from './interfaces/http/administradora/ocupacao.controller.js';
+import { PessoasAdministradoraController } from './interfaces/http/administradora/pessoas.controller.js';
 import { AcessoController } from './interfaces/http/comum/acesso.controller.js';
 import { EuController } from './interfaces/http/comum/eu.controller.js';
 import { AcessoModule } from './modulos/acesso/index.js';
@@ -22,6 +24,8 @@ import { logDeRequisicao } from './interfaces/http/comum/log-de-requisicao.js';
 import { requestId } from './interfaces/http/comum/request-id.js';
 import { SaudeController } from './interfaces/http/comum/saude.controller.js';
 import { EstruturaAutogestaoController } from './interfaces/http/sindico/estrutura.controller.js';
+import { OcupacaoAutogestaoController } from './interfaces/http/sindico/ocupacao.controller.js';
+import { PessoasAutogestaoController } from './interfaces/http/sindico/pessoas.controller.js';
 import { CondominioModule } from './modulos/condominio/index.js';
 
 @Module({ controllers: [SaudeController] })
@@ -37,7 +41,7 @@ export interface OpcoesDaApi {
   logger?: LoggerJson;
 }
 
-/** API com banco: saúde, acesso (RM-20) e estrutura do condomínio (RM-21). `ApiModule` sozinho segue sem banco (testes de saúde). */
+/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas e ocupação). `ApiModule` sozinho segue sem banco (testes de saúde). */
 @Module({})
 export class ApiComBancoModule {
   static registrar(o: OpcoesDaApi): DynamicModule {
@@ -50,13 +54,17 @@ export class ApiComBancoModule {
         EmailModule,
         AutenticacaoModule.registrar(o.acesso, { relogio: o.relogio, logger: o.logger }),
         AcessoModule.registrar({ relogio: o.relogio }),
-        CondominioModule,
+        CondominioModule.registrar({ relogio: o.relogio }),
       ],
       controllers: [
         AcessoController,
         EuController,
         EstruturaAdministradoraController,
         EstruturaAutogestaoController,
+        PessoasAdministradoraController,
+        PessoasAutogestaoController,
+        OcupacaoAdministradoraController,
+        OcupacaoAutogestaoController,
       ],
     };
   }

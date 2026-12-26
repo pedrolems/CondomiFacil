@@ -2,4 +2,4 @@
 
 Núcleo do domínio condominio. Outros módulos importam somente sua fachada index.ts.
 
-Implementado (RM-21): blocos, portarias e unidades em `aplicacao/estrutura.servico.ts`. Fonte: docs/05-backend/01-backend.md, seção 3 e atualizações.
+Implementado (RM-21): blocos, portarias e unidades em `aplicacao/estrutura.servico.ts`; listagem de vínculos e pré-cadastro em `aplicacao/pessoas.servico.ts`, com a conta achada ou criada pelo e-mail (`conta.ts`, D21) e a saída do inquilino depois da carência gravada na próxima ação sobre a unidade (`unidade-em-uso.ts`, D6); morador habilitado, mudança, desocupação e retorno em `aplicacao/ocupacao.servico.ts`; contratos de locação em `aplicacao/contratos.servico.ts`. Fonte: docs/05-backend/01-backend.md, seção 3 e atualizações.

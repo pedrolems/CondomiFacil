@@ -17,6 +17,8 @@ export interface ConfigAcesso {
   /** Valores provisórios do limitador em memória (E16); a medição define os definitivos. */
   limiteIpPorMinuto: number;
   limiteEmailPorMinuto: number;
+  /** Pré-cadastros por usuário autenticado (decisão de Pedro de 26/12/2026). */
+  limitePreCadastroPorMinuto: number;
 }
 
 const CHAVE_MINIMA = 32;
@@ -43,9 +45,17 @@ export function lerConfigAcesso(env: NodeJS.ProcessEnv = process.env): ConfigAce
   if (!origensWeb) invalidas.push('CORS_ALLOWED_ORIGINS');
   const limiteIp = inteiro(env.RATE_LIMIT_IP_PER_MIN, 60);
   const limiteEmail = inteiro(env.RATE_LIMIT_EMAIL_PER_MIN, 10);
+  const limitePreCadastro = inteiro(env.RATE_LIMIT_PRE_CADASTRO_PER_MIN, 20);
+  if (limitePreCadastro === undefined) invalidas.push('RATE_LIMIT_PRE_CADASTRO_PER_MIN');
   if (limiteIp === undefined) invalidas.push('RATE_LIMIT_IP_PER_MIN');
   if (limiteEmail === undefined) invalidas.push('RATE_LIMIT_EMAIL_PER_MIN');
-  if (invalidas.length > 0 || !origensWeb || limiteIp === undefined || limiteEmail === undefined) {
+  if (
+    invalidas.length > 0 ||
+    !origensWeb ||
+    limiteIp === undefined ||
+    limiteEmail === undefined ||
+    !limitePreCadastro
+  ) {
     throw new Error(`Configuração inválida ou ausente: ${[...new Set(invalidas)].join(', ')}`);
   }
   return {
@@ -59,6 +69,7 @@ export function lerConfigAcesso(env: NodeJS.ProcessEnv = process.env): ConfigAce
     tetoSessaoDias: 90,
     limiteIpPorMinuto: limiteIp,
     limiteEmailPorMinuto: limiteEmail,
+    limitePreCadastroPorMinuto: limitePreCadastro,
   };
 }
 

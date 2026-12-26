@@ -18,6 +18,7 @@ Migrations SQL versionadas do Flyway 13.12.2 OSS (ADR-008, aceito com ressalvas 
 | `V202612250004__mandato.sql` | RM-21: `mandato` (fim pode ser futuro), com constraints `EXCLUDE` para um síndico, um subsíndico, unidades diferentes entre síndico morador e subsíndico (RN-CD-10, RN-VO-04) e conselheiro sem sobreposição; o `app_user` só antecipa o fim, com motivo; tipo `chave_uuid` |
 | `V202612250005__substituicao.sql` | RM-21: `substituicao` (só ausência programada, C21-07), sem sobreposição do período efetivo; beneficiário não ativa nem desativa (RN-CD-12 e 28); o `app_user` só registra o retorno; estado derivado na leitura |
 | `V202612250006__funcionario.sql` | RM-21: `funcionario` (um por vínculo; `empresa_nome` preenchido = terceirizado); desligado é imutável |
+| `V202612260001__usuario_no_condominio.sql` | RM-21 (D20 e D21): com condomínio aberto, o `app_user` lê em `usuario` quem tem ou teve vínculo com ele e a conta do e-mail exato em `app.email_pre_cadastro` (função `email_pre_cadastro()`), e inclui só conta `pre_cadastrado` com esse e-mail; nenhum UPDATE ou DELETE novo |
 
 Exceções sem RLS (ADR-007): só `sessao`, `desafio_acesso` e `controle_login`, listadas em `test/isolamento/apoio.ts`; o `app_user` não tem privilégio nelas.
 

@@ -1,12 +1,28 @@
-import { Module } from '@nestjs/common';
+import { Module, type DynamicModule } from '@nestjs/common';
 import { Idempotencia } from '../../compartilhado/idempotencia/index.js';
 import { AuditoriaModule } from '../auditoria/index.js';
+import { RELOGIO, relogioDoSistema, type Relogio } from '../autenticacao/index.js';
+import { ContratosServico } from './aplicacao/contratos.servico.js';
 import { EstruturaServico } from './aplicacao/estrutura.servico.js';
+import { OcupacaoServico } from './aplicacao/ocupacao.servico.js';
+import { PessoasServico } from './aplicacao/pessoas.servico.js';
 
 // Usa o TenantContext do TenantModule global (app_user).
-@Module({
-  imports: [AuditoriaModule],
-  providers: [Idempotencia, EstruturaServico],
-  exports: [EstruturaServico],
-})
-export class CondominioModule {}
+@Module({})
+export class CondominioModule {
+  static registrar(opcoes: { relogio?: Relogio } = {}): DynamicModule {
+    return {
+      module: CondominioModule,
+      imports: [AuditoriaModule],
+      providers: [
+        { provide: RELOGIO, useValue: opcoes.relogio ?? relogioDoSistema },
+        Idempotencia,
+        EstruturaServico,
+        PessoasServico,
+        OcupacaoServico,
+        ContratosServico,
+      ],
+      exports: [EstruturaServico, PessoasServico, OcupacaoServico, ContratosServico],
+    };
+  }
+}

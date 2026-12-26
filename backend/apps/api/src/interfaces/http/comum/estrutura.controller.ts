@@ -55,9 +55,16 @@ function lerFiltrosDeUnidade(q: Record<string, unknown>): FiltrosDeUnidade {
   };
 }
 
-const ator = (req: RequisicaoComContexto): Ator => ({
+export const ator = (req: RequisicaoComContexto): Ator => ({
   ...req.contexto,
   correlacao: String(req.res!.getHeader('X-Request-Id')),
+});
+
+export const requisicao = (req: RequisicaoComContexto) => ({
+  chave: lerChaveDeIdempotencia(req),
+  metodo: req.method,
+  rota: req.path,
+  corpo: req.body as unknown,
 });
 
 /**
@@ -69,15 +76,6 @@ export abstract class EstruturaController {
 
   protected abstract validar<T>(operacao: Escrita, corpo: unknown): T;
 
-  private requisicao(req: RequisicaoComContexto) {
-    return {
-      chave: lerChaveDeIdempotencia(req),
-      metodo: req.method,
-      rota: req.path,
-      corpo: req.body as unknown,
-    };
-  }
-
   @Get('blocos')
   async listarBlocos(@Req() req: RequisicaoComContexto, @Query() q: Record<string, unknown>) {
     const pagina = lerPaginacao(q);
@@ -88,7 +86,7 @@ export abstract class EstruturaController {
   @Post('blocos')
   criarBloco(@Req() req: RequisicaoComContexto, @Body() corpo: unknown) {
     const e = this.validar<EntradaDeBloco>('CriarBloco', corpo);
-    return this.estrutura.criarBloco(ator(req), this.requisicao(req), e);
+    return this.estrutura.criarBloco(ator(req), requisicao(req), e);
   }
 
   @Put('blocos/:blocoId')
@@ -111,7 +109,7 @@ export abstract class EstruturaController {
   @Post('portarias')
   criarPortaria(@Req() req: RequisicaoComContexto, @Body() corpo: unknown) {
     const e = this.validar<EntradaDePortaria>('CriarPortaria', corpo);
-    return this.estrutura.criarPortaria(ator(req), this.requisicao(req), e);
+    return this.estrutura.criarPortaria(ator(req), requisicao(req), e);
   }
 
   @Put('portarias/:portariaId')
@@ -139,7 +137,7 @@ export abstract class EstruturaController {
   @Post('unidades')
   criarUnidade(@Req() req: RequisicaoComContexto, @Body() corpo: unknown) {
     const e = this.validar<EntradaDeUnidade>('CriarUnidade', corpo);
-    return this.estrutura.criarUnidade(ator(req), this.requisicao(req), e);
+    return this.estrutura.criarUnidade(ator(req), requisicao(req), e);
   }
 
   @Put('unidades/:unidadeId')

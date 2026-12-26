@@ -17,6 +17,8 @@ import {
 } from '../../../compartilhado/tenant/index.js';
 import { UUID } from '../../../compartilhado/uuid.js';
 import { AuditoriaServico, type EntradaDeAuditoria } from '../../auditoria/index.js';
+import { RELOGIO, type Relogio } from '../../autenticacao/index.js';
+import { momentoDoCondominio, saidasPendentes } from './unidade-em-uso.js';
 
 type Esq = ComponentesAdministradora['schemas'];
 export type Bloco = Esq['BlocoAdministradora'];
@@ -46,12 +48,12 @@ export interface FiltrosDeUnidade extends Pagina {
   decrescente: boolean;
 }
 
-const invalido = (campo: string) =>
+export const invalido = (campo: string) =>
   new RequisicaoInvalida([{ campo, mensagem: 'Valor inválido.' }]);
 
 // O contrato não limita o texto; o teto evita estourar o índice único (500).
 // Sem as pontas, "101" e "101 " não viram dois registros.
-function texto(campo: string, v: string): string {
+export function texto(campo: string, v: string): string {
   const t = v.trim();
   if (!t || t.length > 200 || t.includes('\0')) throw invalido(campo);
   return t;
@@ -63,7 +65,7 @@ function fracao(v: number | null): number | null {
 }
 
 // O formato `uuid` do contrato aceita o prefixo `urn:uuid:`, que o banco não aceita.
-function idDeBloco(campo: string, v: string): string {
+export function uuidDoCorpo(campo: string, v: string): string {
   if (!UUID.test(v)) throw invalido(campo);
   return v.toLowerCase();
 }
@@ -100,6 +102,7 @@ export class EstruturaServico {
     @Inject(TenantContext) private readonly tenant: TenantContext,
     @Inject(Idempotencia) private readonly idempotencia: Idempotencia,
     @Inject(AuditoriaServico) private readonly auditoria: AuditoriaServico,
+    @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
   // ---- blocos ----
@@ -243,7 +246,7 @@ export class EstruturaServico {
   private dadosDaPortaria(e: EntradaDePortaria): Omit<Portaria, 'id'> {
     const blocos_ids = e.atende_todos_blocos
       ? []
-      : [...new Set((e.blocos_ids ?? []).map((b) => idDeBloco('blocos_ids', b)))].sort();
+      : [...new Set((e.blocos_ids ?? []).map((b) => uuidDoCorpo('blocos_ids', b)))].sort();
     if (!e.atende_todos_blocos && !blocos_ids.length) {
       throw new RegraDeNegocioViolada(
         'PORTARIA_SEM_BLOCO',
@@ -281,7 +284,19 @@ export class EstruturaServico {
         .limit(f.limite + 1);
       if (f.blocoId) q = q.where('bloco_id', '=', f.blocoId);
       if (f.semBloco) q = q.where('bloco_id', 'is', null);
-      if (f.situacoes) q = q.where('situacao_ocupacao', 'in', f.situacoes);
+      const pendentes = await this.pendentes(tx, ator);
+      if (f.situacoes) {
+        // O filtro vale sobre a situação exibida (D6 ainda não gravada conta como desocupada).
+        const ids = pendentes.desocupadas;
+        q = q.where(
+          ids.length
+            ? sql<string>`case when id in (${sql.join(ids)}) then 'desocupada'
+                else situacao_ocupacao end`
+            : sql.ref<string>('situacao_ocupacao'),
+          'in',
+          f.situacoes,
+        );
+      }
       // % e _ são texto na busca; a barra é o escape padrão do LIKE.
       if (f.busca) {
         q = q.where('identificacao', 'ilike', `%${f.busca.replace(/[\\%_]/g, '\\$&')}%`);
@@ -299,7 +314,7 @@ export class EstruturaServico {
           ),
         );
       }
-      return this.comMorador(tx, ator, await q.execute());
+      return this.comMorador(tx, ator, await q.execute(), pendentes);
     });
   }
 
@@ -307,13 +322,14 @@ export class EstruturaServico {
     return this.tenant.executar(ator, async (tx) => {
       const linha = await this.unidades(tx, ator).where('id', '=', id).executeTakeFirst();
       if (!linha) throw new RecursoNaoEncontrado();
-      return (await this.comMorador(tx, ator, [linha]))[0]!;
+      const pendentes = await this.pendentes(tx, ator, id);
+      return (await this.comMorador(tx, ator, [linha], pendentes))[0]!;
     });
   }
 
   criarUnidade(ator: Ator, requisicao: Requisicao, e: EntradaDeUnidade): Promise<Unidade> {
     const dados = {
-      bloco_id: e.bloco_id ? idDeBloco('bloco_id', e.bloco_id) : null,
+      bloco_id: e.bloco_id ? uuidDoCorpo('bloco_id', e.bloco_id) : null,
       identificacao: texto('identificacao', e.identificacao),
       fracao_ideal: fracao(e.fracao_ideal ?? null),
     };
@@ -355,7 +371,7 @@ export class EstruturaServico {
         bloco_id:
           e.bloco_id === undefined
             ? antes.bloco_id
-            : e.bloco_id && idDeBloco('bloco_id', e.bloco_id),
+            : e.bloco_id && uuidDoCorpo('bloco_id', e.bloco_id),
         identificacao,
         fracao_ideal: e.fracao_ideal === undefined ? antes.fracao_ideal : fracao(e.fracao_ideal),
       };
@@ -370,9 +386,9 @@ export class EstruturaServico {
         antes,
         depois: dados,
       });
-      return (
-        await this.comMorador(tx, ator, [{ ...atual, ...dados, versao: atual.versao + 1 }])
-      )[0]!;
+      const pendentes = await this.pendentes(tx, ator, id);
+      const gravada = { ...atual, ...dados, versao: atual.versao + 1 };
+      return (await this.comMorador(tx, ator, [gravada], pendentes))[0]!;
     });
   }
 
@@ -391,7 +407,12 @@ export class EstruturaServico {
       ]);
   }
 
-  /** Só lê a habilitação gravada: não recalcula carência. */
+  private async pendentes(tx: Transacao, ator: Ator, unidadeId?: string) {
+    const momento = await momentoDoCondominio(tx, ator.condominioId, this.relogio);
+    return saidasPendentes(tx, ator.condominioId, momento, unidadeId);
+  }
+
+  /** Inquilino além da carência aparece como a D6 gravaria, sem gravar. */
   private async comMorador(
     tx: Transacao,
     ator: Ator,
@@ -404,13 +425,14 @@ export class EstruturaServico {
       regularizacao_pendente: boolean;
       versao: number;
     }[],
+    { vencidos, desocupadas }: Awaited<ReturnType<typeof saidasPendentes>>,
   ): Promise<Unidade[]> {
     if (!linhas.length) return [];
     const habilitados = await tx
       .selectFrom('habilitacao_unidade as h')
       .innerJoin('vinculo_unidade as vu', 'vu.id', 'h.vinculo_unidade_id')
       .innerJoin('vinculo_condominio as vc', 'vc.id', 'vu.vinculo_condominio_id')
-      .leftJoin('usuario as us', 'us.id', 'vc.usuario_id')
+      .innerJoin('usuario as us', 'us.id', 'vc.usuario_id')
       .where('h.condominio_id', '=', ator.condominioId)
       .where(
         'h.unidade_id',
@@ -429,17 +451,19 @@ export class EstruturaServico {
       .execute();
 
     return linhas.map((l) => {
-      const h = habilitados.find((x) => x.unidade_id === l.id);
+      const h = habilitados.find(
+        (x) => x.unidade_id === l.id && !vencidos.some((v) => v.id === x.vinculo_unidade_id),
+      );
       const unidade: Unidade = {
         ...l,
         fracao_ideal: l.fracao_ideal === null ? null : Number(l.fracao_ideal),
         situacao_ocupacao: l.situacao_ocupacao as Unidade['situacao_ocupacao'],
       };
+      if (desocupadas.includes(l.id)) {
+        unidade.situacao_ocupacao = 'desocupada';
+        unidade.regularizacao_pendente = false;
+      }
       if (!h) return { ...unidade, morador_habilitado: null };
-      // shortcut: a RLS de `usuario` só deixa o app_user ler o próprio titular, e o contrato exige
-      // `nome`. Sem nome o campo é omitido (nunca `null`, que diria "sem morador"). Passa a vir
-      // preenchido quando uma migration liberar a leitura do nome no condomínio.
-      if (h.nome === null) return unidade;
       return {
         ...unidade,
         morador_habilitado: {

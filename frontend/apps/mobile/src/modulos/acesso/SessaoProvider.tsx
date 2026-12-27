@@ -22,6 +22,9 @@ type ValorDaSessao = {
   cliente: ClienteSessao;
   operacoes: OperacoesDeAcesso;
   perfil: Perfil | null;
+  /** Falha ao carregar o perfil; o contexto depende dele. */
+  erroDoPerfil: unknown;
+  recarregarPerfil: () => void;
   atualizarTema: (tema: TemaPreferido) => Promise<void>;
   tentarRestaurarDeNovo: () => void;
 };
@@ -44,6 +47,8 @@ export function SessaoProvider({
   const estado = useSyncExternalStore(cliente.assinar, () => cliente.estado);
   const operacoes = useMemo(() => criarOperacoesDeAcesso(cliente), [cliente]);
   const [perfil, setPerfil] = useState<Perfil | null>(null);
+  const [erroDoPerfil, setErroDoPerfil] = useState<unknown>();
+  const [tentativaDoPerfil, setTentativaDoPerfil] = useState(0);
 
   useEffect(() => {
     void cliente.restaurar();
@@ -55,15 +60,17 @@ export function SessaoProvider({
   useEffect(() => {
     if (!autenticada) return;
     let ativo = true;
+    setErroDoPerfil(undefined);
     // O tema salvo vale em qualquer aparelho; se falhar, segue "Igual ao aparelho".
     operacoes.obterPerfil().then(
       (p) => ativo && setPerfil(p),
-      () => undefined,
+      (e: unknown) => ativo && setErroDoPerfil(e),
     );
     return () => {
       ativo = false;
     };
-  }, [autenticada, operacoes]);
+  }, [autenticada, operacoes, tentativaDoPerfil]);
+  const recarregarPerfil = useCallback(() => setTentativaDoPerfil((n) => n + 1), []);
 
   const atualizarTema = useCallback(
     async (tema: TemaPreferido) => setPerfil(await operacoes.atualizarTema(tema)),
@@ -72,8 +79,26 @@ export function SessaoProvider({
   const tentarRestaurarDeNovo = useCallback(() => void cliente.restaurar(), [cliente]);
 
   const valor = useMemo(
-    () => ({ estado, cliente, operacoes, perfil, atualizarTema, tentarRestaurarDeNovo }),
-    [estado, cliente, operacoes, perfil, atualizarTema, tentarRestaurarDeNovo],
+    () => ({
+      estado,
+      cliente,
+      operacoes,
+      perfil,
+      erroDoPerfil,
+      recarregarPerfil,
+      atualizarTema,
+      tentarRestaurarDeNovo,
+    }),
+    [
+      estado,
+      cliente,
+      operacoes,
+      perfil,
+      erroDoPerfil,
+      recarregarPerfil,
+      atualizarTema,
+      tentarRestaurarDeNovo,
+    ],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

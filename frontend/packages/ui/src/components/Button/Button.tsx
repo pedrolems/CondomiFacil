@@ -8,6 +8,8 @@ import { Text } from '../Text/Text';
 type PropsBase = {
   /** Verbo no infinitivo que diz o que acontece (DS 10.1). */
   rotulo: string;
+  /** Quando há vários botões iguais na tela; precisa conter o `rotulo` (WCAG 2.5.3). */
+  nomeAcessivel?: string;
   onPress: () => void;
   variante?: 'primario' | 'secundario' | 'texto';
   /** Médio (48) é o padrão; grande (56) na portaria e no rodapé de largura total. */
@@ -29,6 +31,7 @@ const TAMANHO_DO_ICONE = 20;
 
 export function Button({
   rotulo,
+  nomeAcessivel,
   onPress,
   variante = 'primario',
   tamanho = 'medio',
@@ -50,6 +53,7 @@ export function Button({
     <View style={{ gap: space[2] }}>
       <Pressable
         accessibilityRole="button"
+        aria-label={nomeAcessivel}
         // Carregando também bloqueia o toque (evita registro ou pagamento em dobro), mas mantém
         // a aparência normal; o leitor de tela ouve "ocupado".
         accessibilityState={{ disabled: desabilitado || carregando, busy: carregando }}

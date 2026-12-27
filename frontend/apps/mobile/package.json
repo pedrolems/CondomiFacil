@@ -16,6 +16,7 @@
     "@condomifacil/shared-types": "workspace:*",
     "@condomifacil/ui": "workspace:*",
     "@expo/metro-runtime": "58.0.17",
+    "@tanstack/react-query": "5.108.10",
     "expo": "58.0.26",
     "expo-constants": "58.0.16",
     "expo-linking": "58.0.17",

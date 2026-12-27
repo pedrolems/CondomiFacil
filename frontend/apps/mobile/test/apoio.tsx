@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { render } from '@testing-library/react-native';
 import { ThemeProvider } from '@condomifacil/ui';
+import { Provedores } from '../src/compartilhado/provedores/Provedores';
 import { ClienteSessao } from '../src/infraestrutura/api/cliente-sessao';
 import { criarTravaEmProcesso } from '../src/infraestrutura/seguranca/trava';
 import { FluxoDeAcessoProvider, type Fluxo } from '../src/modulos/acesso/fluxo-de-acesso';
@@ -30,6 +31,9 @@ export const PERFIL = {
   tema_preferido: 'aparelho',
 };
 
+export const paginaDe = (dados: unknown[], proximo: string | null = null) =>
+  json(200, { dados, paginacao: { proximo_cursor: proximo, tem_mais: proximo !== null } });
+
 export type Rotas = Record<string, (corpo: unknown, vez: number) => Response | Promise<Response>>;
 export type ChamadaFeita = { metodo: string; caminho: string; corpo: unknown; init: RequestInit };
 
@@ -48,6 +52,7 @@ export async function renderizar(
       ? {
           'POST /v1/acesso/renovar': () => json(200, sessaoAberta()),
           'GET /v1/eu': () => json(200, PERFIL),
+          'GET /v1/eu/contextos': () => paginaDe([]),
         }
       : {}),
     ...opcoes.rotas,
@@ -81,9 +86,11 @@ export async function renderizar(
   const tela = await render(
     <ThemeProvider>
       <SessaoProvider cliente={cliente}>
-        <FluxoDeAcessoProvider inicial={opcoes.fluxo}>
-          <Tela />
-        </FluxoDeAcessoProvider>
+        <Provedores>
+          <FluxoDeAcessoProvider inicial={opcoes.fluxo}>
+            <Tela />
+          </FluxoDeAcessoProvider>
+        </Provedores>
       </SessaoProvider>
     </ThemeProvider>,
   );

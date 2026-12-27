@@ -42,7 +42,12 @@ export function StatusView(props: StatusViewProps) {
       <View style={{ alignItems: 'center', gap: space[3] }}>
         {/* `info` é o tom de "em andamento" (DS 4.4). */}
         <ActivityIndicator size="large" color={tema.info.fg} aria-hidden />
-        <Text variante="titleMd" accessibilityRole="header" style={{ textAlign: 'center' }}>
+        <Text
+          variante="titleMd"
+          accessibilityRole="header"
+          aria-level={2}
+          style={{ textAlign: 'center' }}
+        >
           {props.titulo}
         </Text>
       </View>
@@ -56,7 +61,12 @@ export function StatusView(props: StatusViewProps) {
       <View aria-hidden>
         <Icone size={TAMANHO_DO_ICONE} color={tema[tom].fg} testID={`icone-${tom}`} />
       </View>
-      <Text variante="titleMd" accessibilityRole="header" style={{ textAlign: 'center' }}>
+      <Text
+        variante="titleMd"
+        accessibilityRole="header"
+        aria-level={2}
+        style={{ textAlign: 'center' }}
+      >
         {titulo}
       </Text>
       {descricao && (

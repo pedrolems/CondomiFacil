@@ -1,5 +1,12 @@
 import { validarComum, type ComponentesComum } from '@condomifacil/shared-types';
-import { ErroDeRede, RespostaForaDoContrato, SessaoEncerrada, erroDaResposta } from './erros';
+import {
+  ErroApi,
+  ErroDeRede,
+  RequisicaoCancelada,
+  RespostaForaDoContrato,
+  SessaoEncerrada,
+  erroDaResposta,
+} from './erros';
 
 type Esquemas = ComponentesComum['schemas'];
 export type SessaoAberta = Esquemas['SessaoAbertaComum'];
@@ -38,7 +45,13 @@ export type DependenciasDoCliente = {
   agora?: () => number;
 };
 
-type Metodo = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export type OpcoesDaChamada = {
+  /** Contexto e idempotência: `X-Condominio-Id`, `X-Unidade-Id`, `Idempotency-Key`. */
+  cabecalhos?: Record<string, string>;
+  signal?: AbortSignal;
+};
 
 const TEMPO_LIMITE_MS = 10_000;
 /** Renova antes de o token vencer, para a chamada não sair com um token no limite. */
@@ -182,11 +195,16 @@ export class ClienteSessao {
   }
 
   /** Chamada autenticada: renova antes do vencimento e, num 401, renova uma vez e repete. */
-  async requisitar(metodo: Metodo, caminho: string, corpo?: unknown): Promise<unknown> {
+  async requisitar(
+    metodo: Metodo,
+    caminho: string,
+    corpo?: unknown,
+    opcoes: OpcoesDaChamada = {},
+  ): Promise<unknown> {
     let renovouPorRecusa = false;
     for (;;) {
       const token = await this.tokenValido();
-      const resposta = await this.enviar(metodo, caminho, corpo, token);
+      const resposta = await this.enviar(metodo, caminho, corpo, token, opcoes);
       if (resposta.status === 401) {
         if (renovouPorRecusa) {
           await this.limpar();
@@ -196,7 +214,19 @@ export class ClienteSessao {
         if (this.acesso?.token === token) this.acesso = null;
         continue;
       }
-      return this.tratar(resposta);
+      try {
+        const dados = await this.tratar(resposta);
+        // Cancelada durante a leitura do corpo: a resposta não vale mais.
+        if (opcoes.signal?.aborted) throw new RequisicaoCancelada();
+        return dados;
+      } catch (e) {
+        if (opcoes.signal?.aborted) throw new RequisicaoCancelada();
+        // Aceite que passou a faltar no meio do uso: a guarda leva à tela de aceites (RN-CD-03).
+        if (e instanceof ErroApi && e.codigo === 'ACEITES_PENDENTES') {
+          this.definirEstado({ tipo: 'autenticada', aceitesPendentes: true });
+        }
+        throw e;
+      }
     }
   }
 
@@ -272,15 +302,20 @@ export class ClienteSessao {
     caminho: string,
     corpo?: unknown,
     token?: string,
+    { cabecalhos: extras, signal }: OpcoesDaChamada = {},
   ): Promise<Response> {
     if (!this.dep.baseUrl) throw new ErroDeRede('EXPO_PUBLIC_API_URL não definida');
-    const cabecalhos: Record<string, string> = { Accept: 'application/json' };
+    const cabecalhos: Record<string, string> = { Accept: 'application/json', ...extras };
     if (corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
     if (token) cabecalhos.Authorization = `Bearer ${token}`;
     const cookieDaWeb = this.web && caminho.startsWith('/v1/acesso/');
     if (cookieDaWeb) cabecalhos['X-CondomiFacil-Web'] = '1';
 
     const controle = new AbortController();
+    const cancelar = () => controle.abort();
+    // `AbortSignal.any` não existe no React Native.
+    if (signal?.aborted) throw new RequisicaoCancelada();
+    signal?.addEventListener('abort', cancelar);
     const timer = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
     try {
       return await this.chamarFetch(`${this.dep.baseUrl}${caminho}`, {
@@ -291,9 +326,11 @@ export class ClienteSessao {
         signal: controle.signal,
       });
     } catch (e) {
+      if (signal?.aborted) throw new RequisicaoCancelada();
       throw new ErroDeRede(e instanceof Error ? e.message : 'falha de rede');
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', cancelar);
     }
   }
 

@@ -2,7 +2,7 @@
 
 Aplicativo React Native + TypeScript com Expo SDK 58 e Expo Router, para Android, iOS e web (react-native-web). **Fase 1 (RM-13):** uma única tela, que chama `GET /v1/saude` e mostra carregando, API disponível, API indisponível, sem conexão ou resposta fora do contrato (sempre texto e ícone). Sem telas de domínio, sessão, offline ou push. **RM-14:** a tela usa o tema (claro, escuro ou igual ao aparelho) e os componentes `StatusView` e `Button` de `@condomifacil/ui`, com tokens de `@condomifacil/design-tokens` e ícones Lucide.
 
-Os demais diretórios de `src/` seguem reservados (READMEs). Referência: `docs/06-frontend/frontend.md`, seção 2.1.
+**RM-21 (passo 10, entregas 1 e 2):** contexto ativo e seletor de unidade, Início por perfil (`modulos/contexto`) e painel web e ações (`modulos/administracao` e `modulos/substituicao`, rotas em `app/(web)/`), com TanStack Query só em memória. Os demais diretórios de `src/` seguem reservados (READMEs). Referência: `docs/06-frontend/frontend.md`, seção 2.1.
 
 ## Comandos
 

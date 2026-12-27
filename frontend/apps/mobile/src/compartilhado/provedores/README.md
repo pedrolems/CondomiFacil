@@ -1,5 +1,5 @@
-# Provedores
+# provedores
 
-Composição de sessão, cache e tema.
+Provedores montados no layout raiz (`Provedores`): `DadosProvider` (TanStack Query, só em memória, limpo na saída) e `AvisosProvider` (mensagem rápida, DS 10.11). O contexto ativo fica em `modulos/contexto`.
 
-Diretório reservado, sem implementação. Referência: docs/06-frontend/frontend.md, seção 2.1.
+Chave de consulta: `[usuarioId, condominioId, unidadeId ou "condominio", papel, recurso, filtros]`.

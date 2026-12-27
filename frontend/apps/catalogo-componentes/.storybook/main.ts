@@ -5,9 +5,8 @@ const raiz = (caminho: string) => fileURLToPath(new URL(caminho, import.meta.url
 
 const config: StorybookConfig = {
   framework: '@storybook/react-native-web-vite',
-  // Stories ficam junto dos componentes (biblioteca-de-componentes.md §6.1). Dialog e DataTable
-  // ainda são reservas sem story (fora do RM-14, D4).
-  stories: ['../../../packages/ui/src/components/!(Dialog|DataTable)/*.stories.tsx'],
+  // Stories ficam junto dos componentes (biblioteca-de-componentes.md §6.1).
+  stories: ['../../../packages/ui/src/components/*/*.stories.tsx'],
   addons: ['@storybook/addon-a11y', '@storybook/addon-vitest'],
   core: { disableTelemetry: true },
   // Sem docgen: o react-docgen segue imports até o código Flow do react-native e falha, e o

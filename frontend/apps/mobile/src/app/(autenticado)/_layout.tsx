@@ -6,8 +6,7 @@ import { useTheme } from '@condomifacil/ui';
 import { GuardaDeSessao } from '../../compartilhado/navegacao/GuardaDeSessao';
 import { useOpcoesDaPilha } from '../../compartilhado/navegacao/opcoes-da-pilha';
 
-// Área autenticada com os aceites em dia. O contexto (condomínio e unidade) e a tela inicial
-// por perfil entram no RM-21; por ora `inicio` é provisória.
+// Área autenticada com os aceites em dia.
 export default function LayoutAutenticado() {
   const opcoes = useOpcoesDaPilha();
   const { tema } = useTheme();
@@ -36,6 +35,7 @@ export default function LayoutAutenticado() {
             ),
           }}
         />
+        <Stack.Screen name="sindico/substituicao" options={{ title: 'Substituição do síndico' }} />
         <Stack.Screen name="conta/index" options={{ title: 'Minha conta' }} />
         <Stack.Screen name="conta/aparencia" options={{ title: 'Aparência' }} />
         <Stack.Screen name="conta/sessoes" options={{ title: 'Sessões' }} />

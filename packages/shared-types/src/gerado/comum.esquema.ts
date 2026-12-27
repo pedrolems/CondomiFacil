@@ -466,7 +466,7 @@ export const esquemaComum = {
             "boolean",
             "null"
           ],
-          "description": "Para o subsíndico: verdadeiro durante a substituição do síndico (RN-CD-12, RN-CD-28)."
+          "description": "Para o subsíndico: verdadeiro durante a substituição do síndico (RN-CD-12, RN-CD-28) e, fora da autogestão, depois do encerramento antecipado do mandato do síndico, até começar um novo (RN-CD-13, D29)."
         }
       }
     },

@@ -437,6 +437,57 @@ describe('matriz de papéis', () => {
     }
   });
 
+  test('D29: síndico encerrado antes do prazo, o sub assume na hora até haver outro', async () => {
+    const encerrar = (c: string) =>
+      fx`update condomifacil.mandato set fim = '2025-03-01', encerramento_motivo = 'renuncia'
+        where condominio_id = ${c} and funcao = 'sindico_profissional'`;
+    const assume = async (g: { c: string; sub: Pessoa }) =>
+      (await contextos.resolver(g.sub.id, g.c))!.papeis.find((p) => p.papel === 'subsindico')!
+        .em_substituicao;
+
+    const g = await gestao('com_administradora');
+    expect(await assume(g)).toBe(false);
+    await encerrar(g.c);
+    expect(await assume(g)).toBe(true);
+    expect((await pedir(g.sub, '/teste/sindico', g.c)).body.papel).toBe('subsindico');
+    expect((await pedir(g.sub, '/teste/substituicao', g.c)).status).toBe(403);
+
+    // Um cancelado depois (período vazio) não muda qual foi o último que valeu.
+    const outro = await pessoa();
+    const vo = await vinculo(g.c, outro);
+    await mandato(g.c, vo, 'sindico_profissional', outro, {
+      inicio: '2025-04-01T00:00:00Z',
+      fim: '2025-04-01T00:00:00Z',
+    });
+    expect(await assume(g)).toBe(true);
+    // Novo síndico: futuro ainda não corta; vigente corta.
+    await mandato(g.c, vo, 'sindico_profissional', outro, { inicio: '2899-01-01T00:00:00Z' });
+    expect(await assume(g)).toBe(true);
+    instante = new Date('2899-01-02T00:00:00Z');
+    expect(await assume(g)).toBe(false);
+    instante = null;
+
+    // Cancelado sozinho, com motivo, depois de um fim natural: não dispara.
+    const natural = await condominio();
+    const [velho, sub] = [await pessoa(), await pessoa()];
+    const [vv, vs] = [await vinculo(natural, velho), await vinculo(natural, sub)];
+    await mandato(natural, vv, 'sindico_profissional', velho, { fim: '2025-03-01T00:00:00Z' });
+    const u = await unidade(natural);
+    await naUnidade(natural, vs, u);
+    await mandato(natural, vs, 'subsindico', velho, { u });
+    expect(await assume({ c: natural, sub })).toBe(false);
+    await fx`insert into condomifacil.mandato
+        (condominio_id, vinculo_condominio_id, funcao, inicio, fim, encerramento_motivo,
+         registrado_por_id)
+      values (${natural}, ${vv}, 'sindico_profissional', '2899-01-01', '2899-01-01', 'renuncia',
+        ${velho.id})`;
+    expect(await assume({ c: natural, sub })).toBe(false);
+
+    const autogestao = await gestao('autogestao_essencial');
+    await encerrar(autogestao.c);
+    expect(await assume(autogestao)).toBe(false);
+  });
+
   test('o papel é por condomínio', async () => {
     const [a, b] = [await condominio(), await condominio()];
     const p = await pessoa();

@@ -5,6 +5,7 @@ import { RELOGIO, relogioDoSistema, type Relogio } from '../autenticacao/index.j
 import { ContratosServico } from './aplicacao/contratos.servico.js';
 import { EstruturaServico } from './aplicacao/estrutura.servico.js';
 import { FuncionariosServico } from './aplicacao/funcionarios.servico.js';
+import { MandatosServico } from './aplicacao/mandatos.servico.js';
 import { OcupacaoServico } from './aplicacao/ocupacao.servico.js';
 import { PessoasServico } from './aplicacao/pessoas.servico.js';
 
@@ -23,6 +24,7 @@ export class CondominioModule {
         OcupacaoServico,
         ContratosServico,
         FuncionariosServico,
+        MandatosServico,
       ],
       exports: [
         EstruturaServico,
@@ -30,6 +32,7 @@ export class CondominioModule {
         OcupacaoServico,
         ContratosServico,
         FuncionariosServico,
+        MandatosServico,
       ],
     };
   }

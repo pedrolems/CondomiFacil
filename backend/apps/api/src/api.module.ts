@@ -11,6 +11,7 @@ import {
 import { EmailModule } from './integracoes/email/email.module.js';
 import { EstruturaAdministradoraController } from './interfaces/http/administradora/estrutura.controller.js';
 import { FuncionariosAdministradoraController } from './interfaces/http/administradora/funcionarios.controller.js';
+import { MandatosAdministradoraController } from './interfaces/http/administradora/mandatos.controller.js';
 import { OcupacaoAdministradoraController } from './interfaces/http/administradora/ocupacao.controller.js';
 import { PessoasAdministradoraController } from './interfaces/http/administradora/pessoas.controller.js';
 import { AcessoController } from './interfaces/http/comum/acesso.controller.js';
@@ -43,7 +44,7 @@ export interface OpcoesDaApi {
   logger?: LoggerJson;
 }
 
-/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação e funcionários). `ApiModule` sozinho segue sem banco (testes de saúde). */
+/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação, funcionários e mandatos). `ApiModule` sozinho segue sem banco (testes de saúde). */
 @Module({})
 export class ApiComBancoModule {
   static registrar(o: OpcoesDaApi): DynamicModule {
@@ -69,6 +70,7 @@ export class ApiComBancoModule {
         OcupacaoAutogestaoController,
         FuncionariosAdministradoraController,
         FuncionariosAutogestaoController,
+        MandatosAdministradoraController,
       ],
     };
   }

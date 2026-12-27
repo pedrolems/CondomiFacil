@@ -1093,7 +1093,7 @@ export const esquemaAdministradora = {
               ]
             }
           ],
-          "description": "Unidade do mandato: obrigatória para `sindico_morador` e `subsindico`; nula para o profissional (RN-SC-02, RN-VO-06). Fora disso, `400` (C21-27)."
+          "description": "Unidade do mandato: obrigatória para `sindico_morador` e `subsindico`, opcional para `conselho_fiscal`, com vínculo em aberto da pessoa; fora disso, `400` (C21-27). Nula para o profissional; se enviada, `422 MANDATO_PROFISSIONAL_SEM_UNIDADE` (RN-SC-02, RN-VO-06)."
         },
         "inicio": {
           "$ref": "#/$defs/DataHora"
@@ -1147,14 +1147,14 @@ export const esquemaAdministradora = {
         },
         "subsindico_assume": {
           "type": "boolean",
-          "description": "O subsíndico assume até a nova eleição (RN-CD-13).",
+          "description": "O encerrado é de síndico, já tinha começado e há subsíndico vigente, que assume até a nova eleição (RN-CD-13); com administradora, na hora (D29).",
           "examples": [
             true
           ]
         },
         "alerta_sem_subsindico": {
           "type": "boolean",
-          "description": "Sem subsíndico, a condução eleitoral segue conselho fiscal e, sem este, proprietário designado; administradora também pode conduzir, e o suporte autorizado só no Gestão + Suporte (RN-CD-13, RN-VO-13).",
+          "description": "O encerrado é de síndico, já tinha começado e não há subsíndico vigente. Sem subsíndico, a condução eleitoral segue conselho fiscal e, sem este, proprietário designado; administradora também pode conduzir, e o suporte autorizado só no Gestão + Suporte (RN-CD-13, RN-VO-13).",
           "examples": [
             false
           ]

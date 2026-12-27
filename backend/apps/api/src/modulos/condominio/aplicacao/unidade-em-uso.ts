@@ -116,7 +116,9 @@ export const semOutroLaco = (saem: string[]) =>
     and not exists (select 1 from condomifacil.funcionario f
       where f.vinculo_condominio_id = vc.id and f.desligado_em is null)
     and not exists (select 1 from condomifacil.mandato m
-      where m.vinculo_condominio_id = vc.id and (m.fim is null or m.fim > now()))`;
+      where m.vinculo_condominio_id = vc.id
+        -- Cancelado (fim = inicio) não é função, mesmo com o fim ainda no futuro (D31).
+        and (m.fim is null or (m.fim > now() and m.fim > m.inicio)))`;
 
 export async function momentoDoCondominio(
   tx: Transacao,

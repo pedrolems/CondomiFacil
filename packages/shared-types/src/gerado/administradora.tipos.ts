@@ -385,13 +385,13 @@ export interface paths {
         };
         /**
          * Lista os mandatos
-         * @description Mandatos de síndico, subsíndico e conselho fiscal, vigentes e passados (RN-VO-15).
+         * @description Mandatos de síndico, subsíndico e conselho fiscal, vigentes, passados e futuros (RN-VO-15). Ordem: início mais recente primeiro (`inicio` e `id`, decrescentes; Proposta).
          */
         get: operations["administradoraListarMandatos"];
         put?: never;
         /**
          * Registra um mandato
-         * @description Registra início e fim do mandato; bloqueia síndico e subsíndico da mesma unidade (RN-CD-10, RN-VO-04). Síndico profissional não tem unidade nem regra de reeleição (RN-VO-06). Ação auditada (SEG-08). `unidade_referencia_id` é obrigatória para `sindico_morador` e `subsindico` e nula para `sindico_profissional` (RN-SC-02); fora disso, `400`. Já existindo mandato vigente da mesma função de síndico ou subsíndico, responde `409 MANDATO_VIGENTE_JA_EXISTE` (C21-12).
+         * @description Registra início e fim do mandato; bloqueia síndico e subsíndico da mesma unidade (RN-CD-10, RN-VO-04). Síndico profissional não tem unidade nem regra de reeleição (RN-VO-06). Ação auditada (SEG-08). `vinculo_condominio_id` é um vínculo em aberto deste condomínio. `unidade_referencia_id` é obrigatória para `sindico_morador` e `subsindico` e opcional para `conselho_fiscal`; quando enviada, a pessoa precisa ter vínculo em aberto com a unidade (RN-SC-02). Fora disso, `400` no campo. Síndico profissional com unidade: `422 MANDATO_PROFISSIONAL_SEM_UNIDADE`. `inicio` pode ser passado ou futuro (D30); `fim`, se enviado, é maior que `inicio`, senão `400`. Sobrepondo o período de outro mandato de síndico, de subsíndico ou do mesmo conselheiro, responde `409 MANDATO_VIGENTE_JA_EXISTE` (C21-12).
          */
         post: operations["administradoraRegistrarMandato"];
         delete?: never;
@@ -411,7 +411,7 @@ export interface paths {
         put?: never;
         /**
          * Encerra um mandato antes do prazo
-         * @description Renúncia, destituição ou desligamento do síndico profissional. O subsíndico assume até a nova eleição; sem subsíndico, aplica-se a sequência de condução eleitoral em qualquer plano de RN-CD-13/RN-VO-13. Ação auditada (SEG-08).
+         * @description Renúncia, destituição ou desligamento do síndico profissional. Com administradora, o subsíndico vigente passa na hora a ter as funções do síndico, até começar um novo mandato de síndico (RN-CD-13, D29); sem subsíndico, aplica-se a sequência de condução eleitoral em qualquer plano de RN-CD-13/RN-VO-13. `fim` futuro: `422 DATA_FUTURA_NAO_PERMITIDA` (D30); em mandato iniciado, `fim` anterior a `inicio`: `400`. Encerrar um mandato que ainda não começou o cancela: grava `fim` igual a `inicio`, qualquer que seja o `fim` válido enviado; ele nunca passa a valer e fica no histórico com o motivo (D31). Quem fica sem outro vínculo nem função perde o vínculo com o condomínio. Ação auditada (SEG-08).
          */
         post: operations["administradoraEncerrarMandato"];
         delete?: never;
@@ -846,7 +846,7 @@ export interface components {
              * @enum {string}
              */
             funcao: "sindico_morador" | "sindico_profissional" | "subsindico" | "conselho_fiscal";
-            /** @description Unidade do mandato: obrigatória para `sindico_morador` e `subsindico`; nula para o profissional (RN-SC-02, RN-VO-06). Fora disso, `400` (C21-27). */
+            /** @description Unidade do mandato: obrigatória para `sindico_morador` e `subsindico`, opcional para `conselho_fiscal`, com vínculo em aberto da pessoa; fora disso, `400` (C21-27). Nula para o profissional; se enviada, `422 MANDATO_PROFISSIONAL_SEM_UNIDADE` (RN-SC-02, RN-VO-06). */
             unidade_referencia_id?: components["schemas"]["Uuid"] | null;
             inicio: components["schemas"]["DataHora"];
             fim?: components["schemas"]["DataHora"] | null;
@@ -863,12 +863,12 @@ export interface components {
         EncerramentoMandatoAdministradora: {
             mandato: components["schemas"]["MandatoAdministradora"];
             /**
-             * @description O subsíndico assume até a nova eleição (RN-CD-13).
+             * @description O encerrado é de síndico, já tinha começado e há subsíndico vigente, que assume até a nova eleição (RN-CD-13); com administradora, na hora (D29).
              * @example true
              */
             subsindico_assume: boolean;
             /**
-             * @description Sem subsíndico, a condução eleitoral segue conselho fiscal e, sem este, proprietário designado; administradora também pode conduzir, e o suporte autorizado só no Gestão + Suporte (RN-CD-13, RN-VO-13).
+             * @description O encerrado é de síndico, já tinha começado e não há subsíndico vigente. Sem subsíndico, a condução eleitoral segue conselho fiscal e, sem este, proprietário designado; administradora também pode conduzir, e o suporte autorizado só no Gestão + Suporte (RN-CD-13, RN-VO-13).
              * @example false
              */
             alerta_sem_subsindico: boolean;
@@ -2868,7 +2868,7 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 /** @description Filtra pela função. */
                 funcao?: "sindico_morador" | "sindico_profissional" | "subsindico" | "conselho_fiscal";
-                /** @description Verdadeiro lista só os vigentes. */
+                /** @description Verdadeiro lista só os vigentes (agora em `[inicio, fim)`); falso não filtra, como ausente. */
                 vigentes?: boolean;
             };
             header: {

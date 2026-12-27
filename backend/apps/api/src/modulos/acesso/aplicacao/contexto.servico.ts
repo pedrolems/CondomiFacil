@@ -59,7 +59,8 @@ export class ContextoServico {
       for (const p of ['morador', 'proprietario_nao_residente'] as const) {
         if (unidades.some((u) => u.papel === p)) papeis.push(efetivo(p));
       }
-      papeis.push(...(await this.mandatos(tx, vinculo.id, agora)));
+      const autogestao = vinculo.modalidade_gestao === 'autogestao_essencial';
+      papeis.push(...(await this.mandatos(tx, condominioId, vinculo.id, autogestao, agora)));
 
       const funcionario = await tx
         .selectFrom('funcionario')
@@ -116,7 +117,13 @@ export class ContextoServico {
     return itens;
   }
 
-  private async mandatos(tx: Transacao, vinculoId: string, agora: Date): Promise<PapelEfetivo[]> {
+  private async mandatos(
+    tx: Transacao,
+    condominioId: string,
+    vinculoId: string,
+    autogestao: boolean,
+    agora: Date,
+  ): Promise<PapelEfetivo[]> {
     const vigentes = await tx
       .selectFrom('mandato')
       .where('vinculo_condominio_id', '=', vinculoId)
@@ -144,11 +151,38 @@ export class ContextoServico {
           .where((eb) => eb.or([eb('t.fim', 'is', null), eb('t.fim', '>', agora)]))
           .select('s.id')
           .executeTakeFirst();
-        papeis.push(efetivo('subsindico', funcao, substituindo !== undefined));
+        // Na autogestão a vacância exige comprovação (RM-22).
+        const assume =
+          substituindo !== undefined ||
+          (!autogestao && (await vagoPorEncerramento(tx, condominioId, agora)));
+        papeis.push(efetivo('subsindico', funcao, assume));
       }
     }
     return papeis;
   }
+}
+
+/**
+ * D29: o último síndico que chegou a valer (período não vazio) foi encerrado antes do prazo. Fim
+ * natural e cancelado não contam; um novo mandato que comece passa a ser o último.
+ */
+async function vagoPorEncerramento(
+  tx: Transacao,
+  condominioId: string,
+  agora: Date,
+): Promise<boolean> {
+  const ultimo = await tx
+    .selectFrom('mandato')
+    .where('condominio_id', '=', condominioId)
+    .where('funcao', 'in', ['sindico_morador', 'sindico_profissional'])
+    .where('inicio', '<=', agora)
+    .where((eb) => eb.or([eb('fim', 'is', null), eb('fim', '>', eb.ref('inicio'))]))
+    .orderBy('inicio', 'desc')
+    .select(['fim', 'encerramento_motivo'])
+    .limit(1)
+    .executeTakeFirst();
+  // O encerramento não aceita data futura: com motivo, o fim já passou.
+  return Boolean(ultimo?.encerramento_motivo && ultimo.fim! <= agora);
 }
 
 /** Unidades a que os vínculos dão acesso hoje: a carência e o D14 valem na leitura, sem gravar. */

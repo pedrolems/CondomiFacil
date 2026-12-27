@@ -1,9 +1,9 @@
 # Plano de testes — CondomiFacil
 
 **Data:** 14/11/2026  
-**Atualizado em:** 15/11/2026  
+**Atualizado em:** 27/12/2026  
 **Status:** Proposta para revisão de Pedro Lemos.  
-**Fase:** Design, antes da implementação. Não existem app, API, banco, migrações ou suítes automatizadas; o protótipo HTML simula comportamentos.
+**Fase:** Implementação do MVP, fase 2. Já existem app, API, banco com migrações e suítes automatizadas de acesso, pessoas, unidades, locação e governança; os demais módulos seguem só no protótipo HTML, que simula comportamentos.
 
 ## 1. Objetivo e fontes
 
@@ -85,7 +85,9 @@ E-mails, push e pagamentos em dev/staging usam destinatários/aparelhos de teste
 
 Domínio testável segue SOLID (inversão de dependência) e GRASP (responsabilidade na camada que conhece a regra). Dublês das portas `PaymentGateway`, `Mailer` e repositórios devem respeitar o contrato dos adaptadores, inclusive erros. Testar efeitos de Strategy/Adapter/Observer/outbox quando adotados; a presença de um padrão não é critério de aprovação por si só.
 
-Não fixar percentual de cobertura como substituto de critérios de aceite. Medir ramos críticos e manter cada critério implementado ligado a casos e evidências; uma suíte verde com critério sem teste permanece incompleta. Ferramentas de unitário, componente e E2E serão escolhidas com a implementação; k6 e axe aparecem como propostas na arquitetura, sem impor versões ou novas dependências neste documento.
+Já existem provas de ponta a ponta do app web (Playwright, Chromium, API e PostgreSQL 17 reais, só dados fictícios): `pnpm e2e` na raiz ([como rodar](../../backend/apps/api/test/e2e/web/README.md)), com job `e2e` no CI que ainda não rodou no GitHub (27/12/2026). Não cobrem Android nem iPhone e não substituem as execuções em staging e builds distribuíveis da tabela acima.
+
+Não fixar percentual de cobertura como substituto de critérios de aceite. Medir ramos críticos e manter cada critério implementado ligado a casos e evidências; uma suíte verde com critério sem teste permanece incompleta. Em uso: Vitest na API e nos testes de banco, Jest no app e nos componentes, axe nas stories e Playwright nas provas de ponta a ponta da web. A ferramenta de E2E em Android e iPhone ainda será escolhida; k6 segue como proposta da arquitetura.
 
 ### 3.2 Segurança, privacidade e isolamento
 

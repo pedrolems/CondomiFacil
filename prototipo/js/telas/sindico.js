@@ -40,7 +40,7 @@ def(GES, 'gestao', 'Gestão', 'Gestão', () => {
   const items = (plena() ? todos : todos.filter(i => DIA.includes(i[2]))).filter(i => !S.autogestao.ativa || i[2] !== 'solicitacoes');
   return {
     tab: 'gestao', top: { title: 'Gestão', actions: [{ icon: 'bell', label: 'Notificações', on: R('notificacoes'), dot: true }] }, flush: true,
-    body: `${isSub() ? `<div class="pad" style="padding-bottom:0">${S.substituicao ? banner('info', 'user-round-cog', 'Substituição ativa com início/fim registrados: termina automaticamente na data prevista ou no retorno registrado. Tudo o que fizer fica registrado.', { inline: true })
+    body: `${isSub() ? `<div class="pad" style="padding-bottom:0">${S.substituicao ? banner('info', 'user-round-cog', 'Substituição ativa com início/fim registrados: termina automaticamente ao fim do último dia previsto ou no retorno registrado. Tudo o que fizer fica registrado.', { inline: true })
         : subAssume() ? banner('info', 'user-round-cog', 'O mandato do síndico foi encerrado. Você tem as funções de síndico, exceto acionar a substituição, até começar um novo mandato.', { inline: true })
         : banner('info', 'info', 'Você vê as funções de gestão da subsíndica. As demais aparecem quando a substituição estiver ativa.', { inline: true })}</div>` : ''}
       <div class="pad" style="padding-bottom:0"><div class="kpis" style="grid-template-columns:1fr 1fr;gap:8px">
@@ -319,14 +319,14 @@ function registrarAusencia() {
   FORM.sini = ''; FORM.sfim = ''; FORM.smot = '';
   const abrir = () => sheet(() => `<h2 class="t-title-md">Registrar ausência do síndico</h2>
     ${campoData('sini', 'Início (opcional)', erro.ini, `Vazio: começa agora. Hoje na simulação: ${dbr(hojeGestao())}.`)}
-    ${campoData('sfim', 'Fim previsto', erro.fim)}
+    ${campoData('sfim', 'Fim previsto', erro.fim, 'Último dia da substituição.')}
     ${listaMotivo('smot', 'Motivo (opcional)', ['Férias', 'Viagem', 'Afastamento temporário', 'Outro'])}
     ${btn('Registrar ausência', { block: true, on: () => {
       if (!podeSubstituir() || impedimentoSubstituicao()) return;
       const hoje = hojeGestao(), ini = FORM.sini || hoje, fim = FORM.sfim;
       const limite = [isoDe(mandatoVigente('Síndico').fim), isoDe(mandatoVigente('Subsínd').fim)].sort()[0];
       erro.ini = ini < hoje ? 'O início não pode ser um dia anterior a hoje.' : '';
-      erro.fim = !fim ? 'Informe o fim previsto.' : fim <= ini ? 'O fim previsto precisa ser depois do início.' : fim > limite ? `O fim previsto não pode passar do fim dos mandatos (${dbr(limite)}).` : '';
+      erro.fim = !fim ? 'Informe o fim previsto.' : fim < ini ? 'O fim previsto não pode ser anterior ao início.' : fim > limite ? `O fim previsto não pode passar do fim dos mandatos (${dbr(limite)}).` : '';
       if (erro.ini || erro.fim) { abrir(); return; }
       S.periodoSubstituicao = { inicio: diaDe(ini), fim: diaDe(fim), motivo: FORM.smot };
       atualizarSubstituicao();
@@ -345,8 +345,8 @@ function painelSubstituicao() {
   const [titulo, selo] = !periodo ? ['Substituição inativa', badge('Sem substituição', 'neutral', 'calendar-x')]
     : S.substituicao ? ['Substituição vigente', badge('Vigente', 'info', 'calendar-check')] : ['Substituição agendada', badge('Agendada', 'warning', 'calendar-clock')];
   const impedimento = !periodo && impedimentoSubstituicao();
-  return `${card({ icon: 'user-round-cog', title: titulo, body: 'Ausência programada com início e fim previsto. O acesso de substituição termina na data prevista ou no retorno registrado.', badge: selo })}
-    ${periodo ? row({ icon: 'calendar-range', title: dataGestao(periodo.inicio) + ' a ' + dataGestao(periodo.fim), sub: (periodo.motivo ? 'Motivo: ' + periodo.motivo + ' · ' : '') + 'Início inclusivo; o fim encerra o acesso · hoje: ' + dbr(hojeGestao()), noChev: true }) : ''}
+  return `${card({ icon: 'user-round-cog', title: titulo, body: 'Ausência programada com início e fim previsto. O acesso de substituição termina ao fim do último dia previsto ou no retorno registrado.', badge: selo })}
+    ${periodo ? row({ icon: 'calendar-range', title: dataGestao(periodo.inicio) + ' a ' + dataGestao(periodo.fim), sub: (periodo.motivo ? 'Motivo: ' + periodo.motivo + ' · ' : '') + 'Vale até o fim do último dia · hoje: ' + dbr(hojeGestao()), noChev: true }) : ''}
     ${impedimento ? banner('warning', 'triangle-alert', impedimento, { inline: true }) : ''}
     ${age && !periodo ? btn('Registrar ausência', { disabled: !podeSubstituir() || !!impedimento, on: registrarAusencia }) : ''}
     ${age && periodo ? btn(S.substituicao ? 'Registrar retorno' : 'Cancelar', { v: 'secondary', disabled: !podeSubstituir(), on: () => encerrarSubstituicao(S.substituicao ? 'Retorno registrado' : 'Substituição agendada cancelada') }) : ''}`;
@@ -355,7 +355,7 @@ def(GES, 'substituicao', 'Substituição pelo subsíndico', 'Gestão', () => {
   const painel = painelSubstituicao();
   const simular = () => {
     if (!S.online || !S.substituicao) return;
-    S.governanca.dia = S.periodoSubstituicao.fim; atualizarSubstituicao(); registrarDecisao('Encerrar substituição fictícia', 'Término previsto'); rerender();
+    S.governanca.dia = S.periodoSubstituicao.fim + 1; atualizarSubstituicao(); registrarDecisao('Encerrar substituição fictícia', 'Término previsto'); rerender();
   };
   return { tab: 'gestao', top: { title: 'Substituição', back: R('gestao') }, body: `<div class="stack">${painel}
     ${S.substituicao ? btn('Simular chegada do término previsto', { v: 'secondary', on: cenario(simular) }) : ''}

@@ -42,7 +42,7 @@ const cenario = fn => Object.assign(fn, { cenario: true });
 function atualizarSubstituicao() {
   const periodo = S.periodoSubstituicao;
   if (!periodo) return;
-  if (S.governanca.dia >= periodo.fim) { S.periodoSubstituicao = null; S.substituicao = false; } else S.substituicao = S.governanca.dia >= periodo.inicio;   // agendada começa sozinha
+  if (S.governanca.dia > periodo.fim) { S.periodoSubstituicao = null; S.substituicao = false; } else S.substituicao = S.governanca.dia >= periodo.inicio;   // agendada começa sozinha
 }
 /* Relógio da substituição e dos mandatos: HOJE_PROTO mais os dias simulados */
 const diaISO = dia => new Date(_dia(HOJE_PROTO) + dia * 864e5).toISOString().slice(0, 10);
@@ -417,7 +417,7 @@ function renderSide(ctx) {
     sim.push(`<button class="${S.score <= 60 ? 'on' : ''}" ${cb(() => { S.score = S.score <= 60 ? scoreContexto().base : 58; rerender(); })}>Score baixo nesta unidade (58)</button>`);
     sim.push(`<button class="${S.atraso ? 'on' : ''}" ${cb(() => { S.atraso = !S.atraso; rerender(); })}>Unidade em atraso</button>`);
     sim.push(`<button class="${S.termsPending ? 'on' : ''}" ${cb(() => { S.termsPending = !S.termsPending; rerender(); })}>Termos novos</button>`);
-    if (ctx.p !== 'morador') sim.push(`<button class="${S.substituicao ? 'on' : ''}" ${cb(cenario(() => { S.substituicao = !S.substituicao; S.periodoSubstituicao = S.substituicao ? { inicio: S.governanca.dia, fim: S.governanca.dia + 7 } : null; rerender(); toast(S.substituicao ? 'Substituição fictícia ativa por 7 dias, com término automático ou retorno registrado.' : 'Retorno fictício registrado.'); }))}>Substituição ativa · cenário</button>`);
+    if (ctx.p !== 'morador') sim.push(`<button class="${S.substituicao ? 'on' : ''}" ${cb(cenario(() => { S.substituicao = !S.substituicao; S.periodoSubstituicao = S.substituicao ? { inicio: S.governanca.dia, fim: S.governanca.dia + 6 } : null; rerender(); toast(S.substituicao ? 'Substituição fictícia ativa por 7 dias, com término automático ou retorno registrado.' : 'Retorno fictício registrado.'); }))}>Substituição ativa · cenário</button>`);
     if (ctx.p === 'morador') sim.push(`<button class="${S.conselho ? 'on' : ''}" ${cb(() => { S.conselho = !S.conselho; rerender(); toast(S.conselho ? 'Ana agora é do conselho fiscal: Menu > Finanças do condomínio.' : 'Ana voltou a ser só moradora.'); })}>Sou do conselho fiscal</button>`);
     if (ctx.p === 'morador') sim.push(`<button class="${S.inquilino ? 'on' : ''}" ${cb(() => { S.inquilino = !S.inquilino; rerender(); toast(S.inquilino ? 'Ana agora é inquilina: a unidade é alugada.' : 'Ana voltou a ser proprietária moradora.'); })}>Morador é inquilino</button>`);
   }

@@ -1,6 +1,6 @@
 # Design System — CondomiFacil
 
-04/11/2026 · Atualizado em 27/12/2026 (motivos em lista, mandatos e substituição no protótipo, seção 18) · @Pedro Lemos
+04/11/2026 · Atualizado em 27/12/2026 (último dia da substituição, decisão D41, seção 18; motivos em lista, mandatos e substituição no protótipo, seção 18) · @Pedro Lemos
 
 Este documento define os padrões visuais e de interação do CondomiFacil: cores, tipografia, espaçamento, ícones, componentes, padrões de tela, escrita e acessibilidade. Ele vale para o app (Android e iOS) e para a versão web, que saem do mesmo código em React Native.
 
@@ -1249,6 +1249,7 @@ Em 08/11/2026, Pedro definiu a primeira conclusão offline pelo menor horário r
 
 | Data | Mudança | Motivo |
 | --- | --- | --- |
+| 27/12/2026 | Substituição do síndico: o dia do "Fim previsto" conta inteiro, no fuso do condomínio, e o fim pode ser o próprio dia do início; sem componente novo | Decisão D41 de Pedro (fluxo 4.4; RN-CD-12) |
 | 27/12/2026 | Protótipo: motivos em lista fechada (mudança, desligamento, encerramento de contrato e substituição); formulário de encerramento ou cancelamento de mandato com data e motivo; substituição com estados, início, fim previsto e motivo, igual na administradora e no síndico; sem componente novo, só a borda de erro também no `.select` | Alinhar o protótipo às decisões D28 a D34 (fluxos 4.3 a 4.5; RN-CD-12, RN-CD-13, RN-VO-15) |
 | 24/11/2026 | Texto novo no campo de código (10.4): faixa `warning` com ícone `clock` e a mensagem "Por segurança, novos códigos foram pausados por 24 horas. Tente de novo mais tarde." na pausa de 24 h; sem componente nem token novo | Decisão de Pedro de 24/11/2026, depois da revisão de segurança do RM-20: teto de 10 códigos errados em 24 h (RN-CD-02, RF-AC-01, RF-AC-03, SEG-04, US-AC-01, US-AC-04, UF 3.1 e 3.2) |
 | 24/11/2026 | Tela "Trocar senha" (Menu > Minha conta), com o padrão da tela "Criar senha" mais o campo "Senha atual"; mensagens de sucesso, erro e pausa em texto e ícone (`check`, `circle-alert`, `clock`); sem componente nem token novo | Decisão de Pedro de 24/11/2026: troca de senha com sessão aberta (RF-AC-09, RN-CD-29, US-AC-07, UF 3.4) |

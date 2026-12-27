@@ -1,6 +1,6 @@
 # User Flows — CondomiFacil
 
-04/11/2026 · Atualizado em 27/12/2026 (convite de primeiro acesso, fluxo 4.1, e datas e limite do contrato de locação, fluxo 4.5, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, fluxo 4.1, e textos de erro aprovados, fluxos 4.1, 4.3 e 4.5, decisões de Pedro de 26/12/2026; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: fluxos 4.1, 4.3 e 4.5; fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
+04/11/2026 · Atualizado em 27/12/2026 (motivos em lista fechada, vacância do síndico, encerramento de mandato e limite do contrato, fluxos 4.3 a 4.5, decisões D28 a D30; convite de primeiro acesso, fluxo 4.1, e datas e limite do contrato de locação, fluxo 4.5, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, fluxo 4.1, e textos de erro aprovados, fluxos 4.1, 4.3 e 4.5, decisões de Pedro de 26/12/2026; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: fluxos 4.1, 4.3 e 4.5; fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
 
 ## 1. Objetivo e como ler
 
@@ -319,6 +319,13 @@ flowchart TD
 
 ### 4.3 Mudança de morador e desligamento de funcionário
 
+**Motivo (decisão de Pedro de 27/12/2026):** opcional, escolhido em lista fechada; "Outro" não abre texto.
+
+| Ação | Motivos |
+| --- | --- |
+| Mudança de morador | Venda do imóvel, Mudança de endereço, Fim da locação, Cadastro errado, Outro |
+| Desligamento de funcionário | Pedido do funcionário, Dispensa, Fim do contrato com a empresa, Cadastro errado, Outro |
+
 **Variação transversal — Essencial com autogestão (13/11/2026; distribuição aprovada em 17/11/2026, AG-01 A/RN-PL-08):** os fluxos 4.1–4.5, 13.2 e 13.3 precisam funcionar sem administradora e sem Gestão + Suporte. Entrada por Gestão → Administração do condomínio; indicar "Essencial · Autogestão". Síndico executa cadastro, configuração e administração financeira; subsíndico executa durante substituição formal; conselho fiscal acompanha e fiscaliza, sem edição financeira. Não há delegação por atividade aprovada. Ação administrativa exige internet, função vigente e auditoria. Solicitação destinada à administradora passa a fila local, sem cobrar franquia de Gestão + Suporte. A designação eleitoral não autoriza cadastros, finanças ou concessão de funções. Fluxos antigos abaixo descrevem a variante com administradora; a variante local deve preservar as mesmas validações e privacidade. Operações sensíveis seguem RN-PG-01/RN-FI-29 e RN 3.1, sem reabrir a distribuição aprovada.
 
 ```mermaid
@@ -362,6 +369,12 @@ flowchart TD
 
 ### 4.4 Mandatos e substituição do síndico
 
+**Decisões de Pedro de 27/12/2026 (RN-CD-12, RN-CD-13, RN-VO-15):**
+
+- Motivo da substituição, opcional: Férias, Viagem, Afastamento temporário, Outro ("Outro" não abre texto). O retorno não tem motivo; o encerramento de mandato mantém a lista que já tem.
+- Com administradora, encerrado o mandato do síndico antes do prazo (renúncia, destituição ou desligamento do profissional), o subsíndico vigente tem na hora as funções do síndico, exceto ativar e desativar a substituição, até começar um novo mandato. A vacância na autogestão continua exigindo comprovação.
+- Encerramento de mandato com data futura é recusado ("A data não pode ser futura."); registra-se no dia ou depois. O início de um mandato novo pode ser futuro.
+
 **Autogestão — AG-07 C aceita em 17/11/2026 (RN-VO-15):** o registro do mandato se vincula ao resultado/posse eleitoral, com validação independente nas exceções e conflitos, inclusive contratação profissional, renúncia e destituição. Validadores, evidências e recuperação seguem RN 3.1; sem operador nomeado, somente simulação com dados fictícios. O interessado não valida o próprio poder e conduzir eleição não concede gestão geral. A comprovação de ausência/vacância segue RN-CD-12/3.1; o diagrama abaixo descreve a variante com administradora.
 
 ```mermaid
@@ -373,9 +386,9 @@ flowchart TD
     C1 -->|"Sim"| C2["Subsíndico ganha as funções de síndico, exceto desativar a substituição; sugestões pendentes voltam para ele"]
     C2 --> C3["Síndico ou administradora desativa quando quiser"]
     C3 --> Z1(["Funções voltam ao síndico na hora; tudo registrado"])
-    B -->|"Fim antecipado"| D["Administradora encerra o mandato"]
+    B -->|"Fim antecipado"| D["Administradora encerra o mandato, no dia ou depois"]
     D --> D1{"Há subsíndico?"}
-    D1 -->|"Sim"| D2["Subsíndico assume até a nova eleição"]
+    D1 -->|"Sim"| D2["Subsíndico tem na hora as funções de síndico, até começar o novo mandato"]
     D1 -->|"Não"| D3["Conselho; sem conselho, proprietário designado conduz eleição; funções de síndico sem titular até posse"]
     D2 --> Z2(["Fluxo 11.2: eleição"])
     D3 --> Z2
@@ -388,6 +401,8 @@ flowchart TD
 Fora da substituição, o subsíndico tem as mesmas abas do síndico, com a Gestão enxuta (RN-CD-27): reclamações contra o síndico, chamados de manutenção só para acompanhar, comunicados e sugestões, reuniões para registrar votos presenciais, encomendas com prazo vencido e o estado da substituição. Ao abrir uma função que é só do síndico, vê "Esta função é do síndico. Você passa a ter acesso quando a substituição pelo subsíndico estiver ativa."
 
 ### 4.5 Locação: inquilino, fim do contrato e unidade desocupada
+
+**Motivo do encerramento (decisão de Pedro de 27/12/2026):** opcional, em lista fechada: Fim do prazo, Saída antecipada, Acordo entre as partes, Outro ("Outro" não abre texto). A renovação não tem motivo.
 
 O inquilino responde pela unidade no dia a dia; o proprietário continua votando e acompanha a unidade sem ver a rotina do inquilino (RN-CD-19 a RN-CD-26).
 
@@ -426,7 +441,7 @@ flowchart TD
 | Data de fim antes do início | "A data de fim do contrato não pode ser anterior à de início." | Corrige | RN-CD-20 |
 | Data de início futura | "A data não pode ser futura." | Cadastra no dia em que o contrato começa ou depois | RN-CD-20 |
 | Data de fim anterior a hoje no cadastro (terminar hoje é aceito) | "A data de fim do contrato não pode estar no passado." | Corrige | RN-CD-20 |
-| Mais de 20 pessoas no contrato (inquilino e dependentes) | O cadastro é recusado | Reduz para até 20 | RN-CD-20 |
+| Mais de 20 pessoas no contrato (inquilino e dependentes) | "O máximo é de 20 pessoas: o inquilino e 19 dependentes." | Reduz para até 20 | RN-CD-20 |
 | Contrato cadastrado por engano | Não há cancelamento | Faz a mudança de morador, que corta o acesso na hora | RN-CD-07 |
 | Encerramento com data futura | "A data não pode ser futura." | Registra no dia ou depois | RN-CD-21 |
 | Encerramento com data anterior ao início | "A data de encerramento não pode ser anterior à de início do contrato." | Corrige | RN-CD-21 |

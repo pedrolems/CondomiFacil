@@ -481,8 +481,12 @@ export interface components {
                     /** @example Paula Dias */
                     nome: string;
                 };
-                /** @example Férias do síndico */
-                motivo?: string | null;
+                /**
+                 * @description Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `ferias` (Férias), `viagem` (Viagem), `afastamento_temporario` (Afastamento temporário), `outro` (Outro).
+                 * @example ferias
+                 * @enum {string|null}
+                 */
+                motivo?: "ferias" | "viagem" | "afastamento_temporario" | "outro" | null;
             } | null;
         };
         /**
@@ -523,14 +527,15 @@ export interface components {
             inicio?: components["schemas"]["DataHora"];
             /** @description Fim previsto da ausência, posterior ao início (`422 SUBSTITUICAO_PERIODO_INVALIDO`). */
             fim_previsto: components["schemas"]["DataHora"];
-            /** @example Férias do síndico */
-            motivo?: string | null;
+            /**
+             * @description Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `ferias` (Férias), `viagem` (Viagem), `afastamento_temporario` (Afastamento temporário), `outro` (Outro).
+             * @example ferias
+             * @enum {string|null}
+             */
+            motivo?: "ferias" | "viagem" | "afastamento_temporario" | "outro" | null;
         };
         /** @description Retorno do síndico (RN-CD-12). */
-        DesativarSubstituicaoEntradaAdministradora: {
-            /** @example Síndico de volta */
-            motivo?: string | null;
-        };
+        DesativarSubstituicaoEntradaAdministradora: Record<string, never>;
         BlocoAdministradora: {
             id: components["schemas"]["Uuid"];
             /** @example Torre A */
@@ -643,8 +648,12 @@ export interface components {
             vinculo_unidade_id: components["schemas"]["Uuid"];
             /** @description Momento da saída já ocorrida. Data futura é recusada (`422 DATA_FUTURA_NAO_PERMITIDA`); não há agendamento (RN-CD-07). */
             saida_em: components["schemas"]["DataHora"];
-            /** @example Venda do imóvel */
-            motivo?: string | null;
+            /**
+             * @description Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `venda_do_imovel` (Venda do imóvel), `mudanca_de_endereco` (Mudança de endereço), `fim_da_locacao` (Fim da locação), `cadastro_errado` (Cadastro errado), `outro` (Outro).
+             * @example venda_do_imovel
+             * @enum {string|null}
+             */
+            motivo?: "venda_do_imovel" | "mudanca_de_endereco" | "fim_da_locacao" | "cadastro_errado" | "outro" | null;
         };
         MudancaMoradorAdministradora: {
             unidade_id: components["schemas"]["Uuid"];
@@ -758,7 +767,12 @@ export interface components {
         DesligarFuncionarioEntradaAdministradora: {
             /** @description Data no fuso do condomínio (C21-13), hoje ou passada; futura é recusada (`422 DATA_FUTURA_NAO_PERMITIDA`, RN-CD-08). */
             desligado_em: components["schemas"]["Data"];
-            motivo?: string | null;
+            /**
+             * @description Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `pedido_do_funcionario` (Pedido do funcionário), `dispensa` (Dispensa), `fim_do_contrato_com_a_empresa` (Fim do contrato com a empresa), `cadastro_errado` (Cadastro errado), `outro` (Outro).
+             * @example pedido_do_funcionario
+             * @enum {string|null}
+             */
+            motivo?: "pedido_do_funcionario" | "dispensa" | "fim_do_contrato_com_a_empresa" | "cadastro_errado" | "outro" | null;
         };
         DesligamentoFuncionarioAdministradora: {
             funcionario: components["schemas"]["FuncionarioAdministradora"];
@@ -813,12 +827,16 @@ export interface components {
         RenovarContratoEntradaAdministradora: {
             /** @description Nova data de fim; nulo para prazo indeterminado. */
             fim_contratual: components["schemas"]["Data"] | null;
-            motivo?: string | null;
         };
         EncerrarContratoEntradaAdministradora: {
             /** @description Data no fuso do condomínio, inclusiva, hoje ou passada (RN-CD-21). Grava-se o menor entre o início do dia seguinte e o instante atual, porque o banco recusa instante futuro; na leitura, a data é a do instante imediatamente anterior. */
             encerrado_em: components["schemas"]["Data"];
-            motivo?: string | null;
+            /**
+             * @description Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `fim_do_prazo` (Fim do prazo), `saida_antecipada` (Saída antecipada), `acordo_entre_as_partes` (Acordo entre as partes), `outro` (Outro).
+             * @example fim_do_prazo
+             * @enum {string|null}
+             */
+            motivo?: "fim_do_prazo" | "saida_antecipada" | "acordo_entre_as_partes" | "outro" | null;
         };
     };
     responses: {
@@ -1894,7 +1912,7 @@ export interface components {
                  * @example {
                  *       "vinculo_unidade_id": "00000029-0000-4000-8000-000000000029",
                  *       "saida_em": "2026-11-30T00:00:00-03:00",
-                 *       "motivo": "Fim do contrato"
+                 *       "motivo": "fim_da_locacao"
                  *     }
                  */
                 "application/json": components["schemas"]["MudancaMoradorEntradaAdministradora"];
@@ -1940,7 +1958,7 @@ export interface components {
                 /**
                  * @example {
                  *       "desligado_em": "2026-11-10",
-                 *       "motivo": "Fim do contrato com a empresa"
+                 *       "motivo": "fim_do_contrato_com_a_empresa"
                  *     }
                  */
                 "application/json": components["schemas"]["DesligarFuncionarioEntradaAdministradora"];
@@ -1971,8 +1989,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "fim_contratual": "2028-02-29",
-                 *       "motivo": "Renovação por mais 12 meses"
+                 *       "fim_contratual": "2028-02-29"
                  *     }
                  */
                 "application/json": components["schemas"]["RenovarContratoEntradaAdministradora"];
@@ -1983,7 +2000,7 @@ export interface components {
                 /**
                  * @example {
                  *       "encerrado_em": "2027-02-28",
-                 *       "motivo": "Fim do prazo"
+                 *       "motivo": "fim_do_prazo"
                  *     }
                  */
                 "application/json": components["schemas"]["EncerrarContratoEntradaAdministradora"];
@@ -2049,7 +2066,7 @@ export interface operations {
                      *         "ativado_por": {
                      *           "nome": "Carlos Menezes"
                      *         },
-                     *         "motivo": "Viagem de 15 dias"
+                     *         "motivo": "viagem"
                      *       }
                      *     }
                      */
@@ -2093,7 +2110,7 @@ export interface operations {
                  * @example {
                  *       "inicio": "2026-11-10T08:00:00-03:00",
                  *       "fim_previsto": "2026-11-25T18:00:00-03:00",
-                 *       "motivo": "Viagem de 15 dias"
+                 *       "motivo": "viagem"
                  *     }
                  */
                 "application/json": components["schemas"]["SubstituicaoEntradaAdministradora"];
@@ -2126,7 +2143,7 @@ export interface operations {
                      *         "ativado_por": {
                      *           "nome": "Carlos Menezes"
                      *         },
-                     *         "motivo": "Viagem de 15 dias"
+                     *         "motivo": "viagem"
                      *       }
                      *     }
                      */
@@ -2169,11 +2186,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                /**
-                 * @example {
-                 *       "motivo": "Síndico de volta"
-                 *     }
-                 */
+                /** @example {} */
                 "application/json": components["schemas"]["DesativarSubstituicaoEntradaAdministradora"];
             };
         };

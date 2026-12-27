@@ -15,7 +15,7 @@ import { RELOGIO, type Relogio } from '../../autenticacao/index.js';
 import { registrarConvite } from '../eventos/publicados/convite-de-acesso.js';
 import { acharOuCriarConta, pessoaDoCorpo, vinculoVigente } from './conta.js';
 import { data, recusarFuturo } from './datas.js';
-import { invalido, texto, type Ator, type Pagina } from './estrutura.servico.js';
+import { invalido, type Ator, type Pagina } from './estrutura.servico.js';
 import {
   abrirEpisodios,
   abrirUnidade,
@@ -120,7 +120,6 @@ export class ContratosServico {
   ): Promise<Contrato> {
     const c = ator.condominioId;
     const fim = e.fim_contratual === null ? null : data('fim_contratual', e.fim_contratual);
-    const motivo = e.motivo == null ? null : texto('motivo', e.motivo);
     await this.idempotencia.executar(ator, requisicao, async (tx) => {
       const { momento, contrato } = await this.travarContrato(tx, ator, contratoId);
       const { agora, fuso } = momento;
@@ -151,7 +150,6 @@ export class ContratosServico {
           inicio_contratual: contrato.inicio_contratual,
           fim_contratual: fimExclusivo,
           registrado_por_id: ator.usuarioId,
-          motivo,
         })
         .execute();
       await this.auditar(tx, ator, 'contrato.renovar', contratoId, {
@@ -174,7 +172,7 @@ export class ContratosServico {
   ): Promise<Contrato> {
     const c = ator.condominioId;
     const dia = data('encerrado_em', e.encerrado_em);
-    const motivo = e.motivo == null ? undefined : texto('motivo', e.motivo);
+    const motivo = e.motivo ?? undefined;
     await this.idempotencia.executar(ator, requisicao, async (tx) => {
       const { momento, contrato } = await this.travarContrato(tx, ator, contratoId);
       const { agora, fuso } = momento;

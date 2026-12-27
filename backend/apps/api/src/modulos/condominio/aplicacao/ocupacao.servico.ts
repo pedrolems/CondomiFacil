@@ -12,7 +12,6 @@ import { instante, recusarFuturo } from './datas.js';
 import {
   EstruturaServico,
   invalido,
-  texto,
   uuidDoCorpo,
   type Ator,
   type Unidade,
@@ -106,7 +105,7 @@ export class OcupacaoServico {
     const c = ator.condominioId;
     const id = uuidDoCorpo('vinculo_unidade_id', e.vinculo_unidade_id);
     const saidaEm = instante('saida_em', e.saida_em);
-    const motivo = e.motivo == null ? undefined : texto('motivo', e.motivo);
+    const motivo = e.motivo ?? undefined;
     const jaSaiu = () =>
       new Conflito('VINCULO_ESTADO_INVALIDO', 'Este morador já saiu da unidade.');
 

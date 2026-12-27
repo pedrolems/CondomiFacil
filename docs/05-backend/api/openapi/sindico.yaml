@@ -3635,7 +3635,7 @@ paths:
                   fim: null
                   ativado_por:
                     nome: Carlos Menezes
-                  motivo: Viagem de 15 dias
+                  motivo: viagem
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
@@ -3677,7 +3677,7 @@ paths:
             example:
               inicio: '2026-11-10T08:00:00-03:00'
               fim_previsto: '2026-11-25T18:00:00-03:00'
-              motivo: Viagem de 15 dias
+              motivo: viagem
       responses:
         '201':
           description: Substituição registrada (agendada ou vigente).
@@ -3704,7 +3704,7 @@ paths:
                   fim: null
                   ativado_por:
                     nome: Carlos Menezes
-                  motivo: Viagem de 15 dias
+                  motivo: viagem
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -3750,8 +3750,7 @@ paths:
           application/json:
             schema:
               $ref: ./administradora.yaml#/components/schemas/DesativarSubstituicaoEntradaAdministradora
-            example:
-              motivo: Síndico de volta
+            example: {}
       responses:
         '200':
           description: Substituição desativada.

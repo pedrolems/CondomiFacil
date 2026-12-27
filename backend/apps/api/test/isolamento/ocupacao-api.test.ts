@@ -247,16 +247,27 @@ const cadastrar = (s: Cenario, u: string, corpo: object, chave?: string) =>
   s.post(`/unidades/${u}/contratos-de-locacao`, corpo, chave);
 const mudanca = (s: Cenario, u: string, vu: string, saida = agoraIso(), chave?: string) =>
   s.post(`/unidades/${u}/mudancas-de-morador`, { vinculo_unidade_id: vu, saida_em: saida }, chave);
+const mudancaCom = (s: Cenario, u: string, vu: string, motivo: string | null) =>
+  s.post(`/unidades/${u}/mudancas-de-morador`, {
+    vinculo_unidade_id: vu,
+    saida_em: agoraIso(),
+    motivo,
+  });
+const motivos = async (c: string, acao: string) =>
+  (
+    await su<{ motivo: string | null }[]>`select motivo from condomifacil.auditoria
+      where condominio_id = ${c} and acao = ${acao} order by motivo nulls last`
+  ).map((l) => l.motivo);
 const desocupar = (s: Cenario, u: string, desde = agoraIso()) =>
   s.post(`/unidades/${u}/desocupacao`, { desde });
 const retorno = (s: Cenario, u: string, vu: string, extra: object = {}) =>
   s.post(`/unidades/${u}/retorno-do-proprietario`, { vinculo_unidade_id: vu, ...extra });
 const habilitar = (s: Cenario, u: string, vu: string, extra: object = {}) =>
   s.put(`/unidades/${u}/morador-habilitado`, { vinculo_unidade_id: vu, ...extra });
-const renovar = (s: Cenario, id: string, fim: string | null, motivo?: string) =>
-  s.post(`/contratos-de-locacao/${id}/renovacao`, { fim_contratual: fim, motivo });
-const encerrar = (s: Cenario, id: string, em: string) =>
-  s.post(`/contratos-de-locacao/${id}/encerramento`, { encerrado_em: em });
+const renovar = (s: Cenario, id: string, fim: string | null) =>
+  s.post(`/contratos-de-locacao/${id}/renovacao`, { fim_contratual: fim });
+const encerrar = (s: Cenario, id: string, em: string, extra: object = {}) =>
+  s.post(`/contratos-de-locacao/${id}/encerramento`, { encerrado_em: em, ...extra });
 
 const abertos = async (u: string) =>
   fx<{ id: string; tipo: string; vc: string }[]>`
@@ -428,9 +439,18 @@ describe.each(['administradora', 'autogestao'] as const)('caminho feliz: %s', (p
       perfil,
       'RenovarContratoDeLocacao',
       200,
-      await renovar(s, c.id, dia(400), 'Renovação fictícia'),
+      // O campo saiu do contrato: um cliente antigo que ainda o envie é atendido, sem gravá-lo.
+      await s.post(`/contratos-de-locacao/${c.id}/renovacao`, {
+        fim_contratual: dia(400),
+        motivo: 'Texto livre fictício',
+      }),
     );
     expect(renovado).toEqual({ ...c, fim_contratual: dia(400), versao_numero: 2 });
+    expect(await motivos(s.c, 'contrato.renovar')).toEqual([null]);
+    expect(
+      await su`select motivo from condomifacil.versao_locacao
+        where contrato_locacao_id = ${c.id} and numero = 2`,
+    ).toEqual([{ motivo: null }]);
     expect(ok(await renovar(s, c.id, null)).fim_contratual).toBeNull();
 
     const m = conforme(perfil, 'RegistrarMudancaDeMorador', 201, await mudanca(s, casa.u, vu.id));
@@ -516,6 +536,37 @@ describe.each(['administradora', 'autogestao'] as const)('caminho feliz: %s', (p
     ok(await retorno(s, casa.u, daLista(casa.dono)));
     expect((await abertos(casa.u)).map((l) => l.id)).toEqual([casa.vu]);
     expect(await estado(casa.u)).toMatchObject({ s: 'residida_pelo_proprietario', h: casa.vu });
+  });
+
+  test('motivo da mudança é código de lista fechada, opcional', async () => {
+    const s = await cenario(perfil);
+    const a = await alugada(s, null);
+    const casa = await residida(s);
+    const livre = await mudancaCom(s, a.u, a.vu, 'Texto livre fictício');
+    expect([livre.status, campos(livre)]).toEqual([400, expect.arrayContaining(['motivo'])]);
+    expect(await auditorias(s.c)).toEqual([]);
+    expect(await fimDoVinculo(a.vu)).toBeNull();
+    ok(await mudancaCom(s, a.u, a.dep, 'cadastro_errado'), 201);
+    ok(await mudancaCom(s, a.u, a.vu, null), 201);
+    ok(await mudanca(s, casa.u, casa.dep), 201);
+    expect(await motivos(s.c, 'unidade.registrar_mudanca')).toEqual([
+      'cadastro_errado',
+      null,
+      null,
+    ]);
+  });
+
+  test('motivo do encerramento é código de lista fechada, opcional', async () => {
+    const s = await cenario(perfil);
+    const [a, b, c] = [await alugada(s, null), await alugada(s, null), await alugada(s, null)];
+    const livre = await encerrar(s, a.contrato, dia(0), { motivo: 'Texto livre fictício' });
+    expect([livre.status, campos(livre)]).toEqual([400, expect.arrayContaining(['motivo'])]);
+    expect(await auditorias(s.c)).toEqual([]);
+    expect(await encerradoEm(a.contrato)).toBeNull();
+    ok(await encerrar(s, a.contrato, dia(0), { motivo: 'saida_antecipada' }));
+    ok(await encerrar(s, b.contrato, dia(0), { motivo: null }));
+    ok(await encerrar(s, c.contrato, dia(0)));
+    expect(await motivos(s.c, 'contrato.encerrar')).toEqual(['saida_antecipada', null, null]);
   });
 
   test('encerramento mantém o inquilino habilitado e com acesso na carência', async () => {

@@ -1516,7 +1516,7 @@ paths:
             example:
               vinculo_unidade_id: 00000029-0000-4000-8000-000000000029
               saida_em: '2026-11-30T00:00:00-03:00'
-              motivo: Fim do contrato
+              motivo: fim_da_locacao
       responses:
         '201':
           description: Mudança registrada.
@@ -2206,7 +2206,7 @@ paths:
               $ref: '#/components/schemas/DesligarFuncionarioEntradaAdministradora'
             example:
               desligado_em: '2026-11-10'
-              motivo: Fim do contrato com a empresa
+              motivo: fim_do_contrato_com_a_empresa
       responses:
         '200':
           description: Funcionário desligado.
@@ -3001,7 +3001,6 @@ paths:
               $ref: '#/components/schemas/RenovarContratoEntradaAdministradora'
             example:
               fim_contratual: '2028-02-29'
-              motivo: Renovação por mais 12 meses
       responses:
         '200':
           description: Contrato renovado.
@@ -3120,7 +3119,7 @@ paths:
               $ref: '#/components/schemas/EncerrarContratoEntradaAdministradora'
             example:
               encerrado_em: '2027-02-28'
-              motivo: Fim do prazo
+              motivo: fim_do_prazo
       responses:
         '200':
           description: Contrato encerrado.
@@ -4721,7 +4720,7 @@ paths:
                   fim: null
                   ativado_por:
                     nome: Paula Dias
-                  motivo: Férias do síndico
+                  motivo: ferias
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
@@ -4762,7 +4761,7 @@ paths:
             example:
               inicio: '2026-11-10T08:00:00-03:00'
               fim_previsto: '2026-11-25T18:00:00-03:00'
-              motivo: Férias do síndico
+              motivo: ferias
       responses:
         '201':
           description: Substituição registrada (agendada ou vigente).
@@ -4789,7 +4788,7 @@ paths:
                   fim: null
                   ativado_por:
                     nome: Paula Dias
-                  motivo: Férias do síndico
+                  motivo: ferias
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -4874,8 +4873,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DesativarSubstituicaoEntradaAdministradora'
-            example:
-              motivo: Síndico de volta
+            example: {}
       responses:
         '200':
           description: Substituição desativada.
@@ -10970,8 +10968,16 @@ components:
           type:
           - string
           - 'null'
+          enum:
+          - venda_do_imovel
+          - mudanca_de_endereco
+          - fim_da_locacao
+          - cadastro_errado
+          - outro
+          - null
+          description: 'Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `venda_do_imovel` (Venda do imóvel), `mudanca_de_endereco` (Mudança de endereço), `fim_da_locacao` (Fim da locação), `cadastro_errado` (Cadastro errado), `outro` (Outro).'
           examples:
-          - Venda do imóvel
+          - venda_do_imovel
     MudancaMoradorAdministradora:
       type: object
       required:
@@ -11265,6 +11271,16 @@ components:
           type:
           - string
           - 'null'
+          enum:
+          - pedido_do_funcionario
+          - dispensa
+          - fim_do_contrato_com_a_empresa
+          - cadastro_errado
+          - outro
+          - null
+          description: 'Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `pedido_do_funcionario` (Pedido do funcionário), `dispensa` (Dispensa), `fim_do_contrato_com_a_empresa` (Fim do contrato com a empresa), `cadastro_errado` (Cadastro errado), `outro` (Outro).'
+          examples:
+          - pedido_do_funcionario
     DesligamentoFuncionarioAdministradora:
       type: object
       required:
@@ -11496,10 +11512,6 @@ components:
           - $ref: ./componentes/comum.yaml#/components/schemas/Data
           - type: 'null'
           description: Nova data de fim; nulo para prazo indeterminado.
-        motivo:
-          type:
-          - string
-          - 'null'
     EncerrarContratoEntradaAdministradora:
       type: object
       required:
@@ -11513,6 +11525,15 @@ components:
           type:
           - string
           - 'null'
+          enum:
+          - fim_do_prazo
+          - saida_antecipada
+          - acordo_entre_as_partes
+          - outro
+          - null
+          description: 'Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `fim_do_prazo` (Fim do prazo), `saida_antecipada` (Saída antecipada), `acordo_entre_as_partes` (Acordo entre as partes), `outro` (Outro).'
+          examples:
+          - fim_do_prazo
     AreaAdministradora:
       type: object
       required:
@@ -12130,8 +12151,15 @@ components:
                 type:
                 - string
                 - 'null'
+                enum:
+                - ferias
+                - viagem
+                - afastamento_temporario
+                - outro
+                - null
+                description: 'Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `ferias` (Férias), `viagem` (Viagem), `afastamento_temporario` (Afastamento temporário), `outro` (Outro).'
                 examples:
-                - Férias do síndico
+                - ferias
           - type: 'null'
     SubstituicaoEntradaAdministradora:
       type: object
@@ -12151,18 +12179,18 @@ components:
           type:
           - string
           - 'null'
+          enum:
+          - ferias
+          - viagem
+          - afastamento_temporario
+          - outro
+          - null
+          description: 'Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `ferias` (Férias), `viagem` (Viagem), `afastamento_temporario` (Afastamento temporário), `outro` (Outro).'
           examples:
-          - Férias do síndico
+          - ferias
     DesativarSubstituicaoEntradaAdministradora:
       type: object
       description: Retorno do síndico (RN-CD-12).
-      properties:
-        motivo:
-          type:
-          - string
-          - 'null'
-          examples:
-          - Síndico de volta
     ReeleicaoAdministradora:
       type: object
       required:

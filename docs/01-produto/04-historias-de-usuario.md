@@ -1,6 +1,6 @@
 # Histórias de Usuário e Critérios de Aceite — CondomiFacil
 
-04/11/2026 · Atualizado em 27/12/2026 (convite de primeiro acesso, US-AD-01, e datas e limite do contrato, US-AD-10, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, decisões de Pedro de 26/12/2026: US-AD-01; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 27/12/2026 (motivos em lista fechada, vacância do síndico e encerramento de mandato, decisões D28 a D30: US-AD-03, 06, 09 e 10; convite de primeiro acesso, US-AD-01, e datas e limite do contrato, US-AD-10, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, decisões de Pedro de 26/12/2026: US-AD-01; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## Como ler
 
@@ -143,6 +143,7 @@ Requisitos: RF-AD-05 · RN-CD-07, RN-VI-08
 - [ ] Dado visitas recorrentes dele, quando a mudança é registrada, então elas são encerradas.
 - [ ] Dado o histórico dele (reservas, reclamações, votos), quando consulto depois, então os registros continuam disponíveis.
 - [ ] Dado uma data de saída futura, quando tento registrar a mudança, então ela é recusada; a saída é registrada no dia em que acontece ou depois, com data passada.
+- [ ] Dado o registro da mudança, quando informo o motivo, então escolho um item da lista (fluxo 4.3), sem texto livre; posso deixar em branco.
 
 ### US-AD-04 — Configurar áreas e regras
 
@@ -181,6 +182,8 @@ Requisitos: RF-AD-09 a RF-AD-12 · RN-VO-04 a RN-VO-06, RN-VO-15, RN-CD-13
 - [ ] Dado o padrão do condomínio, quando registro um mandato, então a reeleição é permitida, a menos que a regra tenha sido desligada.
 - [ ] Dado um síndico profissional, quando o registro, então ele não tem funções de morador e eu posso registrar recontratação ou desligamento sem regra de reeleição.
 - [ ] Dado o fim antecipado do mandato do síndico, quando o registro, então o subsíndico assume até a nova eleição.
+- [ ] Dado um condomínio com administradora, quando ela encerra o mandato do síndico antes do prazo (renúncia, destituição ou desligamento do profissional), então o subsíndico vigente tem na hora as funções do síndico, exceto ativar e desativar a substituição, até começar um novo mandato de síndico.
+- [ ] Dado um encerramento de mandato com data futura, quando tento salvar, então é recusado com "A data não pode ser futura."; o início de um mandato novo pode ser futuro.
 
 ### US-AD-07 — Ativar a substituição do síndico
 
@@ -231,6 +234,7 @@ Requisitos: RF-AD-06, RF-AD-14 · RN-CD-08, RN-CD-09, RN-VO-09
 - [ ] Dado um funcionário terceirizado, quando o cadastro, então informo o nome da empresa.
 - [ ] Dado um funcionário desligado, quando registro o desligamento, então os chamados abertos dele voltam para a fila do setor.
 - [ ] Dado um funcionário, quando tento desligá-lo com data futura, então o desligamento é recusado.
+- [ ] Dado um desligamento, quando informo o motivo, então escolho um item da lista (fluxo 4.3), sem texto livre; posso deixar em branco.
 - [ ] Dado uma empresa de manutenção, quando a cadastro, então ela não recebe login.
 - [ ] Dado um condomínio sem subsíndico e sem conselho fiscal, quando abro o painel, então vejo um alerta pendente até cadastrar ao menos um membro do conselho.
 
@@ -244,12 +248,13 @@ Requisitos: RF-AD-18, RF-AD-20, RF-AD-21, RF-FI-04 · RN-CD-04, RN-CD-20 a RN-CD
 - [ ] Dado o cadastro do contrato, quando salvo, então o inquilino e os dependentes que ainda não ativaram a conta recebem o convite de primeiro acesso (US-AD-01).
 - [ ] Dado um contrato com início posterior a hoje, no fuso do condomínio, quando tento cadastrá-lo, então é recusado com "A data não pode ser futura."; cadastro errado já aceito se corrige pela mudança de morador, que corta o acesso na hora.
 - [ ] Dado um contrato com data de fim anterior a hoje, no fuso do condomínio, quando tento cadastrá-lo, então é recusado com "A data de fim do contrato não pode estar no passado."; terminar hoje é aceito.
-- [ ] Dado um contrato com mais de 20 pessoas, somando inquilino e dependentes, quando tento cadastrá-lo, então é recusado; até 20, cada pessoa conta no limite do pré-cadastro.
+- [ ] Dado um contrato com mais de 20 pessoas, somando inquilino e dependentes, quando tento cadastrá-lo, então é recusado com "O máximo é de 20 pessoas: o inquilino e 19 dependentes."; até 20, cada pessoa conta no limite do pré-cadastro.
 - [ ] Dado o inquilino cadastrado, quando salvo, então os responsáveis financeiros vêm preenchidos com o inquilino nas despesas ordinárias e o proprietário nas extraordinárias, e posso trocá-los.
 - [ ] Dado um contrato sem data de fim, quando salvo, então ele fica por prazo indeterminado e nenhum aviso de fim é enviado.
 - [ ] Dado um contrato que termina em 30 dias, quando a rotina diária roda, então eu, o proprietário e o inquilino somos avisados.
 - [ ] Dado um contrato vencido sem renovação, quando passam 7 dias do fim, então o inquilino e os dependentes perdem o acesso, as reservas futuras são canceladas com reembolso e a unidade fica desocupada.
 - [ ] Dado um contrato ativo, quando tento encerrá-lo com data futura, então o encerramento é recusado e nada é agendado.
+- [ ] Dado o encerramento de um contrato, quando informo o motivo, então escolho um item da lista (fluxo 4.5), sem texto livre; posso deixar em branco. A renovação não tem motivo.
 - [ ] Dado o fim da locação (encerramento ou fim do contrato, o que vier primeiro), quando o inquilino ou um dependente acessa até o fim do 7º dia seguinte, no fuso do condomínio, então entra; depois disso é recusado.
 - [ ] Dado um inquilino na carência, quando a unidade é marcada como desocupada, recebe novo contrato ou tem o retorno do proprietário, então a carência termina naquele momento.
 - [ ] Dado um contrato até 30/11 encerrado só em 03/12, quando o inquilino acessa, então entra até 07/12: o registro atrasado não amplia nem reabre o acesso.

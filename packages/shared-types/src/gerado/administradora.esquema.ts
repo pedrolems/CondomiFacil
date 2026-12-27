@@ -397,8 +397,17 @@ export const esquemaAdministradora = {
             "string",
             "null"
           ],
+          "enum": [
+            "venda_do_imovel",
+            "mudanca_de_endereco",
+            "fim_da_locacao",
+            "cadastro_errado",
+            "outro",
+            null
+          ],
+          "description": "Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `venda_do_imovel` (Venda do imóvel), `mudanca_de_endereco` (Mudança de endereço), `fim_da_locacao` (Fim da locação), `cadastro_errado` (Cadastro errado), `outro` (Outro).",
           "examples": [
-            "Venda do imóvel"
+            "venda_do_imovel"
           ]
         }
       }
@@ -760,6 +769,18 @@ export const esquemaAdministradora = {
           "type": [
             "string",
             "null"
+          ],
+          "enum": [
+            "pedido_do_funcionario",
+            "dispensa",
+            "fim_do_contrato_com_a_empresa",
+            "cadastro_errado",
+            "outro",
+            null
+          ],
+          "description": "Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `pedido_do_funcionario` (Pedido do funcionário), `dispensa` (Dispensa), `fim_do_contrato_com_a_empresa` (Fim do contrato com a empresa), `cadastro_errado` (Cadastro errado), `outro` (Outro).",
+          "examples": [
+            "pedido_do_funcionario"
           ]
         }
       }
@@ -935,12 +956,6 @@ export const esquemaAdministradora = {
             }
           ],
           "description": "Nova data de fim; nulo para prazo indeterminado."
-        },
-        "motivo": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       }
     },
@@ -962,6 +977,17 @@ export const esquemaAdministradora = {
           "type": [
             "string",
             "null"
+          ],
+          "enum": [
+            "fim_do_prazo",
+            "saida_antecipada",
+            "acordo_entre_as_partes",
+            "outro",
+            null
+          ],
+          "description": "Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `fim_do_prazo` (Fim do prazo), `saida_antecipada` (Saída antecipada), `acordo_entre_as_partes` (Acordo entre as partes), `outro` (Outro).",
+          "examples": [
+            "fim_do_prazo"
           ]
         }
       }
@@ -1248,8 +1274,16 @@ export const esquemaAdministradora = {
                     "string",
                     "null"
                   ],
+                  "enum": [
+                    "ferias",
+                    "viagem",
+                    "afastamento_temporario",
+                    "outro",
+                    null
+                  ],
+                  "description": "Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `ferias` (Férias), `viagem` (Viagem), `afastamento_temporario` (Afastamento temporário), `outro` (Outro).",
                   "examples": [
-                    "Férias do síndico"
+                    "ferias"
                   ]
                 }
               }
@@ -1289,26 +1323,23 @@ export const esquemaAdministradora = {
             "string",
             "null"
           ],
+          "enum": [
+            "ferias",
+            "viagem",
+            "afastamento_temporario",
+            "outro",
+            null
+          ],
+          "description": "Lista fechada, opcional (a auditoria não se apaga, por isso não há texto livre): `ferias` (Férias), `viagem` (Viagem), `afastamento_temporario` (Afastamento temporário), `outro` (Outro).",
           "examples": [
-            "Férias do síndico"
+            "ferias"
           ]
         }
       }
     },
     "DesativarSubstituicaoEntradaAdministradora": {
       "type": "object",
-      "description": "Retorno do síndico (RN-CD-12).",
-      "properties": {
-        "motivo": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "examples": [
-            "Síndico de volta"
-          ]
-        }
-      }
+      "description": "Retorno do síndico (RN-CD-12)."
     },
     "res_administradoraListarBlocos_200": {
       "type": "object",

@@ -34,7 +34,7 @@ export default function Aparencia() {
 
   return (
     <Pagina>
-      <Text variante="titleMd" accessibilityRole="header">
+      <Text variante="titleMd" accessibilityRole="header" aria-level={2}>
         Aparência
       </Text>
       {aviso && <Banner anunciar tom={aviso.tom} texto={aviso.texto} />}

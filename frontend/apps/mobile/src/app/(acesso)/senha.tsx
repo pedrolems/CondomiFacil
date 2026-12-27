@@ -66,7 +66,7 @@ export default function CriarSenha() {
   return (
     <Pagina>
       <Stack.Screen options={{ title: recuperando ? 'Nova senha' : 'Criar senha' }} />
-      <Text variante="titleMd" accessibilityRole="header">
+      <Text variante="titleMd" accessibilityRole="header" aria-level={2}>
         {recuperando ? 'Nova senha' : 'Criar senha'}
       </Text>
       {pausado ? (

@@ -81,7 +81,7 @@ export default function TrocarSenha() {
 
   return (
     <Pagina>
-      <Text variante="titleMd" accessibilityRole="header">
+      <Text variante="titleMd" accessibilityRole="header" aria-level={2}>
         Trocar senha
       </Text>
       {aviso && (

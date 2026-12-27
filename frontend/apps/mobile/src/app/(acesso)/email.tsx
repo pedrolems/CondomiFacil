@@ -60,7 +60,7 @@ export default function InformarEmail() {
 
   return (
     <Pagina>
-      <Text variante="titleMd" accessibilityRole="header">
+      <Text variante="titleMd" accessibilityRole="header" aria-level={2}>
         {finalidade === 'recuperacao_senha' ? 'Redefinir senha' : 'Qual é o seu e-mail?'}
       </Text>
       <Text tom="secondary">

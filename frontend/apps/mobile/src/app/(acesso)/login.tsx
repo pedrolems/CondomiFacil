@@ -56,7 +56,7 @@ export default function Login() {
 
   return (
     <Pagina>
-      <Text variante="titleMd" accessibilityRole="header">
+      <Text variante="titleMd" accessibilityRole="header" aria-level={2}>
         Entrar
       </Text>
       {aviso && (

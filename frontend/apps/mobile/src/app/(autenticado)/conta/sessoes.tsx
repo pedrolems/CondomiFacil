@@ -82,7 +82,7 @@ export default function Sessoes() {
 
   return (
     <Pagina>
-      <Text variante="titleMd" accessibilityRole="header">
+      <Text variante="titleMd" accessibilityRole="header" aria-level={2}>
         Sessões
       </Text>
       <Text tom="secondary">

@@ -17,7 +17,7 @@ export default function MinhaConta() {
     <Pagina>
       {perfil && (
         <View>
-          <Text variante="titleSm" accessibilityRole="header">
+          <Text variante="titleSm" accessibilityRole="header" aria-level={2}>
             {perfil.nome}
           </Text>
           <Text tom="secondary">{perfil.email}</Text>

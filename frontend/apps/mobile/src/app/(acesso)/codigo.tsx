@@ -61,7 +61,7 @@ export default function Codigo() {
 
   return (
     <Pagina>
-      <Text variante="titleMd" accessibilityRole="header">
+      <Text variante="titleMd" accessibilityRole="header" aria-level={2}>
         Digite o código
       </Text>
       <Banner

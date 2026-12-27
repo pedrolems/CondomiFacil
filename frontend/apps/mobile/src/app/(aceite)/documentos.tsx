@@ -89,7 +89,7 @@ export default function Documentos() {
   const todos = documentos.length > 0 && aceitos.length === documentos.length;
   return (
     <Pagina>
-      <Text variante="titleMd" accessibilityRole="header">
+      <Text variante="titleMd" accessibilityRole="header" aria-level={2}>
         Documentos do condomínio
       </Text>
       <Text tom="secondary">Leia e aceite cada documento para começar a usar o CondomiFacil.</Text>

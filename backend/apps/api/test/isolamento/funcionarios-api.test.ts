@@ -126,6 +126,13 @@ function cliente(perfil: Perfil, c: string, p: Pessoa) {
     get: (rota: string) => enviar('get', rota),
     desligar: (id: string, corpo: object, chave?: string) =>
       enviar('post', `/funcionarios/${id}/desligamento`, corpo, chave),
+    cadastrar: (email: string, setor: string) =>
+      enviar(
+        'post',
+        '/pre-cadastros',
+        { nome: 'Pessoa Ficticia', email, tipo: 'funcionario', setor },
+        randomUUID(),
+      ),
   };
 }
 
@@ -222,6 +229,10 @@ const desligadoEm = async (id: string) =>
     await su<{ d: string | null }[]>`
       select desligado_em::text as d from condomifacil.funcionario where id = ${id}`
   )[0]!.d;
+const registros = (vinculo: string) =>
+  su<{ id: string; setor: string; ativo: boolean }[]>`
+    select id, setor, desligado_em is null as ativo from condomifacil.funcionario
+    where vinculo_condominio_id = ${vinculo} order by desligado_em is null`;
 const auditorias = (c: string) =>
   su<{ acao: string; motivo: string | null; depois: unknown }[]>`
     select acao, motivo, depois_sanitizado as depois from condomifacil.auditoria where condominio_id = ${c}`;
@@ -438,6 +449,47 @@ describe('desligamento', () => {
     expect(campos(livre)).toContain('motivo');
     expect((await s.desligar(f.f, { ...hoje(), motivo: 'dispensa' })).status).toBe(200);
     expect((await auditorias(s.c)).map((a) => a.motivo)).toEqual(['dispensa']);
+  });
+});
+
+describe('novo cadastro depois do desligamento', () => {
+  async function desligadoQueMora() {
+    const s = await cenario();
+    const p = await funcionario(s.c);
+    await moradorDe(s.c, s.p.id, p.vinculo);
+    expect((await s.desligar(p.f, hoje())).status).toBe(200);
+    expect(await contextos(p)).toEqual([['morador']]);
+    return { s, p };
+  }
+
+  test('volta em outro setor com registro novo, que pode ser desligado; ativo repetido: 409', async () => {
+    const { s, p } = await desligadoQueMora();
+    const r = await s.cadastrar(p.email, 'limpeza');
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.id).toBe(p.vinculo);
+    expect(await contextos(p)).toEqual([['morador', 'limpeza']]);
+    const linhas = await registros(p.vinculo);
+    expect(linhas).toEqual([
+      { id: p.f, setor: 'portaria', ativo: false },
+      { id: expect.any(String), setor: 'limpeza', ativo: true },
+    ]);
+
+    expect(codigo(await s.cadastrar(p.email, 'portaria'))).toEqual([409, 'CONFLITO_DADO_ALTERADO']);
+    expect(await registros(p.vinculo)).toEqual(linhas);
+
+    expect((await s.desligar(linhas[1]!.id, hoje())).status).toBe(200);
+    expect(await contextos(p)).toEqual([['morador']]);
+    expect((await registros(p.vinculo)).map((l) => l.ativo)).toEqual([false, false]);
+  });
+
+  test('dois cadastros simultâneos: um 201 e um 409, com um só ativo', async () => {
+    const { s, p } = await desligadoQueMora();
+    const rs = await juntos([
+      () => s.cadastrar(p.email, 'limpeza'),
+      () => s.cadastrar(p.email, 'portaria'),
+    ]);
+    expect(rs.map((r) => r.status)).toEqual([201, 409]);
+    expect((await registros(p.vinculo)).map((l) => l.ativo)).toEqual([false, true]);
   });
 });
 

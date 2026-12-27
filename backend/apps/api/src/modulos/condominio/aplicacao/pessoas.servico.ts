@@ -41,10 +41,7 @@ const jaTemHabilitado = (mensagem: string) =>
   new RegraDeNegocioViolada('UNIDADE_JA_TEM_MORADOR_HABILITADO', mensagem);
 
 /** Duplicidades decididas pelo banco (RN-CD-26: um proprietário representante por unidade). */
-const DUPLICADOS = new Set([
-  'vinculo_unidade_proprietario_vigente',
-  'funcionario_condominio_id_vinculo_condominio_id_key',
-]);
+const DUPLICADOS = new Set(['vinculo_unidade_proprietario_vigente', 'funcionario_ativo']);
 
 function traduzir(e: unknown): never {
   throw DUPLICADOS.has((e as { constraint_name?: string }).constraint_name ?? '')

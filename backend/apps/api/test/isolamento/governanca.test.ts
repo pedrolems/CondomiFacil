@@ -468,7 +468,7 @@ test('substituição: períodos efetivos não se sobrepõem; retorno e cancelame
 
 // funcionario ------------------------------------------------------------------------------------
 
-test('funcionário: textos não vazios, datas coerentes, um por vínculo; desligado é imutável', async () => {
+test('funcionário: textos não vazios, datas coerentes, um ativo por vínculo; desligado é imutável', async () => {
   await desfeita(async (tx) => {
     const contratar = (sp: Tx, extra: Linha = {}) =>
       inserir(sp, 'funcionario', {
@@ -491,6 +491,8 @@ test('funcionário: textos não vazios, datas coerentes, um por vínculo; deslig
     expect((await alterar(tx, { desligado_em: '2026-02-01' })).count).toBe(1); // mesmo dia
     expect((await alterar(tx, { desligado_em: null })).count).toBe(0);
     expect((await alterar(tx, { setor: 'X' })).count).toBe(0);
+    await contratar(tx); // o desligado não conta
+    await falha(tx, '23505', (sp) => contratar(sp));
   });
 });
 

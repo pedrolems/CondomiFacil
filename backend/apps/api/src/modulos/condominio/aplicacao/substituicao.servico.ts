@@ -52,7 +52,7 @@ export class SubstituicaoServico {
       if (fimPrevisto <= inicio) {
         throw new RegraDeNegocioViolada(
           'SUBSTITUICAO_PERIODO_INVALIDO',
-          'O fim previsto precisa ser depois do início.',
+          'O fim previsto não pode ser anterior ao início.',
         );
       }
       if (fimPrevisto <= agora) throw invalido('fim_previsto');

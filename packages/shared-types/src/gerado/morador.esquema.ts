@@ -182,6 +182,17 @@ export const esquemaMorador = {
             }
           ]
         },
+        "contrato_vence_em_dias": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Dias de hoje até `contrato_fim`, 0 no último dia; nulo depois de terminado (nunca negativo), em prazo indeterminado ou unidade desocupada (D35)."
+        },
         "responsavel_financeiro": {
           "type": "object",
           "description": "Se o usuário é o responsável financeiro de cada tipo de despesa (RN-FI-03). Não revela quem é o responsável quando não é o usuário. Até a cobrança existir, vale o padrão da RN-FI-03 (D36): morador habilitado proprietário, as duas; habilitado inquilino, só as ordinárias; quem não é habilitado, nenhuma.",

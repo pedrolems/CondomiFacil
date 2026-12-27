@@ -45,6 +45,7 @@ export class EuController {
       dados: pagina.dados.map((c): Esq['ContextoComum'] => ({
         condominio_id: c.condominioId,
         condominio_nome: c.condominioNome,
+        fuso_horario: c.fusoHorario,
         vinculo_condominio_id: c.vinculoCondominioId,
         modalidade_gestao: c.modalidadeGestao!,
         papeis: c.papeis,
@@ -54,6 +55,7 @@ export class EuController {
           bloco_nome: u.bloco_nome,
           tipo_vinculo: u.tipo_vinculo,
           morador_habilitado: u.morador_habilitado,
+          papel: u.papel,
         })),
       })),
     };

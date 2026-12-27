@@ -4843,7 +4843,7 @@ paths:
                   summary: '`fim_previsto` não posterior a `inicio` (RN-CD-12; código e texto Proposta, C21-07)'
                   value:
                     codigo: SUBSTITUICAO_PERIODO_INVALIDO
-                    mensagem: O fim previsto precisa ser depois do início.
+                    mensagem: O fim previsto não pode ser anterior ao início.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426

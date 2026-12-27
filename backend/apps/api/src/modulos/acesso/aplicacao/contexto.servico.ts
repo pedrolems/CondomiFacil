@@ -80,6 +80,7 @@ export class ContextoServico {
       return {
         condominioId,
         condominioNome: vinculo.nome,
+        fusoHorario: vinculo.fuso_horario,
         vinculoCondominioId: vinculo.id,
         modalidadeGestao: vinculo.modalidade_gestao as ContextoDoCondominio['modalidadeGestao'],
         papeis,

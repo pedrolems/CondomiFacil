@@ -126,6 +126,7 @@ paths:
                 meu_vinculo: inquilino
                 morador_habilitado: true
                 contrato_fim: '2027-06-30'
+                contrato_vence_em_dias: 232
                 responsavel_financeiro:
                   ordinarias: true
                   extraordinarias: false
@@ -5951,6 +5952,11 @@ components:
             description: 'Só para inquilino e dependente do inquilino: último dia do contrato de locação (inclusivo, no fuso do condomínio); nulo em prazo indeterminado (RN-CD-20, RN-CD-22). Terminado e ainda na carência: a data em que terminou de fato, a que veio primeiro entre o vencimento e o encerramento (D35).'
             format: date
           - type: 'null'
+        contrato_vence_em_dias:
+          oneOf:
+          - type: integer
+          - type: 'null'
+          description: Dias de hoje até `contrato_fim`, 0 no último dia; nulo depois de terminado (nunca negativo), em prazo indeterminado ou unidade desocupada (D35).
         responsavel_financeiro:
           type: object
           description: 'Se o usuário é o responsável financeiro de cada tipo de despesa (RN-FI-03). Não revela quem é o responsável quando não é o usuário. Até a cobrança existir, vale o padrão da RN-FI-03 (D36): morador habilitado proprietário, as duas; habilitado inquilino, só as ordinárias; quem não é habilitado, nenhuma.'

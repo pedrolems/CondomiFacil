@@ -862,11 +862,21 @@ export interface components {
             tipo_vinculo: "proprietario_representante" | "inquilino" | "dependente";
             /** @description Verdadeiro se é o morador habilitado da unidade (RN-CD-04). */
             morador_habilitado?: boolean;
+            /**
+             * @description Papel que o vínculo dá nesta unidade; informativo, o guard segue sendo a verdade.
+             * @enum {string}
+             */
+            papel: "morador" | "proprietario_nao_residente";
         };
         /** @description Um condomínio onde o usuário tem vínculo vigente, com papéis e unidades. */
         ContextoComum: {
             condominio_id: components["schemas"]["Uuid"];
             condominio_nome: string;
+            /**
+             * @description Fuso do condomínio, identificador IANA; o cliente o usa para montar e exibir data e hora do condomínio.
+             * @example America/Sao_Paulo
+             */
+            fuso_horario: string;
             vinculo_condominio_id: components["schemas"]["Uuid"];
             /**
              * @description Forma de gestão do condomínio (RN-CD-06, RN-PL-08), informativa: o cliente a usa para decidir se o síndico opera `/v1/sindico/gestao/*` (autogestão) ou apenas solicita à administradora. O guard de papel e de modalidade continua sendo a verdade (códigos Proposta, C21-16).
@@ -2176,6 +2186,7 @@ export interface operations {
                      *         {
                      *           "condominio_id": "e6f7a8b9-c0d1-4e2f-a3b4-c5d6e7f8a9b0",
                      *           "condominio_nome": "Residencial Jardim das Acácias",
+                     *           "fuso_horario": "America/Sao_Paulo",
                      *           "vinculo_condominio_id": "7a1d3c55-0e2b-4c8f-b1a4-9d6e5f302b18",
                      *           "modalidade_gestao": "com_administradora",
                      *           "papeis": [
@@ -2198,7 +2209,8 @@ export interface operations {
                      *               "identificacao": "302",
                      *               "bloco_nome": "Bloco B",
                      *               "tipo_vinculo": "proprietario_representante",
-                     *               "morador_habilitado": true
+                     *               "morador_habilitado": true,
+                     *               "papel": "morador"
                      *             }
                      *           ]
                      *         }

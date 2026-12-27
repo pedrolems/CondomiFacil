@@ -22,7 +22,11 @@ type UnidadeDoProprietario =
 
 export type AtorDaUnidade = Ator & { vinculoCondominioId: string; unidadeId: string };
 
-const dias = (de: string, ate: string) => (Date.parse(ate) - Date.parse(de)) / 86_400_000;
+/** D35: dias de hoje, no fuso do condomínio, até o último dia; nulo sem fim ou depois dele. */
+function venceEmDias(fim: string | null, { agora, fuso }: Momento): number | null {
+  const hoje = dataLocal(agora, fuso);
+  return fim && fim >= hoje ? (Date.parse(fim) - Date.parse(hoje)) / 86_400_000 : null;
+}
 
 @Injectable()
 export class ConsultasDoTitularServico {
@@ -62,6 +66,12 @@ export class ConsultasDoTitularServico {
       // RN-FI-03, padrão até a cobrança existir (D36): o habilitado paga as ordinárias; as
       // extraordinárias são do proprietário.
       const habilitado = vinculo.morador_habilitado;
+      const fim = contrato
+        ? fimDaLocacao(momento.fuso, {
+            encerradoEm: contrato.encerrado_em,
+            fimContratual: contrato.fim_contratual,
+          })
+        : null;
       return {
         id: ator.unidadeId,
         identificacao: vinculo.identificacao,
@@ -69,12 +79,8 @@ export class ConsultasDoTitularServico {
         situacao_ocupacao: situacao as UnidadeDoMorador['situacao_ocupacao'],
         meu_vinculo: vinculo.tipo_vinculo,
         morador_habilitado: habilitado,
-        contrato_fim: contrato
-          ? fimDaLocacao(momento.fuso, {
-              encerradoEm: contrato.encerrado_em,
-              fimContratual: contrato.fim_contratual,
-            })
-          : null,
+        contrato_fim: fim,
+        contrato_vence_em_dias: venceEmDias(fim, momento),
         responsavel_financeiro: {
           ordinarias: habilitado && vinculo.tipo_vinculo !== 'dependente',
           extraordinarias: habilitado && vinculo.tipo_vinculo === 'proprietario_representante',
@@ -102,7 +108,6 @@ export class ConsultasDoTitularServico {
             fimContratual: contrato.fim_contratual,
           })
         : null;
-      const hoje = dataLocal(momento.agora, momento.fuso);
       return {
         id: ator.unidadeId,
         identificacao: vinculo.identificacao,
@@ -110,7 +115,7 @@ export class ConsultasDoTitularServico {
         situacao_ocupacao: alugada ? 'alugada' : 'desocupada',
         contrato_inicio: contrato?.inicio_contratual ?? null,
         contrato_fim: fim,
-        contrato_vence_em_dias: fim && fim >= hoje ? dias(hoje, fim) : null,
+        contrato_vence_em_dias: venceEmDias(fim, momento),
       };
     });
   }

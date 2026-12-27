@@ -33,7 +33,10 @@ export const Exige = (regra: RegraDeAcesso) => SetMetadata(REGRA, regra);
 
 /** Pronto para `TenantContext.executar`. */
 export type ContextoDaRequisicao = ContextoDeTenant &
-  Omit<ContextoDoCondominio, 'unidades' | 'condominioNome'> & { usuarioId: string; papel: Papel };
+  Omit<ContextoDoCondominio, 'unidades' | 'condominioNome' | 'fusoHorario'> & {
+    usuarioId: string;
+    papel: Papel;
+  };
 export type RequisicaoComContexto = RequisicaoAutenticada & { contexto: ContextoDaRequisicao };
 
 function cabecalho(req: Request, nome: string, obrigatorio: boolean): string | undefined {

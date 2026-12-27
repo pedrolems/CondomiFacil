@@ -76,10 +76,10 @@ afterAll(async () => {
 });
 
 // ---- fixtures ----
-async function condominio() {
+async function condominio(fuso = FUSO) {
   const id = randomUUID();
   await fx`insert into condomifacil.condominio (id, nome, fuso_horario, modalidade_gestao)
-    values (${id}, ${`Condomínio Fictício ${++n}`}, ${FUSO}, 'com_administradora')`;
+    values (${id}, ${`Condomínio Fictício ${++n}`}, ${fuso}, 'com_administradora')`;
   return id;
 }
 async function bloco(c: string, nome: string) {
@@ -259,6 +259,7 @@ describe('unidade do morador', () => {
       bloco: null,
       situacao_ocupacao: 'residida_pelo_proprietario',
       contrato_fim: null,
+      contrato_vence_em_dias: null,
     };
     expect(await doMorador(dono, u.id)).toEqual({
       ...base,
@@ -285,12 +286,14 @@ describe('unidade do morador', () => {
       meu_vinculo: 'inquilino',
       morador_habilitado: true,
       contrato_fim: dia(99),
+      contrato_vence_em_dias: 99,
       responsavel_financeiro: financeiro(true, false),
     });
     expect(await doMorador(a.dep, a.u.id)).toMatchObject({
       meu_vinculo: 'dependente',
       morador_habilitado: false,
       contrato_fim: dia(99),
+      contrato_vence_em_dias: 99,
       responsavel_financeiro: financeiro(false, false),
     });
 
@@ -299,13 +302,27 @@ describe('unidade do morador', () => {
     expect((await doDono(a.dono, a.u.id)).contrato_fim).toBe(dia(199));
 
     await versao(a.inq, a.contrato, 3, null);
-    expect((await doMorador(a.inq, a.u.id)).contrato_fim).toBeNull();
+    expect(await doMorador(a.inq, a.u.id)).toMatchObject({
+      contrato_fim: null,
+      contrato_vence_em_dias: null,
+    });
     expect(await doDono(a.dono, a.u.id)).toMatchObject({
       contrato_inicio: '2025-01-01',
       contrato_fim: null,
       contrato_vence_em_dias: null,
     });
   });
+
+  // 25 horas entre os dois fusos: a data de hoje nunca coincide.
+  test.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
+    'dias até o vencimento contados no fuso do condomínio (%s)',
+    async (fuso) => {
+      const hoje = dataLocal(AGORA, fuso);
+      const a = await alugada(await condominio(fuso), somarDias(hoje, 11));
+      expect((await doMorador(a.inq, a.u.id)).contrato_vence_em_dias).toBe(10);
+      expect((await doDono(a.dono, a.u.id)).contrato_vence_em_dias).toBe(10);
+    },
+  );
 
   test('cada rota só aceita a unidade do seu papel', async () => {
     const c = await condominio();
@@ -363,8 +380,12 @@ describe('unidade do proprietário não residente', () => {
       contrato_fim: esperado,
       contrato_vence_em_dias: falta,
     });
-    expect((await doMorador(a.inq, a.u.id)).contrato_fim).toBe(esperado);
-    expect((await doMorador(a.dep, a.u.id)).contrato_fim).toBe(esperado);
+    for (const p of [a.inq, a.dep]) {
+      expect(await doMorador(p, a.u.id)).toMatchObject({
+        contrato_fim: esperado,
+        contrato_vence_em_dias: falta,
+      });
+    }
   });
 
   test('além da carência sem saída gravada: desocupada, e a consulta não grava (D6)', async () => {

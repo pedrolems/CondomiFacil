@@ -759,6 +759,38 @@ describe('comumListarContextos', () => {
     }
     expect(vistos).toEqual([...meus].sort());
   });
+
+  test('fuso do condomínio e papel de cada unidade', async () => {
+    const p = await pessoa();
+    const esperado: Record<string, string> = {};
+    for (const fuso of ['America/Manaus', 'Asia/Tokyo']) {
+      const c = await condominio('com_administradora', fuso);
+      esperado[c] = fuso;
+      await naUnidade(c, await vinculo(c, p), await unidade(c));
+    }
+    const c = await condominio();
+    esperado[c] = 'America/Manaus';
+    const v = await vinculo(c, p);
+    const [casa, alugada] = [await unidade(c), await unidade(c, 'alugada')];
+    await naUnidade(c, v, casa);
+    await naUnidade(c, v, alugada);
+
+    const r = await pedir(p, '/v1/eu/contextos');
+    expect(validarComum('res_comumListarContextos_200', r.body)).toEqual({ valido: true });
+    const dados = r.body.dados as {
+      condominio_id: string;
+      fuso_horario: string;
+      unidades: { unidade_id: string; papel: string }[];
+    }[];
+    expect(Object.fromEntries(dados.map((d) => [d.condominio_id, d.fuso_horario]))).toEqual(
+      esperado,
+    );
+    const unidades = dados.find((d) => d.condominio_id === c)!.unidades;
+    expect(Object.fromEntries(unidades.map((u) => [u.unidade_id, u.papel]))).toEqual({
+      [casa]: 'morador',
+      [alugada]: 'proprietario_nao_residente',
+    });
+  });
 });
 
 // Por último: o documento é global e fica pendente para todos.

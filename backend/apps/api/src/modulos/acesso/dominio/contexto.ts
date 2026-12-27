@@ -20,14 +20,12 @@ export const INTERFACE_DO_PAPEL = {
   admin_plataforma: 'plataforma',
 } as const satisfies Record<Papel, PapelEfetivo['interface']>;
 
-export interface UnidadeDoContexto extends Required<Esq['UnidadeContextoComum']> {
-  /** Papel que este vínculo dá nesta unidade. */
-  papel: PapelDeUnidade;
-}
+export type UnidadeDoContexto = Required<Esq['UnidadeContextoComum']>;
 
 export interface ContextoDoCondominio {
   condominioId: string;
   condominioNome: string;
+  fusoHorario: string;
   vinculoCondominioId: string;
   modalidadeGestao: Modalidade | null;
   papeis: PapelEfetivo[];

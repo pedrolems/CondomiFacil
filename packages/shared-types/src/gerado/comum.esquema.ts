@@ -475,7 +475,8 @@ export const esquemaComum = {
       "required": [
         "unidade_id",
         "identificacao",
-        "tipo_vinculo"
+        "tipo_vinculo",
+        "papel"
       ],
       "properties": {
         "unidade_id": {
@@ -502,6 +503,14 @@ export const esquemaComum = {
         "morador_habilitado": {
           "type": "boolean",
           "description": "Verdadeiro se é o morador habilitado da unidade (RN-CD-04)."
+        },
+        "papel": {
+          "type": "string",
+          "enum": [
+            "morador",
+            "proprietario_nao_residente"
+          ],
+          "description": "Papel que o vínculo dá nesta unidade; informativo, o guard segue sendo a verdade."
         }
       }
     },
@@ -511,6 +520,7 @@ export const esquemaComum = {
       "required": [
         "condominio_id",
         "condominio_nome",
+        "fuso_horario",
         "modalidade_gestao",
         "vinculo_condominio_id",
         "papeis",
@@ -522,6 +532,13 @@ export const esquemaComum = {
         },
         "condominio_nome": {
           "type": "string"
+        },
+        "fuso_horario": {
+          "type": "string",
+          "description": "Fuso do condomínio, identificador IANA; o cliente o usa para montar e exibir data e hora do condomínio.",
+          "examples": [
+            "America/Sao_Paulo"
+          ]
         },
         "vinculo_condominio_id": {
           "$ref": "#/$defs/Uuid"

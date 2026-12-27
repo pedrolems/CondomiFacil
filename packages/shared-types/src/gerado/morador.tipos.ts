@@ -108,6 +108,8 @@ export interface components {
             /** @description O usuário é o morador habilitado da unidade (RN-CD-04). */
             morador_habilitado: boolean;
             contrato_fim?: string | null;
+            /** @description Dias de hoje até `contrato_fim`, 0 no último dia; nulo depois de terminado (nunca negativo), em prazo indeterminado ou unidade desocupada (D35). */
+            contrato_vence_em_dias?: number | null;
             /** @description Se o usuário é o responsável financeiro de cada tipo de despesa (RN-FI-03). Não revela quem é o responsável quando não é o usuário. Até a cobrança existir, vale o padrão da RN-FI-03 (D36): morador habilitado proprietário, as duas; habilitado inquilino, só as ordinárias; quem não é habilitado, nenhuma. */
             responsavel_financeiro: {
                 ordinarias: boolean;
@@ -344,6 +346,7 @@ export interface operations {
                      *       "meu_vinculo": "inquilino",
                      *       "morador_habilitado": true,
                      *       "contrato_fim": "2027-06-30",
+                     *       "contrato_vence_em_dias": 232,
                      *       "responsavel_financeiro": {
                      *         "ordinarias": true,
                      *         "extraordinarias": false

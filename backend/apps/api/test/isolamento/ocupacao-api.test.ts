@@ -502,6 +502,22 @@ describe.each(['administradora', 'autogestao'] as const)('caminho feliz: %s', (p
     expect(await auditorias(s.c)).toEqual(depois);
   });
 
+  test('os ids da lista registram a saída do dependente e o retorno do proprietário', async () => {
+    const s = await cenario(perfil);
+    const casa = await residida(s);
+    ok(await desocupar(s, casa.u));
+    const lista = ok(await s.get('/vinculos?limite=100')).dados as {
+      id: string;
+      unidades: { vinculo_unidade_id: string }[];
+    }[];
+    const daLista = (p: Pessoa) =>
+      lista.find((v) => v.id === p.vinculo)!.unidades[0]!.vinculo_unidade_id;
+    ok(await mudanca(s, casa.u, daLista(casa.filho)), 201);
+    ok(await retorno(s, casa.u, daLista(casa.dono)));
+    expect((await abertos(casa.u)).map((l) => l.id)).toEqual([casa.vu]);
+    expect(await estado(casa.u)).toMatchObject({ s: 'residida_pelo_proprietario', h: casa.vu });
+  });
+
   test('encerramento mantém o inquilino habilitado e com acesso na carência', async () => {
     const s = await cenario(perfil);
     const casa = await residida(s);

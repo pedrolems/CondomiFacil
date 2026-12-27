@@ -1858,6 +1858,12 @@ paths:
                   - morador
                   inicio: '2026-03-01T00:00:00-03:00'
                   fim: null
+                  unidades:
+                  - vinculo_unidade_id: 0000002e-0000-4000-8000-00000000002e
+                    unidade_id: 0000001f-0000-4000-8000-00000000001f
+                    identificacao: '101'
+                    bloco_nome: Bloco A
+                    tipo_vinculo: proprietario_representante
                 paginacao:
                   proximo_cursor: null
                   tem_mais: false
@@ -1924,6 +1930,12 @@ paths:
                 - morador
                 inicio: '2026-03-01T00:00:00-03:00'
                 fim: null
+                unidades:
+                - vinculo_unidade_id: 0000002e-0000-4000-8000-00000000002e
+                  unidade_id: 0000001f-0000-4000-8000-00000000001f
+                  identificacao: '101'
+                  bloco_nome: Bloco A
+                  tipo_vinculo: proprietario_representante
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -11004,6 +11016,7 @@ components:
       - nome
       - email
       - inicio
+      - unidades
       properties:
         id:
           allOf:
@@ -11033,6 +11046,42 @@ components:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
           - type: 'null'
+        unidades:
+          type: array
+          description: Vínculos da pessoa com unidades que ainda não foram encerrados (vazio para quem não tem unidade). Não equivale a acesso vigente; inquilino e dependentes além da carência do contrato não aparecem.
+          items:
+            $ref: '#/components/schemas/VinculoDeUnidadeAdministradora'
+    VinculoDeUnidadeAdministradora:
+      type: object
+      required:
+      - vinculo_unidade_id
+      - unidade_id
+      - identificacao
+      - bloco_nome
+      - tipo_vinculo
+      properties:
+        vinculo_unidade_id:
+          allOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+          description: Identificador do vínculo da pessoa com a unidade (`vinculo_unidade`).
+        unidade_id:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        identificacao:
+          type: string
+          examples:
+          - '101'
+        bloco_nome:
+          oneOf:
+          - type: string
+          - type: 'null'
+          examples:
+          - Bloco A
+        tipo_vinculo:
+          type: string
+          enum:
+          - proprietario_representante
+          - inquilino
+          - dependente
     PreCadastroAdministradora:
       type: object
       required:

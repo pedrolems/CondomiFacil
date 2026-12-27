@@ -482,7 +482,8 @@ export const esquemaAdministradora = {
         "id",
         "nome",
         "email",
-        "inicio"
+        "inicio",
+        "unidades"
       ],
       "properties": {
         "id": {
@@ -530,6 +531,63 @@ export const esquemaAdministradora = {
             {
               "type": "null"
             }
+          ]
+        },
+        "unidades": {
+          "type": "array",
+          "description": "Vínculos da pessoa com unidades que ainda não foram encerrados (vazio para quem não tem unidade). Não equivale a acesso vigente; inquilino e dependentes além da carência do contrato não aparecem.",
+          "items": {
+            "$ref": "#/$defs/VinculoDeUnidadeAdministradora"
+          }
+        }
+      }
+    },
+    "VinculoDeUnidadeAdministradora": {
+      "type": "object",
+      "required": [
+        "vinculo_unidade_id",
+        "unidade_id",
+        "identificacao",
+        "bloco_nome",
+        "tipo_vinculo"
+      ],
+      "properties": {
+        "vinculo_unidade_id": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/Uuid"
+            }
+          ],
+          "description": "Identificador do vínculo da pessoa com a unidade (`vinculo_unidade`)."
+        },
+        "unidade_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "identificacao": {
+          "type": "string",
+          "examples": [
+            "101"
+          ]
+        },
+        "bloco_nome": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "Bloco A"
+          ]
+        },
+        "tipo_vinculo": {
+          "type": "string",
+          "enum": [
+            "proprietario_representante",
+            "inquilino",
+            "dependente"
           ]
         }
       }

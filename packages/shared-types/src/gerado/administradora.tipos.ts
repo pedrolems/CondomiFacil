@@ -683,6 +683,19 @@ export interface components {
             funcoes?: string[];
             inicio: components["schemas"]["DataHora"];
             fim?: components["schemas"]["DataHora"] | null;
+            /** @description Vínculos da pessoa com unidades que ainda não foram encerrados (vazio para quem não tem unidade). Não equivale a acesso vigente; inquilino e dependentes além da carência do contrato não aparecem. */
+            unidades: components["schemas"]["VinculoDeUnidadeAdministradora"][];
+        };
+        VinculoDeUnidadeAdministradora: {
+            /** @description Identificador do vínculo da pessoa com a unidade (`vinculo_unidade`). */
+            vinculo_unidade_id: components["schemas"]["Uuid"];
+            unidade_id: components["schemas"]["Uuid"];
+            /** @example 101 */
+            identificacao: string;
+            /** @example Bloco A */
+            bloco_nome: string | null;
+            /** @enum {string} */
+            tipo_vinculo: "proprietario_representante" | "inquilino" | "dependente";
         };
         PreCadastroAdministradora: {
             /** @example Ana Souza */
@@ -2176,7 +2189,16 @@ export interface operations {
                      *             "morador"
                      *           ],
                      *           "inicio": "2026-03-01T00:00:00-03:00",
-                     *           "fim": null
+                     *           "fim": null,
+                     *           "unidades": [
+                     *             {
+                     *               "vinculo_unidade_id": "0000002e-0000-4000-8000-00000000002e",
+                     *               "unidade_id": "0000001f-0000-4000-8000-00000000001f",
+                     *               "identificacao": "101",
+                     *               "bloco_nome": "Bloco A",
+                     *               "tipo_vinculo": "proprietario_representante"
+                     *             }
+                     *           ]
                      *         }
                      *       ],
                      *       "paginacao": {
@@ -2255,7 +2277,16 @@ export interface operations {
                      *         "morador"
                      *       ],
                      *       "inicio": "2026-03-01T00:00:00-03:00",
-                     *       "fim": null
+                     *       "fim": null,
+                     *       "unidades": [
+                     *         {
+                     *           "vinculo_unidade_id": "0000002e-0000-4000-8000-00000000002e",
+                     *           "unidade_id": "0000001f-0000-4000-8000-00000000001f",
+                     *           "identificacao": "101",
+                     *           "bloco_nome": "Bloco A",
+                     *           "tipo_vinculo": "proprietario_representante"
+                     *         }
+                     *       ]
                      *     }
                      */
                     "application/json": components["schemas"]["VinculoAdministradora"];

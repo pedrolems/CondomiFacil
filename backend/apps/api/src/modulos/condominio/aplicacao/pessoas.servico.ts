@@ -172,7 +172,7 @@ export class PessoasServico {
           ),
         );
       }
-      return this.comFuncoes(tx, momento, await q.execute());
+      return this.comFuncoes(tx, momento, await q.execute(), vencidos);
     });
   }
 
@@ -196,11 +196,9 @@ export class PessoasServico {
     const { id } = corpo as { id: string };
     return this.tenant.executar(ator, async (tx) => {
       const linha = await this.vinculos(tx, ator).where('vc.id', '=', id).executeTakeFirstOrThrow();
-      return (
-        await this.comFuncoes(tx, await momentoDoCondominio(tx, ator.condominioId, this.relogio), [
-          linha,
-        ])
-      )[0]!;
+      const momento = await momentoDoCondominio(tx, ator.condominioId, this.relogio);
+      const { vencidos } = await saidasPendentes(tx, ator.condominioId, momento);
+      return (await this.comFuncoes(tx, momento, [linha], vencidos))[0]!;
     });
   }
 
@@ -368,10 +366,37 @@ export class PessoasServico {
       inicio: Date;
       fim: Date | null;
     }[],
+    vencidos: { id: string }[],
   ): Promise<Vinculo[]> {
     if (!linhas.length) return [];
     const ids = linhas.map((l) => l.id);
     const unidades = await unidadesDosVinculos(tx, ids, fuso, agora);
+    // O que a administradora gerencia, com ou sem acesso hoje: por isso não vem de `unidades` acima.
+    let abertos = tx
+      .selectFrom('vinculo_unidade as vu')
+      .innerJoin('unidade as u', 'u.id', 'vu.unidade_id')
+      .leftJoin('bloco as b', 'b.id', 'u.bloco_id')
+      .where('vu.vinculo_condominio_id', 'in', ids)
+      .where('vu.fim', 'is', null)
+      .orderBy('b.nome')
+      .orderBy('u.identificacao')
+      .orderBy('vu.id')
+      .select([
+        'vu.vinculo_condominio_id',
+        'vu.id as vinculo_unidade_id',
+        'vu.unidade_id',
+        'u.identificacao',
+        'b.nome as bloco_nome',
+        'vu.tipo as tipo_vinculo',
+      ]);
+    if (vencidos.length) {
+      abertos = abertos.where(
+        'vu.id',
+        'not in',
+        vencidos.map((v) => v.id),
+      );
+    }
+    const vinculosDeUnidade = await abertos.execute();
     const funcionarios = await tx
       .selectFrom('funcionario')
       .where('vinculo_condominio_id', 'in', ids)
@@ -403,6 +428,13 @@ export class PessoasServico {
         funcoes: FUNCOES.filter((f) => tem.has(f)),
         inicio: l.inicio.toISOString(),
         fim: l.fim?.toISOString() ?? null,
+        unidades: de(vinculosDeUnidade).map((u) => ({
+          vinculo_unidade_id: u.vinculo_unidade_id,
+          unidade_id: u.unidade_id,
+          identificacao: u.identificacao,
+          bloco_nome: u.bloco_nome,
+          tipo_vinculo: u.tipo_vinculo as Vinculo['unidades'][number]['tipo_vinculo'],
+        })),
       };
     });
   }

@@ -260,6 +260,13 @@ interface Vinculo {
   nome: string;
   email: string;
   funcoes: string[];
+  unidades: {
+    vinculo_unidade_id: string;
+    unidade_id: string;
+    identificacao: string;
+    bloco_nome: string | null;
+    tipo_vinculo: string;
+  }[];
 }
 async function criado(r: Promise<request.Response>) {
   const res = await r;
@@ -468,11 +475,15 @@ describe('conta', () => {
 
   test('reenvio com a mesma chave: mesma resposta, uma auditoria, guarda só com o id', async () => {
     const s = await cenario();
-    const b = corpo();
+    const u = await unidade(s.c);
+    const b = morador(u);
     const chave = randomUUID();
     const um = await criado(s.pre(b, chave));
     const dois = await criado(s.pre(b, chave));
     expect(dois).toEqual(um);
+    expect(um.unidades).toMatchObject([
+      { unidade_id: u, bloco_nome: null, tipo_vinculo: 'proprietario_representante' },
+    ]);
     expect((await contagem(s.c))!.auditoria).toBe(1);
     const [g] = await su`select resposta from condomifacil.requisicao_idempotente
       where condominio_id = ${s.c}`;
@@ -627,6 +638,12 @@ describe('locação', () => {
         outroLaco.filho.vinculo,
       ].sort(),
     );
+    // A unidade alugada vencida não vem, mesmo para quem segue na lista.
+    const lista = await listar(s);
+    const unidadesDe = (id: string) => lista.find((v) => v.id === id)!.unidades;
+    expect(unidadesDe(outroLaco.inquilino.vinculo).map((x) => x.unidade_id)).toEqual([casa]);
+    expect(unidadesDe(outroLaco.filho.vinculo)).toEqual([]);
+    expect(unidadesDe(a.filho.vinculo)).toEqual([]);
   });
 
   test('além da carência, as unidades mostram o que a D6 gravaria, sem gravar', async () => {
@@ -709,6 +726,28 @@ describe('locação', () => {
 });
 
 describe('lista', () => {
+  test('cada pessoa com todas as unidades não encerradas, por bloco e identificação', async () => {
+    const s = await cenario();
+    const casa = await residida(s);
+    const outra = await unidade(s.c);
+    const [bloco] = await fx<{ id: string }[]>`
+      insert into condomifacil.bloco (condominio_id, nome) values (${s.c}, 'Bloco A') returning id`;
+    await fx`update condomifacil.unidade set bloco_id = ${bloco!.id} where id = ${casa.u}`;
+    await criado(s.pre(morador(outra, { email: casa.dono.email })));
+    const func = await criado(s.pre(corpo({ tipo: 'funcionario', setor: 'limpeza' })));
+
+    const lista = conforme('administradora', 'ListarVinculos', 200, await s.get('/vinculos'));
+    const de = (id: string) => (lista.dados as Vinculo[]).find((v) => v.id === id)!.unidades;
+    expect(de(func.id)).toEqual([]);
+    expect(de(casa.dono.vinculo)).toMatchObject([
+      { vinculo_unidade_id: casa.vu, unidade_id: casa.u, bloco_nome: 'Bloco A' },
+      { unidade_id: outra, bloco_nome: null },
+    ]);
+    // O filtro escolhe a pessoa, não recorta as unidades dela.
+    const [filtrado] = await listar(s, `&unidade_id=${outra}`);
+    expect(filtrado!.unidades).toEqual(de(casa.dono.vinculo));
+  });
+
   test('busca literal, ordenação, cursor, só vigentes e sem anonimizados', async () => {
     const s = await cenario();
     const nomes = ['Bia_1', 'Bia%2', 'Caio', 'Caio', 'Dora'];
@@ -763,5 +802,10 @@ describe('lista', () => {
       expect([r.status, campos(r)]).toEqual([400, ['unidade_id']]);
     }
     expect((await cliente('administradora', b.c, a.p).get('/vinculos')).status).toBe(403);
+    // A mesma conta nos dois condomínios só mostra a unidade daquele em que se está.
+    const u = await unidade(a.c);
+    const emA = await criado(a.pre(morador(u, { email: casa.dono.email })));
+    const naLista = (await listar(a)).find((v) => v.id === emA.id)!;
+    for (const v of [emA, naLista]) expect(v.unidades.map((x) => x.unidade_id)).toEqual([u]);
   });
 });

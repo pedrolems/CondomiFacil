@@ -1,6 +1,6 @@
 # Pacote técnico da fase 2 — acesso, condomínio e permissões (RM-20 a RM-25)
 
-**Data:** 20/11/2026. **Atualizado em:** 27/12/2026 (decisões D32 a D34: posse marcada, início da substituição e regras de mandato e substituição, texto de `SUBSTITUICAO_SEM_SINDICO` e passo 8 da seção 6.1 implementado; decisão D31: cancelamento de mandato que ainda não começou; decisões D28 a D30: motivos em lista fechada, vacância do síndico com administradora e data de encerramento de mandato; decisões D26 e D27: convite de primeiro acesso e recusa de contrato com início futuro, passos 3 e 4 da seção 6.1; passos 2 a 7 da seção 6.1 implementados; antes, 26/12/2026, próximos passos do RM-21, seção 6.1; decisões D20 a D25: leitura de nome e e-mail, conta no pré-cadastro, pré-cadastro do proprietário na carência, aviso ao titular, lista de vínculos vigentes e limite do pré-cadastro; antes, 25/12/2026, decisões D10 a D14: contrato vencido, renovação, início da carência e dependentes do proprietário; decisões D4 a D9: carência, listar e renovar contratos e data futura no desligamento; encerramento sem data futura, carência no acesso e blocos e portarias no recorte do RM-21; data de saída do morador não pode ser futura; divergência C21-19 do bloco opcional resolvida; antes, 25/11/2026). **Autor do produto e responsável pelas decisões:** Pedro Lemos.
+**Data:** 20/11/2026. **Atualizado em:** 27/12/2026 (o que falta no RM-21, seção 6.1; decisões D32 a D34: posse marcada, início da substituição e regras de mandato e substituição, texto de `SUBSTITUICAO_SEM_SINDICO` e passo 8 da seção 6.1 implementado; decisão D31: cancelamento de mandato que ainda não começou; decisões D28 a D30: motivos em lista fechada, vacância do síndico com administradora e data de encerramento de mandato; decisões D26 e D27: convite de primeiro acesso e recusa de contrato com início futuro, passos 3 e 4 da seção 6.1; passos 2 a 7 da seção 6.1 implementados; antes, 26/12/2026, próximos passos do RM-21, seção 6.1; decisões D20 a D25: leitura de nome e e-mail, conta no pré-cadastro, pré-cadastro do proprietário na carência, aviso ao titular, lista de vínculos vigentes e limite do pré-cadastro; antes, 25/12/2026, decisões D10 a D14: contrato vencido, renovação, início da carência e dependentes do proprietário; decisões D4 a D9: carência, listar e renovar contratos e data futura no desligamento; encerramento sem data futura, carência no acesso e blocos e portarias no recorte do RM-21; data de saída do morador não pode ser futura; divergência C21-19 do bloco opcional resolvida; antes, 25/11/2026). **Autor do produto e responsável pelas decisões:** Pedro Lemos.
 
 **Estado:** fase 2 liberada por Pedro em 20/11/2026. **Pacote aprovado por Pedro em 21/11/2026, com todas as decisões E1 a E22 na opção A (E1, E6, E7 e E17 já aprovadas em A em 20/11/2026; as demais em 21/11/2026; seção 7).** O código de produto da fase 2 está liberado, na ordem RM-25 e RM-24, RM-20 e RM-21, RM-23 e RM-22, na branch `feat/fase-2-acesso`, com commit por pacote RM aprovado um a um por Pedro (E22). O recorte do MER, da política de acesso e do contrato descrito aqui vale pelo aceite em E1 (opção A); o restante desses documentos continua proposta não aceita. Nada aqui libera deploy no Render ou no Supabase, dados reais, integração com o Asaas, commit, push ou merge. O formato segue o [pacote da fase 1](pacote-tecnico-fase-1.md). As fontes são o [roadmap](../roadmap.md) (seções 5.5, 5.6, 5.8 e 7), os [resultados das PoCs P2 a P5](../03-arquitetura/criterios-de-poc.md) e os relatórios em `pocs/rm-16/*/RELATORIO.md`. RM-25 executado em 21/11/2026 (commit `b883ba8`); RM-24 executado em 23/11/2026. RM-20 executado em 24/11/2026 (commit `97a8b93`) e dado como concluído por Pedro em 25/11/2026, depois da prova E21 no iPhone.
 
@@ -211,6 +211,8 @@ Regras mantidas: a pasta organiza, não protege (backend 3.4); `dominio/` sem Ne
 
 **Situação em 26/12/2026:** itens 1 e 2 e parte 1 do item 3 enviados à `feat/fase-2-acesso` (até `1dbd817`). A parte 2 do item 3 (vínculos, pré-cadastro, ocupação e contratos de locação) está implementada, revisada e testada (267 testes com banco), com os dois commits aprovados por Pedro para a mesma branch.
 
+**Situação em 27/12/2026:** passos 1 a 8 implementados e enviados à `feat/fase-2-acesso` (código até `5fade2f`; protótipo alinhado em `0df8509`), com 332 testes com banco e o `pnpm check` passando na máquina local. **Retomar no passo 9.** O que falta está no fim desta seção.
+
 Seguir nesta ordem:
 
 1. **Commits da parte 2:** aprovados por Pedro (`docs(api): registrar decisões de pré-cadastro e alinhar contrato` e `feat(condominio): gerir pessoas, ocupação e contratos na API`). Concluído; seguir do passo 2.
@@ -221,12 +223,26 @@ Seguir nesta ordem:
 6. **Limite no cadastro de contrato:** manter o mesmo teto da D25, contando cada pessoa, e recusar com `400` o contrato com mais de 20 pessoas. Hoje ele recebe sempre `429`. **Implementado em 27/12/2026.** Texto aprovado por Pedro em 27/12/2026: "O máximo é de 20 pessoas: o inquilino e 19 dependentes."
 7. **Guia da API, seção 9:** nas operações da parte 2, repetir a mesma `Idempotency-Key` não repete o efeito, mas devolve o estado atual, e não a resposta original (a guarda não armazena nome nem e-mail). Ajustar a frase. **Implementado em 27/12/2026.**
 8. **Parte 3 do item 3:** funcionários, mandatos e substituição. Toda escrita que cria ou encerra vínculo precisa passar por `travarVinculos` (`unidade-em-uso.ts`). **Implementado em 27/12/2026:** listar e desligar funcionários, com recontratação de quem foi desligado (autorizada por Pedro); listar, registrar e encerrar mandatos (com a D29, D30 a D32); ativar, consultar e desativar a substituição (D33). As regras de mandato e substituição estão na D34; várias substituições agendadas em períodos separados seguem como Proposta (RN-CD-12). Próximo: passo 9.
-9. **Parte 4 do item 3:** consultas do morador e do proprietário não residente.
-10. **Itens 4 e 5 do RM-21:** telas mínimas e provas de ponta a ponta.
+9. **Parte 4 do item 3:** consultas do morador e do proprietário não residente: `moradorConsultarCondominio`, `moradorConsultarUnidadeAtiva` e `proprietarioNaoResidenteConsultarUnidade`. Conferir se cada perfil vê só o que a regra permite, inclusive que o proprietário não residente não veja a rotina do inquilino (RN-CD-19).
+10. **Itens 4 e 5 do RM-21:** telas mínimas (E12) e provas de ponta a ponta. Usar os textos aprovados no fluxo 4.4 e as listas de motivos dos fluxos 4.3 a 4.5.
 
 Os passos 2 a 6 mudam regra ou contrato: ao executá-los, atualizar a cadeia de rastreabilidade (RN, RF, US, fluxo e contrato).
 
 **A confirmar:** o campo `motivo` da mudança de morador e do encerramento é texto livre gravado na auditoria, que não se apaga; alguém pode escrever um nome ali. **Resolvido em 27/12/2026 pela D28:** o motivo passa a ser escolhido em lista fechada.
+
+**O que falta, registrado a pedido de Pedro em 27/12/2026** (além dos passos 9 e 10):
+
+| Tema | O que falta | Quando |
+| --- | --- | --- |
+| CI | Os commits de 27/12/2026 não passaram pelo CI do GitHub, que só roda com pull request aberto ou disparo manual; a última execução é de 25/12/2026 | Antes de integrar a branch |
+| Substituições agendadas | Aprovar ou ajustar a regra de várias em períodos separados, já no código e ainda Proposta (RN-CD-12) | Decisão de Pedro |
+| Reeleição | O parâmetro `mandato.reeleicao_permitida` existe, mas o registro de mandato não o confere, e o contrato não tem erro para isso (US-AD-06, RN-VO-05) | Decidir se entra no RM-21 ou com as eleições |
+| Mandato com data retroativa | Encerrar um mandato em data anterior ao início da substituição ligada a ele grava nela um fim anterior ao início, como se fosse uma agendada cancelada; a ativação continua na auditoria | Limitação conhecida; avaliar se incomoda |
+| Unidade do mandato | A conferência aceita o vínculo de inquilino que já passou da carência, enquanto a saída não é gravada (D6) | Corrigir ou aceitar antes do piloto |
+| Vacância e emergência na autogestão | Exigem comprovação e validação independente (RN-CD-12, RN-VO-15) | RM-22 |
+| E-mail real | O envio usa só a caixa falsa (E14); falta o adaptador do Resend. O aviso a quem já tem conta ativa também falta, com texto a aprovar (D23) | Antes do primeiro dado real |
+| Protótipo | O aviso "Convite enviado" aparece mesmo para quem já ativou a conta; não há tela para registrar mandato novo (D32); em 390 px, o formulário da administradora encosta na borda e o nome do condomínio quebra no topo; o leitor de tela não foi testado | Com as telas do passo 10 |
+| Documentos desatualizados | `AGENTS.md` ainda aponta o RM-21 como próximo passo; `docs/05-backend/api/README.md` diz que não existe backend; o ADR-015 diz que não há gerador | Pedir autorização a Pedro |
 
 ## 7. Decisões E1 a E22 — aprovadas (opção A)
 

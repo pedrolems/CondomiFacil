@@ -22,17 +22,28 @@ export interface FimDaLocacao {
   fimContratual: string | null;
 }
 
-/** Último dia (aaaa-mm-dd) em que ainda entra, no fuso do condomínio; null sem fim à vista. */
-export function ultimoDiaDeAcesso(
+/**
+ * Último dia (aaaa-mm-dd) da locação, sem a carência: o que veio primeiro entre o vencimento e o
+ * encerramento (D35); null sem fim à vista.
+ */
+export function fimDaLocacao(
   fuso: string,
   { encerradoEm, fimContratual }: FimDaLocacao,
-  diasDeCarencia: number,
 ): string | null {
   // O encerramento de um dia passado é gravado como o início do dia seguinte: vale o instante anterior.
   const encerramento = encerradoEm && dataLocal(new Date(encerradoEm.getTime() - 1), fuso);
   const vencimento = fimContratual && somarDias(fimContratual, -1);
   // O menor dos dois: encerramento registrado tarde nunca amplia nem reabre o acesso.
-  const ultimoDia = [encerramento, vencimento].filter((d) => d !== null).sort()[0];
+  return [encerramento, vencimento].filter((d) => d !== null).sort()[0] ?? null;
+}
+
+/** Último dia (aaaa-mm-dd) em que ainda entra, no fuso do condomínio; null sem fim à vista. */
+export function ultimoDiaDeAcesso(
+  fuso: string,
+  fim: FimDaLocacao,
+  diasDeCarencia: number,
+): string | null {
+  const ultimoDia = fimDaLocacao(fuso, fim);
   return ultimoDia ? somarDias(ultimoDia, diasDeCarencia) : null;
 }
 

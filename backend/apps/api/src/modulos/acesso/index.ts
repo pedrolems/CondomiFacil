@@ -18,7 +18,13 @@ export {
   diasDeCarencia,
   unidadesDosVinculos,
 } from './aplicacao/contexto.servico.js';
-export { dataLocal, dentroDaCarencia, somarDias, ultimoDiaDeAcesso } from './dominio/carencia.js';
+export {
+  dataLocal,
+  dentroDaCarencia,
+  fimDaLocacao,
+  somarDias,
+  ultimoDiaDeAcesso,
+} from './dominio/carencia.js';
 export type { ContextoDoCondominio, Modalidade, Papel, RegraDeAcesso } from './dominio/contexto.js';
 export {
   FONTE_PAPEL_ADMINISTRADORA,

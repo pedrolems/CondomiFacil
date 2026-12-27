@@ -2,6 +2,7 @@ import { Module, type DynamicModule } from '@nestjs/common';
 import { Idempotencia } from '../../compartilhado/idempotencia/index.js';
 import { AuditoriaModule } from '../auditoria/index.js';
 import { RELOGIO, relogioDoSistema, type Relogio } from '../autenticacao/index.js';
+import { ConsultasDoTitularServico } from './aplicacao/consultas-do-titular.servico.js';
 import { ContratosServico } from './aplicacao/contratos.servico.js';
 import { EstruturaServico } from './aplicacao/estrutura.servico.js';
 import { FuncionariosServico } from './aplicacao/funcionarios.servico.js';
@@ -27,6 +28,7 @@ export class CondominioModule {
         FuncionariosServico,
         MandatosServico,
         SubstituicaoServico,
+        ConsultasDoTitularServico,
       ],
       exports: [
         EstruturaServico,
@@ -36,6 +38,7 @@ export class CondominioModule {
         FuncionariosServico,
         MandatosServico,
         SubstituicaoServico,
+        ConsultasDoTitularServico,
       ],
     };
   }

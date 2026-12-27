@@ -174,7 +174,7 @@ export const esquemaMorador = {
           "oneOf": [
             {
               "type": "string",
-              "description": "Só para inquilino e dependente: fim vigente do contrato de locação; nulo em prazo indeterminado (RN-CD-20, RN-CD-22).",
+              "description": "Só para inquilino e dependente do inquilino: último dia do contrato de locação (inclusivo, no fuso do condomínio); nulo em prazo indeterminado (RN-CD-20, RN-CD-22). Terminado e ainda na carência: a data em que terminou de fato, a que veio primeiro entre o vencimento e o encerramento (D35).",
               "format": "date"
             },
             {
@@ -184,7 +184,7 @@ export const esquemaMorador = {
         },
         "responsavel_financeiro": {
           "type": "object",
-          "description": "Se o usuário é o responsável financeiro de cada tipo de despesa (RN-FI-03). Não revela quem é o responsável quando não é o usuário.",
+          "description": "Se o usuário é o responsável financeiro de cada tipo de despesa (RN-FI-03). Não revela quem é o responsável quando não é o usuário. Até a cobrança existir, vale o padrão da RN-FI-03 (D36): morador habilitado proprietário, as duas; habilitado inquilino, só as ordinárias; quem não é habilitado, nenhuma.",
           "required": [
             "ordinarias",
             "extraordinarias"

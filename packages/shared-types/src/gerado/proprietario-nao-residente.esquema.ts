@@ -62,7 +62,8 @@ export const esquemaProprietarioNaoResidente = {
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Último dia do contrato (inclusivo, no fuso do condomínio); nulo em prazo indeterminado ou unidade desocupada. Terminado e ainda na carência, a data em que terminou de fato, a que veio primeiro entre o vencimento e o encerramento (D35)."
         },
         "contrato_vence_em_dias": {
           "oneOf": [
@@ -72,7 +73,8 @@ export const esquemaProprietarioNaoResidente = {
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Dias de hoje até `contrato_fim`, 0 no último dia; nulo depois de terminado (nunca negativo), em prazo indeterminado ou unidade desocupada (D35)."
         }
       }
     },

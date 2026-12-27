@@ -39,7 +39,9 @@ export interface components {
             situacao_ocupacao: "alugada" | "desocupada";
             /** @description Início do contrato de locação vigente (RN-CD-19); nulo em unidade desocupada (C21-24). */
             contrato_inicio?: components["schemas"]["Data"] | null;
+            /** @description Último dia do contrato (inclusivo, no fuso do condomínio); nulo em prazo indeterminado ou unidade desocupada. Terminado e ainda na carência, a data em que terminou de fato, a que veio primeiro entre o vencimento e o encerramento (D35). */
             contrato_fim?: components["schemas"]["Data"] | null;
+            /** @description Dias de hoje até `contrato_fim`, 0 no último dia; nulo depois de terminado (nunca negativo), em prazo indeterminado ou unidade desocupada (D35). */
             contrato_vence_em_dias?: number | null;
         };
         /**

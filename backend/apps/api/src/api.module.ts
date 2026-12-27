@@ -15,6 +15,8 @@ import { MandatosAdministradoraController } from './interfaces/http/administrado
 import { OcupacaoAdministradoraController } from './interfaces/http/administradora/ocupacao.controller.js';
 import { PessoasAdministradoraController } from './interfaces/http/administradora/pessoas.controller.js';
 import { SubstituicaoAdministradoraController } from './interfaces/http/administradora/substituicao.controller.js';
+import { ConsultasMoradorController } from './interfaces/http/morador/consultas.controller.js';
+import { ConsultasProprietarioNaoResidenteController } from './interfaces/http/proprietario-nao-residente/consultas.controller.js';
 import { AcessoController } from './interfaces/http/comum/acesso.controller.js';
 import { EuController } from './interfaces/http/comum/eu.controller.js';
 import { AcessoModule } from './modulos/acesso/index.js';
@@ -46,7 +48,7 @@ export interface OpcoesDaApi {
   logger?: LoggerJson;
 }
 
-/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação, funcionários, mandatos e substituição). `ApiModule` sozinho segue sem banco (testes de saúde). */
+/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação, funcionários, mandatos, substituição e consultas do morador e do proprietário não residente). `ApiModule` sozinho segue sem banco (testes de saúde). */
 @Module({})
 export class ApiComBancoModule {
   static registrar(o: OpcoesDaApi): DynamicModule {
@@ -75,6 +77,8 @@ export class ApiComBancoModule {
         MandatosAdministradoraController,
         SubstituicaoAdministradoraController,
         SubstituicaoSindicoController,
+        ConsultasMoradorController,
+        ConsultasProprietarioNaoResidenteController,
       ],
     };
   }

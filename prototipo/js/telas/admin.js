@@ -222,19 +222,28 @@ def('admin', 'unidade', 'Detalhe da unidade', 'Cadastros (4.5)', ctx => {
   const ord = inq ? [inq.nome + ' · inquilino (padrão)', u.prop + ' · proprietário'] : [u.prop + (u.des ? ' · proprietário (padrão)' : ' · morador habilitado (padrão)')];
   const ext = inq ? [u.prop + ' · proprietário (padrão)', inq.nome + ' · inquilino'] : ord;
   const setInq = v => { if (u.P) { if (v) u.P.inq = v; u.P.desocupada = !v; } else { u.inq = v; u.des = !v; } };
-  const novoInq = () => sheet(() => `<h2 class="t-title-md">Cadastrar inquilino</h2>${field('Nome', input('in'))}${field('E-mail', input('ie', { type: 'email' }))}
-    <div class="grid-2">${field('Início do contrato', input('iini', { type: 'date', value: FORM.iini ?? '2026-12-01' }))}${field('Fim do contrato', input('ifim', { type: 'date', value: FORM.ifim ?? '2027-11-30' }), { help: 'Em branco: prazo indeterminado.' })}</div>
-    ${field('Dependentes (opcional)', input('idep', { ph: 'Nomes separados por vírgula' }))}
-    <div class="card t-body-sm"><b>O que acontece</b><ul style="margin:4px 0 0;padding-left:18px"><li>O inquilino passa a ser o morador habilitado e recebe o convite de primeiro acesso.</li><li>${esc(u.prop)} passa a proprietário não residente e continua votando.</li><li>Responsáveis sugeridos: inquilino nas ordinárias, proprietário nas extraordinárias.</li></ul></div>
+  const novoInq = () => {
+    const erro = {};
+    FORM.iini = HOJE_PROTO;
+    FORM.ifim = '2027-11-30';
+    const abrir = () => sheet(() => `<h2 class="t-title-md">Cadastrar inquilino</h2>${field('Nome', input('in'))}${field('E-mail', input('ie', { type: 'email' }))}
+    <div class="grid-2">${campoData('iini', 'Início do contrato', erro.ini)}${field('Fim do contrato', input('ifim', { type: 'date', attr: erro.fim ? 'aria-invalid="true"' : '' }), { error: erro.fim, help: 'Em branco: prazo indeterminado.', for: 'f-ifim' })}</div>
+    ${field('Dependentes (opcional)', input('idep', { ph: 'Nomes separados por vírgula', attr: erro.dep ? 'aria-invalid="true"' : '' }), { error: erro.dep, for: 'f-idep' })}
+    <div class="card t-body-sm"><b>O que acontece</b><ul style="margin:4px 0 0;padding-left:18px"><li>O inquilino passa a ser o morador habilitado e, se ainda não ativou a conta, recebe o convite de primeiro acesso.</li><li>${esc(u.prop)} passa a proprietário não residente e continua votando.</li><li>Responsáveis sugeridos: inquilino nas ordinárias, proprietário nas extraordinárias.</li></ul></div>
     ${btn('Salvar e enviar convite', { block: true, on: () => {
-      const ini = FORM.iini ?? '2026-12-01', fim = FORM.ifim ?? '2027-11-30';
+      const ini = FORM.iini, fim = FORM.ifim, dependentes = (FORM.idep || '').split(',').map(x => x.trim()).filter(Boolean);
       if (!(FORM.in || '').trim()) { toast('Informe o nome do inquilino.'); return; }
-      if (fim && fim <= ini) { toast('A data de fim precisa ser depois do início do contrato.'); return; }
+      erro.ini = erroData(ini);
+      erro.fim = !fim ? '' : fim < ini ? 'A data de fim do contrato não pode ser anterior à de início.' : fim < HOJE_PROTO ? 'A data de fim do contrato não pode estar no passado.' : '';
+      erro.dep = dependentes.length > 19 ? 'O máximo é de 20 pessoas: o inquilino e 19 dependentes.' : '';
+      if (erro.ini || erro.fim || erro.dep) { abrir(); return; }
       cortarAcesso(u, un);
-      setInq({ nome: FORM.in, ini: dbr(ini), fim: fim ? dbr(fim) : 'prazo indeterminado', dias: 390, dependentes: (FORM.idep || '').split(',').map(x => x.trim()).filter(Boolean) });
+      setInq({ nome: FORM.in, ini: dbr(ini), fim: fim ? dbr(fim) : 'prazo indeterminado', dias: 390, dependentes });
       S.moradores.push({ nome: FORM.in, un, papel: 'Inquilino · Morador habilitado · Responsável pelas ordinárias', email: FORM.ie || '', ativo: true });
       closeLayer(); resetForm(); rerender(); toast('Inquilino cadastrado. Convite de primeiro acesso enviado.');
     } })}`);
+    abrir();
+  };
   const renovar = () => {
     let erro = '';
     FORM.rnf = '2028-01-31';

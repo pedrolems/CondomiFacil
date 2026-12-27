@@ -15,7 +15,7 @@ import { lerConfig } from '../../src/compartilhado/config/config.js';
 import { LoggerJson } from '../../src/compartilhado/logger/index.js';
 import type { OpcoesDoBanco } from '../../src/compartilhado/tenant/index.js';
 import { FONTE_PAPEL_ADMINISTRADORA } from '../../src/modulos/acesso/index.js';
-import { lerConfigAcesso } from '../../src/modulos/autenticacao/index.js';
+import { lerConfigAcesso, RELOGIO } from '../../src/modulos/autenticacao/index.js';
 import { amb, bancoMigrado } from './apoio.js';
 
 const BANCO = 'condomifacil_teste_ocupacao_api';
@@ -39,6 +39,8 @@ const log: string[] = [];
 let app: INestApplication;
 let hash: string;
 let n = 0;
+/** Quanto o relógio da API está atrás do relógio do banco. */
+let atrasoMs = 0;
 
 // ---- aplicação ----
 async function criarApp(limite: string) {
@@ -60,6 +62,8 @@ async function criarApp(limite: string) {
   });
   const nova = (
     await Test.createTestingModule({ imports: [modulo] })
+      .overrideProvider(RELOGIO)
+      .useValue({ agora: () => new Date(Date.now() - atrasoMs) })
       .overrideProvider(FONTE_PAPEL_ADMINISTRADORA)
       .useValue({
         ehDaAdministradora: (_tx: unknown, usuarioId: string) =>
@@ -954,6 +958,7 @@ describe('simultâneos, reenvio e dados pessoais', () => {
     await token(s.p);
     const obs = conectar(amb, 'postgres', BANCO);
     let pedido: Promise<request.Response> | undefined;
+    atrasoMs = 50;
     try {
       await fx.begin(async (tx) => {
         await tx`select id from condomifacil.unidade where id = ${casa.u} for update`;
@@ -979,6 +984,8 @@ describe('simultâneos, reenvio e dados pessoais', () => {
       });
     } finally {
       await obs.end();
+      await pedido?.catch(() => {});
+      atrasoMs = 0;
     }
     ok(await pedido!, 201);
     expect((await estado(casa.u)).episodios).toBe(2);

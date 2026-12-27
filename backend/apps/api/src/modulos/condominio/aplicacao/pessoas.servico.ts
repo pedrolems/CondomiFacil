@@ -17,6 +17,7 @@ import { registrarConvite } from '../eventos/publicados/convite-de-acesso.js';
 import { acharOuCriarConta, pessoaDoCorpo, vinculoVigente } from './conta.js';
 import { invalido, texto, uuidDoCorpo, type Ator, type Pagina } from './estrutura.servico.js';
 import {
+  abrirEpisodios,
   abrirUnidade,
   momentoDoCondominio,
   saidasPendentes,
@@ -331,10 +332,7 @@ export class PessoasServico {
       .executeTakeFirstOrThrow();
     // O dependente mora na unidade: abre o período de residência (MER, episodio_moradia).
     if (responsavel) {
-      await tx
-        .insertInto('episodio_moradia')
-        .values({ condominio_id: c, vinculo_unidade_id: id, inicio: agora })
-        .execute();
+      await abrirEpisodios(tx, c, [id], agora);
     }
   }
 

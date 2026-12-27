@@ -5,19 +5,21 @@
 const GES = ['sindico', 'subsindico'];
 const R = n => CUR.p + '/' + n;
 const isSub = () => CUR.p === 'subsindico';
-const plena = () => { atualizarSubstituicao(); return !(S.autogestao.ativa && S.autogestao.semGestor) && (!isSub() || S.substituicao); };
-const julgaveis = () => (S.governanca.julgador ? S.julgar : []).filter(j => !j.atribuicaoEncerrada).filter(j => isSub() ? (j.contraSindico || S.substituicao) : !j.contraSindico);
+const plena = () => { atualizarSubstituicao(); return !(S.autogestao.ativa && S.autogestao.semGestor) && (isSub() ? subAtua() : !saiu('Síndico')); };
+const julgaveis = () => (S.governanca.julgador ? S.julgar : []).filter(j => !j.atribuicaoEncerrada).filter(j => isSub() ? !saiu('Subsínd') && (j.contraSindico || subAtua()) : !saiu('Síndico') && !j.contraSindico);
+const semMandato = () => saiu(isSub() ? 'Subsínd' : 'Síndico');
 const soSindico = (titulo, back) => ({ tab: 'gestao', top: { title: titulo, back: R(back || 'gestao') },
-  body: empty('lock', 'Esta função é do síndico. Você passa a ter acesso quando a substituição pelo subsíndico estiver ativa.') });
+  body: empty('lock', !isSub() && saiu('Síndico') ? 'Seu mandato de síndico foi encerrado.' : 'Esta função é do síndico. Você passa a ter acesso quando a substituição pelo subsíndico estiver ativa.') });
 
 def(GES, 'gestao', 'Gestão', 'Gestão', () => {
+  if (semMandato()) return { tab: 'gestao', top: { title: 'Gestão' }, body: empty('lock', 'Seu mandato foi encerrado.') };
   const abertas = julgaveis().filter(j => !['Validada', 'Negada', 'Encerrada'].includes(j.estado)).length;
   const manut = S.chamados.filter(c => c.tipo === 'manutencao' && c.estado !== 'Concluído');
   const fora = S.chamados.filter(c => c.fora && c.estado !== 'Concluído');
   const pend = S.rascunhos.filter(r => r.estado === 'Aguardando o síndico').length;   // RN-CO-05
   const baixas = avalTodas().filter(a => a.nota <= 2 && a.dias <= 30).length;   // RN-CH-18
   const todos = [
-    ['scale', isSub() && !S.substituicao ? 'Reclamações contra o síndico' : 'Reclamações para julgar', 'julgar', abertas ? badge(String(abertas), 'warning') : ''],
+    ['scale', isSub() && !subAtua() ? 'Reclamações contra o síndico' : 'Reclamações para julgar', 'julgar', abertas ? badge(String(abertas), 'warning') : ''],
     ['wrench', 'Chamados de manutenção', 'manutencao', manut.some(c => c.fora) ? badge('Fora do prazo', 'danger') : badge(String(manut.length), 'info')],
     ['spray-can', 'Limpeza: fila do setor', 'limpeza-painel', fora.filter(c => c.tipo === 'limpeza').length ? badge('Fora do prazo', 'danger') : ''],
     ['star', 'Avaliações do atendimento', 'avaliacoes', baixas ? badge(baixas + (baixas > 1 ? ' avaliações baixas' : ' avaliação baixa'), 'warning') : ''],
@@ -31,7 +33,7 @@ def(GES, 'gestao', 'Gestão', 'Gestão', () => {
     ['calendar-x', 'Cancelar pelo condomínio', 'cancelamentos', ''],
     ['flag', 'Denúncias recebidas', 'denuncias', ''],
     ['package', 'Encomendas com prazo vencido', 'encomendas-vencidas', badge(String(S.encomendas.filter(e => e.estado === 'Prazo vencido').length), 'warning')],
-    ['user-round-cog', 'Substituição pelo subsíndico', 'substituicao', S.substituicao ? badge('Ativa', 'info') : isSub() ? badge('Inativa', 'neutral') : ''],
+    ['user-round-cog', 'Substituição pelo subsíndico', 'substituicao', S.substituicao ? badge('Ativa', 'info') : S.periodoSubstituicao ? badge('Agendada', 'warning') : isSub() ? badge('Inativa', 'neutral') : ''],
   ];
   // Dia a dia do subsíndico: julgar contra o síndico, acompanhar manutenção, sugerir comunicados, votos presenciais e encomendas vencidas
   const DIA = ['julgar', 'manutencao', 'comunicados', 'reunioes', 'encomendas-vencidas', 'substituicao', 'denuncias', 'procedimentos'];
@@ -39,6 +41,7 @@ def(GES, 'gestao', 'Gestão', 'Gestão', () => {
   return {
     tab: 'gestao', top: { title: 'Gestão', actions: [{ icon: 'bell', label: 'Notificações', on: R('notificacoes'), dot: true }] }, flush: true,
     body: `${isSub() ? `<div class="pad" style="padding-bottom:0">${S.substituicao ? banner('info', 'user-round-cog', 'Substituição ativa com início/fim registrados: termina automaticamente na data prevista ou no retorno registrado. Tudo o que fizer fica registrado.', { inline: true })
+        : subAssume() ? banner('info', 'user-round-cog', 'O mandato do síndico foi encerrado. Você tem as funções de síndico, exceto acionar a substituição, até começar um novo mandato.', { inline: true })
         : banner('info', 'info', 'Você vê as funções de gestão da subsíndica. As demais aparecem quando a substituição estiver ativa.', { inline: true })}</div>` : ''}
       <div class="pad" style="padding-bottom:0"><div class="kpis" style="grid-template-columns:1fr 1fr;gap:8px">
         <div class="kpi"><div class="t-caption muted">Seu score</div><div class="v">${isSub() ? 88 : 72}</div></div>
@@ -54,7 +57,7 @@ def(GES, 'julgar', 'Reclamações para julgar', 'Reclamações (9.2)', () => {
   if (ord === 'score') list = list.slice().sort((a, b) => a.alvo.score - b.alvo.score);
   return {
     tab: 'gestao', top: { title: 'Para julgar', back: R('gestao') }, flush: true,
-    body: `${isSub() && !S.substituicao ? `<div class="pad" style="padding-bottom:0">${banner('info', 'scale', 'Você julga as reclamações contra o síndico e os recursos de decisões dele. Na substituição, julga todas, menos as contra você.', { inline: true })}</div>` : ''}<div class="pad stack-2"><div class="chips scroll">${['todas', 'Aberta', 'Em conversa com o alvo', 'Em recurso', 'Validada', 'Negada'].map(x => chip(x === 'todas' ? 'Todas' : x, f === x, () => { FORM.fj = x; rerender(); })).join('')}</div>
+    body: `${isSub() && !subAtua() ? `<div class="pad" style="padding-bottom:0">${banner('info', 'scale', 'Você julga as reclamações contra o síndico e os recursos de decisões dele. Na substituição, julga todas, menos as contra você.', { inline: true })}</div>` : ''}<div class="pad stack-2"><div class="chips scroll">${['todas', 'Aberta', 'Em conversa com o alvo', 'Em recurso', 'Validada', 'Negada'].map(x => chip(x === 'todas' ? 'Todas' : x, f === x, () => { FORM.fj = x; rerender(); })).join('')}</div>
         <div class="row t-body-sm muted">${ic('sliders-horizontal')}Ordenar por ${chip('Data', ord === 'data', () => { FORM.oj = 'data'; rerender(); })}${chip('Score do alvo', ord === 'score', () => { FORM.oj = 'score'; rerender(); })}</div></div>
       <div class="list">${list.length ? list.map(j => row({ icon: 'scale', title: j.cat + ' · ' + j.alvo.un, sub: 'Aberta em ' + j.data + ' · gravidade ' + j.grav, right: badgeStack(st(j.estado, ['Validada', 'Negada'].includes(j.estado) ? 'neutral' : undefined), prazoBadge(j)), on: R('julgamento/') + j.id })).join('') : empty('scale', S.governanca.julgador ? 'Nenhuma reclamação com este filtro.' : 'Aguardando julgador elegível. Sem decisão ou penalidade automática pela espera.')}</div>`,
   };
@@ -190,6 +193,7 @@ def(GES, 'avaliacoes', 'Avaliações do atendimento', 'Avaliações do atendimen
 
 /* ---- Comunicados (10.1) ---- */
 def(GES, 'comunicado-novo', 'Novo comunicado', 'Comunicados (10.1)', () => {
+  if (!isSub() && saiu('Síndico')) return soSindico('Novo comunicado', 'gestao');
   const tipo = FORM.ktipo || 'geral', sug = !plena(), rasc = S.rascunhos.find(r => r.id === FORM.krasc);
   return {
     tab: 'gestao', top: { title: sug ? 'Sugerir comunicado' : 'Novo comunicado', back: R('comunicados') },
@@ -295,7 +299,7 @@ def(GES, 'solicitacao-nova', 'Nova solicitação', 'Solicitações (4.2)', () =>
 /* ---- Inadimplência (13.2) ---- */
 def(GES, 'inadimplencia', 'Inadimplência', 'Cobrança (13.2)', () => !plena() ? soSindico('Inadimplência') : ({
   tab: 'gestao', top: { title: 'Inadimplência', back: R('gestao') }, flush: true,
-  body: `<div class="pad">${banner('info', 'lock', isSub() ? 'Na substituição, só você e a administradora veem esta tela.' : 'Só você e a administradora veem esta tela.', { inline: true })}</div>
+  body: `<div class="pad">${banner('info', 'lock', isSub() ? (S.substituicao ? 'Na substituição, só você e a administradora veem esta tela.' : 'Com as funções de síndico, só você e a administradora veem esta tela.') : 'Só você e a administradora veem esta tela.', { inline: true })}</div>
     <div class="list">${S.inad.map(u => row({ icon: 'house', title: u.un, sub: `${u.resp} · ${u.cobr} ${u.cobr > 1 ? 'cobranças' : 'cobrança'}`, right: `<span class="stack-2" style="align-items:flex-end"><b class="num">${money(u.valor)}</b>${badge(u.dias + ' dias', 'danger')}</span>` })).join('')}</div>
     <div class="pad stack-2">${btn('Exportar CSV', { v: 'secondary', icon: 'download', block: true, on: () => toast('inadimplencia-novembro.csv baixado.') })}${btn('Solicitar cobrança extra', { v: 'text', block: true, on: () => sheet(`<h2 class="t-title-md">Solicitar cobrança extra</h2><p class="t-body-sm muted">A administradora lança a cobrança.</p>${field('Descrição', input('cxd', { ph: 'Ex.: Fundo de obras' }))}${field('Valor por unidade', input('cxv', { inputmode: 'decimal', ph: 'R$ 0,00' }))}${btn('Enviar solicitação', { block: true, on: () => { closeLayer(); toast('Solicitação de cobrança extra enviada.'); } })}`) })}</div>`,
 }));
@@ -306,29 +310,59 @@ def(GES, 'encomendas-vencidas', 'Encomendas com prazo vencido', 'Gestão', () =>
   body: `<div class="list">${S.encomendas.filter(e => e.estado === 'Prazo vencido' || e.estado === 'Devolvida').map(e => row({ icon: 'package', title: e.rem + ' · ' + e.un, sub: 'Chegou em ' + e.data + ' · mais de 30 dias', right: st(e.estado) })).join('')}</div>
     <div class="pad">${!plena() ? `<p class="help" style="margin:0">Avise o morador ou a portaria. Quem marca a devolução é o síndico.</p>` : S.encomendas.some(e => e.estado === 'Prazo vencido') ? btn('Marcar como devolvida', { v: 'secondary', block: true, on: () => { S.encomendas.forEach(e => { if (e.estado === 'Prazo vencido') e.estado = 'Devolvida'; }); rerender(); toast('Encomenda marcada como devolvida ao remetente.'); } }) : ''}</div>`,
 }));
-def(GES, 'substituicao', 'Substituição pelo subsíndico', 'Gestão', () => {
+/* Substituição do síndico: mesmo estado e mesmas telas de ação para administradora e síndico (fluxo 4.4) */
+const podeSubstituir = () => S.online && (CUR.p === 'admin' || (CUR.p === 'sindico' && plena()));
+const impedimentoSubstituicao = () => !mandatoVigente('Subsínd') ? (CUR.p === 'admin' ? 'O condomínio não tem subsíndico com mandato vigente.' : 'Substituição indisponível: o condomínio não tem subsíndico.')
+  : !mandatoVigente('Síndico') ? 'O condomínio não tem síndico com mandato vigente.' : '';
+function registrarAusencia() {
+  const erro = {};
+  FORM.sini = ''; FORM.sfim = ''; FORM.smot = '';
+  const abrir = () => sheet(() => `<h2 class="t-title-md">Registrar ausência do síndico</h2>
+    ${campoData('sini', 'Início (opcional)', erro.ini, `Vazio: começa agora. Hoje na simulação: ${dbr(hojeGestao())}.`)}
+    ${campoData('sfim', 'Fim previsto', erro.fim)}
+    ${listaMotivo('smot', 'Motivo (opcional)', ['Férias', 'Viagem', 'Afastamento temporário', 'Outro'])}
+    ${btn('Registrar ausência', { block: true, on: () => {
+      if (!podeSubstituir() || impedimentoSubstituicao()) return;
+      const hoje = hojeGestao(), ini = FORM.sini || hoje, fim = FORM.sfim;
+      const limite = [isoDe(mandatoVigente('Síndico').fim), isoDe(mandatoVigente('Subsínd').fim)].sort()[0];
+      erro.ini = ini < hoje ? 'O início não pode ser um dia anterior a hoje.' : '';
+      erro.fim = !fim ? 'Informe o fim previsto.' : fim <= ini ? 'O fim previsto precisa ser depois do início.' : fim > limite ? `O fim previsto não pode passar do fim dos mandatos (${dbr(limite)}).` : '';
+      if (erro.ini || erro.fim) { abrir(); return; }
+      S.periodoSubstituicao = { inicio: diaDe(ini), fim: diaDe(fim), motivo: FORM.smot };
+      atualizarSubstituicao();
+      registrarDecisao('Ausência programada fictícia', FORM.smot || 'Sem motivo informado');
+      closeLayer(); rerender(); toast(S.substituicao ? 'Substituição ativa.' : 'Substituição agendada.');
+    } })}`);
+  abrir();
+}
+function encerrarSubstituicao(acao) {
+  if (!podeSubstituir() || !S.periodoSubstituicao) return;
+  S.periodoSubstituicao = null; S.substituicao = false; registrarDecisao('Encerrar substituição fictícia', acao); rerender(); toast(acao + '.');
+}
+function painelSubstituicao() {
   atualizarSubstituicao();
-  const periodo = S.periodoSubstituicao;
-  const registrar = () => {
-    if (CUR.p !== 'sindico' || !S.online || !plena()) return;
-    S.periodoSubstituicao = { inicio: S.governanca.dia, fim: S.governanca.dia + 7 };
-    S.substituicao = true; registrarDecisao('Ausência programada fictícia', 'Início e fim registrados pelo titular; 7 dias no exemplo.'); rerender();
-  };
-  const encerrar = motivo => {
+  const periodo = S.periodoSubstituicao, age = CUR.p === 'admin' || CUR.p === 'sindico';
+  const [titulo, selo] = !periodo ? ['Substituição inativa', badge('Sem substituição', 'neutral', 'calendar-x')]
+    : S.substituicao ? ['Substituição vigente', badge('Vigente', 'info', 'calendar-check')] : ['Substituição agendada', badge('Agendada', 'warning', 'calendar-clock')];
+  const impedimento = !periodo && impedimentoSubstituicao();
+  return `${card({ icon: 'user-round-cog', title: titulo, body: 'Ausência programada com início e fim previsto. O acesso de substituição termina na data prevista ou no retorno registrado.', badge: selo })}
+    ${periodo ? row({ icon: 'calendar-range', title: dataGestao(periodo.inicio) + ' a ' + dataGestao(periodo.fim), sub: (periodo.motivo ? 'Motivo: ' + periodo.motivo + ' · ' : '') + 'Início inclusivo; o fim encerra o acesso · hoje: ' + dbr(hojeGestao()), noChev: true }) : ''}
+    ${impedimento ? banner('warning', 'triangle-alert', impedimento, { inline: true }) : ''}
+    ${age && !periodo ? btn('Registrar ausência', { disabled: !podeSubstituir() || !!impedimento, on: registrarAusencia }) : ''}
+    ${age && periodo ? btn(S.substituicao ? 'Registrar retorno' : 'Cancelar', { v: 'secondary', disabled: !podeSubstituir(), on: () => encerrarSubstituicao(S.substituicao ? 'Retorno registrado' : 'Substituição agendada cancelada') }) : ''}`;
+}
+def(GES, 'substituicao', 'Substituição pelo subsíndico', 'Gestão', () => {
+  const painel = painelSubstituicao();
+  const simular = () => {
     if (!S.online || !S.substituicao) return;
-    if (motivo === 'Retorno registrado' && CUR.p !== 'sindico') return;
-    if (motivo === 'Término previsto') S.governanca.dia = S.periodoSubstituicao.fim;
-    S.substituicao = false; registrarDecisao('Encerrar substituição fictícia', motivo); rerender();
+    S.governanca.dia = S.periodoSubstituicao.fim; atualizarSubstituicao(); registrarDecisao('Encerrar substituição fictícia', 'Término previsto'); rerender();
   };
-  return { tab: 'gestao', top: { title: 'Substituição', back: R('gestao') }, body: `<div class="stack">${card({ icon: 'user-round-cog', title: S.substituicao ? 'Substituição vigente' : 'Substituição inativa', body: 'Ausência programada registrada pelo titular com início e fim. O acesso de substituição termina na data prevista ou no retorno registrado. Emergência e vacância exigem comprovação e validação independente.', badge: badge(S.substituicao ? 'Ativa' : 'Inativa', 'neutral', 'calendar-clock') })}
-    ${periodo ? row({ icon: 'calendar-range', title: dataGestao(periodo.inicio) + ' a ' + dataGestao(periodo.fim), sub: 'Período fictício · início inclusivo; fim encerra o acesso · relógio: ' + dataGestao(S.governanca.dia), noChev: true }) : ''}
-    <p class="help">Simulação com dados fictícios: o exemplo registra ausência de 7 dias. Não é um prazo obrigatório para ausências reais.</p>
-    ${!isSub() && !S.substituicao ? btn('Registrar ausência fictícia de 7 dias', { disabled: !S.online || !plena(), on: registrar }) : ''}
-    ${S.substituicao ? `<div class="stack-2">${!isSub() ? btn('Registrar retorno do titular', { v: 'secondary', on: () => encerrar('Retorno registrado') }) : ''}${btn('Simular chegada do término previsto', { v: 'secondary', on: cenario(() => encerrar('Término previsto')) })}</div>` : ''}
-    <p class="help">O subsíndico consulta a vigência e não concede a própria substituição.</p></div>` };
+  return { tab: 'gestao', top: { title: 'Substituição', back: R('gestao') }, body: `<div class="stack">${painel}
+    ${S.substituicao ? btn('Simular chegada do término previsto', { v: 'secondary', on: cenario(simular) }) : ''}
+    <p class="help">Simulação com dados fictícios. Emergência e vacância exigem comprovação e validação independente. O subsíndico consulta a vigência e não concede a própria substituição.</p></div>` };
 });
 
 function triarManutencao(c, destino) {
-  if (!plena() || c?.tipo !== 'manutencao' || !['sindico', 'subsindico'].includes(CUR.p) || (CUR.p === 'subsindico' && !S.substituicao) || c.estado !== 'Reaberto' || !['Orçamento', 'Agendado'].includes(destino)) return false;
+  if (!plena() || c?.tipo !== 'manutencao' || !['sindico', 'subsindico'].includes(CUR.p) || (CUR.p === 'subsindico' && !subAtua()) || c.estado !== 'Reaberto' || !['Orçamento', 'Agendado'].includes(destino)) return false;
   c.estado = destino; c.triagem = { destino, autor: PROFILES[CUR.p].name, em: '12/11/2026' }; registrarDecisao('Triagem de manutenção ' + c.id, destino); rerender(); toast('Triagem registrada: ' + destino + '.'); return true;
 }

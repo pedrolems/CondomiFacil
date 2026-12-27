@@ -378,6 +378,10 @@ flowchart TD
 - Posse marcada: se o mandato do síndico atual não tem fim registrado, ou termina depois da posse, o próximo síndico não é registrado com antecedência; no dia da posse, a administradora encerra o atual e registra o novo.
 - O início da substituição é de hoje (qualquer horário, fuso do condomínio) em diante; dia anterior é recusado no campo do início.
 - Administradora registrando ausência em condomínio sem síndico vigente: "O condomínio não tem síndico com mandato vigente."
+- Textos aprovados por Pedro em 27/12/2026:
+  - Substituição: "O início não pode ser um dia anterior a hoje."; "Informe o fim previsto."; "O fim previsto não pode passar do fim dos mandatos (dd/mm/aaaa)."
+  - Encerramento de mandato: "A data não pode ser anterior ao início do mandato."; "Escolha o motivo."
+  - Quem saiu do cargo, ao abrir a Gestão: "Seu mandato foi encerrado."; o síndico, ao abrir uma função que era dele: "Seu mandato de síndico foi encerrado."
 
 **Autogestão — AG-07 C aceita em 17/11/2026 (RN-VO-15):** o registro do mandato se vincula ao resultado/posse eleitoral, com validação independente nas exceções e conflitos, inclusive contratação profissional, renúncia e destituição. Validadores, evidências e recuperação seguem RN 3.1; sem operador nomeado, somente simulação com dados fictícios. O interessado não valida o próprio poder e conduzir eleição não concede gestão geral. A comprovação de ausência/vacância segue RN-CD-12/3.1; o diagrama abaixo descreve a variante com administradora.
 

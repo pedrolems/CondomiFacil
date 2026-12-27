@@ -1,7 +1,7 @@
 /* Administradora — painel web (11.9): fluxos 4.1, 4.3, 4.4, 9.2, 11.2, 13.2 */
 'use strict';
 
-const podeCancelarCondominio = () => CUR.p === 'admin' || CUR.p === 'sindico' || (CUR.p === 'subsindico' && S.substituicao);
+const podeCancelarCondominio = () => CUR.p === 'admin' || (CUR.p === 'sindico' && !saiu('Síndico')) || (CUR.p === 'subsindico' && subAtua());
 
 def('admin', 'historico-vinculos', 'Vigência e histórico', 'Administração (4)', () => {
   if (CUR.p !== 'admin') return { body: empty('lock', 'Acesso restrito.') };
@@ -48,7 +48,7 @@ def(['admin', 'sindico', 'subsindico'], 'cancelamentos', 'Cancelamentos pelo con
 });
 
 def(['sindico', 'subsindico'], 'denuncias', 'Denúncias recebidas', 'Comunicação (10)', ctx => {
-  const atribuida = d => d.destinatario === 'sindico' ? (S.substituicao ? CUR.p === 'subsindico' : CUR.p === 'sindico') : d.destinatario === CUR.p;
+  const atribuida = d => d.destinatario === 'sindico' ? (subAtua() ? CUR.p === 'subsindico' : CUR.p === 'sindico' && !saiu('Síndico')) : d.destinatario === CUR.p;
   const list = S.complementacao.denuncias.filter(atribuida);
   const decidir = d => {
     if (!atribuida(d) || d.resultado) return;
@@ -161,8 +161,10 @@ def('admin', 'unidades', 'Unidades e moradores', 'Cadastros (4.3)', () => {
     const inquilino = /^Inquilin/.test(m.papel);
     let erro = '';
     FORM.msaida = HOJE_PROTO;
+    FORM.mmot = '';
     const abrir = () => sheet(() => `<h2 class="t-title-md">Registrar mudança de ${m.nome}</h2>
       ${campoData('msaida', 'Data de saída', erro)}
+      ${listaMotivo('mmot', 'Motivo (opcional)', ['Venda do imóvel', 'Mudança de endereço', 'Fim da locação', 'Cadastro errado', 'Outro'])}
       ${hab ? `${banner('warning', 'user-x', 'Escolha quem passa a responder pela unidade.', { inline: true })}${choice('novoHab', 'Lucas Lima', 'Lucas Lima')}${choice('novoHab', 'Novo morador (convite)', 'Novo morador (enviar convite)')}${choice('novoHab', 'desocupada', 'Marcar a unidade como desocupada')}` : ''}
       ${inquilino ? banner('info', 'key-round', 'Quem sai é o inquilino: o contrato de locação é encerrado na data da saída. Ele e os dependentes perdem o acesso na hora, sem carência.', { inline: true }) : ''}
       ${m.papel.includes('financeiro') ? `<div class="field"><span class="field-label">Defina o novo responsável financeiro</span><select class="select"><option>${FORM.novoHab || 'Novo morador habilitado'} (padrão)</option><option>Helena Duarte · proprietária</option></select></div>` : ''}
@@ -190,7 +192,9 @@ const UNI = {};
 /* Datas de locação e desligamento; "hoje" é HOJE_PROTO. O inquilino guarda ini/fim em dd/mm/aaaa. */
 const isoDe = br => /^\d{2}\/\d{2}\/\d{4}$/.test(br || '') ? br.split('/').reverse().join('-') : '';
 const erroData = (data, inicio) => !data ? 'Informe a data.' : data > HOJE_PROTO ? 'A data não pode ser futura.' : inicio && data < inicio ? 'A data de encerramento não pode ser anterior à de início do contrato.' : '';
-const campoData = (id, label, erro) => field(label, input(id, { type: 'date', attr: erro ? 'aria-invalid="true"' : '' }), { error: erro, for: 'f-' + id });
+const campoData = (id, label, erro, help) => field(label, input(id, { type: 'date', attr: erro ? `aria-invalid="true" aria-describedby="e-f-${id}"` : '' }), { error: erro, help, for: 'f-' + id });
+/* Motivo em lista fechada: "Outro" não abre texto */
+const listaMotivo = (id, label, opcoes, erro, vazio = 'Sem motivo') => field(label, `<select class="select" id="f-${id}" data-bind="${id}" ${erro ? `aria-invalid="true" aria-describedby="e-f-${id}"` : ''}><option value="">${vazio}</option>${opcoes.map(o => `<option ${FORM[id] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`, { error: erro, for: 'f-' + id });
 /* Fim da locação = o que vier primeiro entre encerramento e fim do contrato; o acesso vale até o fim do 7º dia depois */
 function locacao(inq) {
   const fim = isoDe(inq.fim), enc = inq.encerradoEm || '';
@@ -258,8 +262,10 @@ def('admin', 'unidade', 'Detalhe da unidade', 'Cadastros (4.5)', ctx => {
   const encerrar = () => {
     let erro = '';
     FORM.denc = HOJE_PROTO;
+    FORM.cmot2 = '';
     const abrir = () => sheet(() => `<h2 class="t-title-md">Encerrar o contrato de ${esc(inq.nome)}?</h2>
       ${campoData('denc', 'Data de encerramento', erro)}
+      ${listaMotivo('cmot2', 'Motivo (opcional)', ['Fim do prazo', 'Saída antecipada', 'Acordo entre as partes', 'Outro'])}
       <div class="card t-body-sm"><b>O que acontece</b><ul style="margin:4px 0 0;padding-left:18px"><li>O inquilino e os dependentes entram até o fim do 7º dia após o fim da locação (o que vier primeiro: encerramento ou fim do contrato).</li><li>Depois disso o acesso é desativado, como numa mudança: reservas futuras são canceladas com reembolso e visitas recorrentes são encerradas. Cobranças já emitidas continuam no nome dele.</li><li>A carência termina antes se a unidade for desocupada, receber novo contrato ou o proprietário voltar a morar.</li></ul></div>
       ${btn('Encerrar contrato', { v: 'danger', block: true, on: () => {
         erro = erroData(FORM.denc, isoDe(inq.ini));
@@ -296,8 +302,10 @@ def('admin', 'unidade', 'Detalhe da unidade', 'Cadastros (4.5)', ctx => {
 function desligar(f) {
   let erro = '';
   FORM.ddes = HOJE_PROTO;
+  FORM.dmot = '';
   const abrir = () => sheet(() => `<h2 class="t-title-md">Desligar ${f.nome}?</h2><p class="t-body-sm">O acesso é desativado na hora. Os chamados abertos voltam para a fila do setor, e as notas da pesquisa ficam no histórico.</p>
     ${campoData('ddes', 'Data do desligamento', erro)}
+    ${listaMotivo('dmot', 'Motivo (opcional)', ['Pedido do funcionário', 'Dispensa', 'Fim do contrato com a empresa', 'Cadastro errado', 'Outro'])}
     ${btn('Desligar funcionário', { v: 'danger', block: true, on: () => {
       erro = erroData(FORM.ddes);
       if (erro) { abrir(); return; }
@@ -385,12 +393,41 @@ def('admin', 'comunicados', 'Comunicados', 'Comunicação (10.1)', () => ({
 }));
 
 /* ---- Reuniões, mandatos e substituição (4.4, 11.2) ---- */
+function encerrarMandato(m) {
+  const futuro = isoDe(m.ini) > hojeGestao(), sindico = m.cargo === 'Síndico', subsindico = m.cargo.startsWith('Subsínd');
+  const erro = {};
+  FORM.mdata = hojeGestao();
+  FORM.mmotivo = '';
+  const efeito = () => {
+    if (futuro) return banner('info', 'info', 'Este mandato nunca passa a valer. O subsíndico não assume, o período fica livre para outro mandato e o histórico guarda o motivo.', { inline: true });
+    const sub = mandatoVigente('Subsínd');
+    if (sindico) return sub ? banner('warning', 'user-round-cog', `A subsíndica ${sub.nome} assume na hora as funções do síndico, exceto ativar e desativar a substituição, até começar um novo mandato. A substituição em aberto também se encerra.`, { inline: true })
+      : banner('warning', 'triangle-alert', 'Não há subsíndico com mandato vigente: ninguém assume as funções do síndico. A substituição em aberto também se encerra.', { inline: true });
+    return banner('info', 'info', 'O cargo fica vago até a próxima eleição.' + (subsindico ? ' A substituição em aberto também se encerra.' : ''), { inline: true });
+  };
+  const abrir = () => sheet(() => `<h2 class="t-title-md">${futuro ? 'Cancelar' : 'Encerrar'} o mandato de ${m.nome}?</h2>${efeito()}
+    ${futuro ? '' : campoData('mdata', 'Data do encerramento', erro.data)}
+    ${listaMotivo('mmotivo', 'Motivo', ['Renúncia', 'Destituição', 'Desligamento do profissional'], erro.motivo, 'Escolha o motivo')}
+    ${btn(futuro ? 'Cancelar mandato' : 'Encerrar mandato', { v: 'danger', block: true, on: () => {
+      erro.data = futuro ? '' : !FORM.mdata ? 'Informe a data.' : FORM.mdata > hojeGestao() ? 'A data não pode ser futura.' : FORM.mdata < isoDe(m.ini) ? 'A data não pode ser anterior ao início do mandato.' : '';
+      erro.motivo = FORM.mmotivo ? '' : 'Escolha o motivo.';
+      if (erro.data || erro.motivo) { abrir(); return; }
+      Object.assign(m, { encerrado: futuro ? isoDe(m.ini) : FORM.mdata, cancelado: futuro, motivo: FORM.mmotivo });
+      if (!futuro && (sindico || subsindico)) {
+        S.periodoSubstituicao = null; S.substituicao = false;
+        S.moradores.filter(x => x.nome === m.nome).forEach(x => x.papel = x.papel.replace(' · ' + m.cargo, ''));
+      }
+      registrarDecisao(`${futuro ? 'Cancelar' : 'Encerrar'} mandato de ${m.nome}`, FORM.mmotivo);
+      closeLayer(); rerender(); toast(futuro ? 'Mandato cancelado.' : 'Mandato encerrado. Abra a nova eleição.');
+    } })}`);
+  abrir();
+}
 def('admin', 'reunioes', 'Reuniões e mandatos', 'Mandatos (4.4)', () => ({
   nav: 'reunioes',
   body: `${head('Reuniões e mandatos', '', btn('Abrir eleição', { icon: 'vote', on: 'admin/eleicoes' }))}
     <h2 class="t-title-sm" style="margin-bottom:12px">Mandatos ativos</h2>
-    ${table([{ t: 'Cargo' }, { t: 'Nome' }, { t: 'Unidade' }, { t: 'Início' }, { t: 'Fim' }, { t: '', r: true }], S.mandatos.map(m => `<tr><td><b>${m.cargo}</b></td><td>${m.nome}</td><td>${m.un}</td><td class="num">${m.ini}</td><td class="num">${m.fim}</td>${menuCell([['calendar-x', 'Encerrar mandato antes do fim', () => dialog({ tone: 'danger', icon: 'triangle-alert', title: `Encerrar o mandato de ${m.nome}?`, text: m.cargo === 'Síndico' ? 'A subsíndica assume até a nova eleição. Você será levada a abrir a eleição.' : 'O cargo fica vago até a próxima eleição.', actions: [{ label: 'Encerrar mandato', v: 'danger', on: () => toast('Mandato encerrado. Abra a nova eleição.') }, { label: 'Cancelar', v: 'secondary' }] })]])}</tr>`))}
-    <div class="grid-2" style="margin-top:24px"><section class="card"><h2 class="t-title-sm">Substituição do síndico</h2>${sw('Subsíndica assume as funções de síndico', S.substituicao, () => { S.substituicao = !S.substituicao; rerender(); toast(S.substituicao ? 'Substituição ativa.' : 'Funções voltaram ao síndico.'); }, { sub: 'Ativada pela administradora ou pelo síndico. Tudo fica registrado.' })}</section>
+    ${table([{ t: 'Cargo' }, { t: 'Nome' }, { t: 'Unidade' }, { t: 'Início' }, { t: 'Fim' }, { t: '', r: true }], S.mandatos.filter(m => !m.encerrado).map(m => { const futuro = isoDe(m.ini) > hojeGestao(); return `<tr><td><b>${m.cargo}</b>${futuro ? `<div>${badge('Ainda não começou', 'warning', 'calendar-clock')}</div>` : ''}</td><td>${m.nome}</td><td>${m.un}</td><td class="num">${m.ini}</td><td class="num">${m.fim}</td>${menuCell([['calendar-x', futuro ? 'Cancelar mandato' : 'Encerrar mandato antes do fim', () => encerrarMandato(m)]])}</tr>`; }))}
+    <div class="grid-2" style="margin-top:24px"><section class="stack"><h2 class="t-title-sm">Substituição do síndico</h2>${painelSubstituicao()}</section>
       <section class="card"><h2 class="t-title-sm">Regras de eleição</h2>${sw('Permitir reeleição', true, () => toast('Preferência salva.'))}<p class="help">Em empate, segundo turno em até 7 dias.</p></section></div>
     <h2 class="t-title-sm" style="margin:24px 0 12px">Reuniões</h2>
     ${table([{ t: 'Reunião' }, { t: 'Data' }, { t: 'Estado' }], S.reunioes.map(g => `<tr><td><b>${g.titulo}</b></td><td>${g.data}</td><td>${st(g.estado)}</td></tr>`))}`,

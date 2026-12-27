@@ -1,6 +1,6 @@
 # Design System — CondomiFacil
 
-04/11/2026 · Atualizado em 24/11/2026 (pausa de 24 h do código, 10.4 e seção 18; tela "Trocar senha") · @Pedro Lemos
+04/11/2026 · Atualizado em 27/12/2026 (motivos em lista, mandatos e substituição no protótipo, seção 18) · @Pedro Lemos
 
 Este documento define os padrões visuais e de interação do CondomiFacil: cores, tipografia, espaçamento, ícones, componentes, padrões de tela, escrita e acessibilidade. Ele vale para o app (Android e iOS) e para a versão web, que saem do mesmo código em React Native.
 
@@ -1249,6 +1249,7 @@ Em 08/11/2026, Pedro definiu a primeira conclusão offline pelo menor horário r
 
 | Data | Mudança | Motivo |
 | --- | --- | --- |
+| 27/12/2026 | Protótipo: motivos em lista fechada (mudança, desligamento, encerramento de contrato e substituição); formulário de encerramento ou cancelamento de mandato com data e motivo; substituição com estados, início, fim previsto e motivo, igual na administradora e no síndico; sem componente novo, só a borda de erro também no `.select` | Alinhar o protótipo às decisões D28 a D34 (fluxos 4.3 a 4.5; RN-CD-12, RN-CD-13, RN-VO-15) |
 | 24/11/2026 | Texto novo no campo de código (10.4): faixa `warning` com ícone `clock` e a mensagem "Por segurança, novos códigos foram pausados por 24 horas. Tente de novo mais tarde." na pausa de 24 h; sem componente nem token novo | Decisão de Pedro de 24/11/2026, depois da revisão de segurança do RM-20: teto de 10 códigos errados em 24 h (RN-CD-02, RF-AC-01, RF-AC-03, SEG-04, US-AC-01, US-AC-04, UF 3.1 e 3.2) |
 | 24/11/2026 | Tela "Trocar senha" (Menu > Minha conta), com o padrão da tela "Criar senha" mais o campo "Senha atual"; mensagens de sucesso, erro e pausa em texto e ícone (`check`, `circle-alert`, `clock`); sem componente nem token novo | Decisão de Pedro de 24/11/2026: troca de senha com sessão aberta (RF-AC-09, RN-CD-29, US-AC-07, UF 3.4) |
 | 17/11/2026 | Vistoria e uso de reserva sem internet (11.2): selo `warning` "Aguardando internet" com ícone `wifi-off`, preenchimento mantido, aviso de que a marcação ainda não foi registrada e, ao voltar a conexão, pedido para repetir a marcação; nada entra na fila offline. "Desfazer" da entrada offline (11.1): o aviso diz que a entrada está na fila e que o Desfazer cancela só a operação ainda pendente; depois do envio, informa que não dá para desfazer pela fila; o aviso com Desfazer permanece enquanto houver hover ou foco. Sem componente nem token novo | Pedro aprovou melhorias do protótipo sem mudar regra (RN-RE-13 e o desfazer de 10 s inalterados): evitar que o porteiro ache que a vistoria foi registrada e que o Desfazer desfaça o que já foi enviado. Compensação depois da fila segue pendência da API (User Flows 17) |

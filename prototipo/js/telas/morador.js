@@ -35,8 +35,8 @@ def(RES, 'inicio', 'Início', 'Início', ctx => {
       <h2 class="t-title-sm section-title" style="margin-bottom:0">Para você</h2>
       ${cob ? card({ icon: 'receipt', title: cob.estado === 'Em atraso' ? 'Cobrança em atraso' : 'Cobrança em aberto', sub: `${cob.ref} · vence em ${cob.venc}`, badge: st(cob.estado), body: `<span class="t-title-sm num">${money(cob.valor)}</span>`, on: p + '/cobranca/' + cob.id }) : ''}
       ${isInq(p) ? card({ icon: 'file-text', title: 'Contrato de locação', sub: `Seu contrato vai até ${S.contratoFim}. Fale com o proprietário sobre a renovação.`, badge: badge(`Contrato vence em ${S.contratoDias} dias`, 'warning') }) : ''}
-      ${p === 'subsindico' && S.substituicao ? card({ icon: 'user-round-cog', title: 'Substituição ativa', sub: 'Você tem as funções de síndico até a desativação.', badge: badge('Ativa', 'info'), on: p + '/gestao' }) : ''}
-      ${julgar.length ? card({ icon: 'scale', title: 'Para julgar', sub: p === 'subsindico' && !S.substituicao ? `${julgar.length} ${julgar.length > 1 ? 'reclamações' : 'reclamação'} contra o síndico aguardando você` : `${julgar.length} reclamações aguardando você`, badge: badge(String(julgar.length), 'warning'), on: p + '/julgar' }) : ''}
+      ${p === 'subsindico' && subAtua() ? card({ icon: 'user-round-cog', title: S.substituicao ? 'Substituição ativa' : 'Funções de síndico', sub: S.substituicao ? 'Você tem as funções de síndico até a desativação.' : 'O mandato do síndico foi encerrado; as funções são suas até começar um novo mandato.', badge: badge('Ativa', 'info', 'check'), on: p + '/gestao' }) : ''}
+      ${julgar.length ? card({ icon: 'scale', title: 'Para julgar', sub: p === 'subsindico' && !subAtua() ? `${julgar.length} ${julgar.length > 1 ? 'reclamações' : 'reclamação'} contra o síndico aguardando você` : `${julgar.length} reclamações aguardando você`, badge: badge(String(julgar.length), 'warning'), on: p + '/julgar' }) : ''}
       ${enc.length ? card({ icon: 'package', title: 'Encomendas na portaria', sub: enc.map(e => e.rem).join(' e ') + ' aguardando retirada', badge: st('Recebida'), on: p + '/encomendas' }) : ''}
       ${card({ icon: 'vote', title: 'Votação aberta', sub: 'Assembleia geral ordinária · até 20/11 às 21h', badge: st('Votação aberta'), on: p + '/reuniao/g1' })}
       ${!S.pesquisa.respondida ? card({ icon: 'star', title: 'Pesquisa do mês', sub: `Avalie a equipe do condomínio até ${S.pesquisa.fecha}.`, badge: badge('Novo', 'accent'), on: p + '/pesquisa' }) : ''}
@@ -883,13 +883,13 @@ def(RES, 'pesquisa', 'Pesquisa do mês', 'Pesquisa mensal (12.1)', ctx => {
 def([...RES, 'portaria', 'limpeza', 'proprietario'], 'comunicados', 'Comunicados', 'Comunicados (10.1)', ctx => ({
   tab: GES.includes(ctx.p) ? 'gestao' : 'menu', top: { title: 'Comunicados', back: ctx.p + (GES.includes(ctx.p) ? '/gestao' : '/menu') }, flush: true,
   body: `${sugestoes(ctx.p)}<div class="list">${S.comunicados.filter(c => ctx.p !== 'proprietario' || (!c.individual && c.publico !== 'Funcionários')).map(c => row({ icon: c.individual ? 'message-circle' : 'megaphone', title: c.titulo + (c.novo ? ' ' + badge('Novo', 'accent') : ''), sub: (c.individual ? 'Para você · ' : '') + c.data, on: ctx.p + '/comunicado/' + c.id })).join('')}</div>`,
-  fab: GES.includes(ctx.p) ? { icon: plena() ? 'plus' : 'pencil-line', label: plena() ? 'Novo' : 'Sugerir', aria: plena() ? 'Novo comunicado' : 'Sugerir comunicado', on: () => { resetForm({ ktipo: 'geral', kpub: 'Moradores' }); go(ctx.p + '/comunicado-novo'); } } : null,
+  fab: GES.includes(ctx.p) && !(ctx.p === 'sindico' && saiu('Síndico')) ? { icon: plena() ? 'plus' : 'pencil-line', label: plena() ? 'Novo' : 'Sugerir', aria: plena() ? 'Novo comunicado' : 'Sugerir comunicado', on: () => { resetForm({ ktipo: 'geral', kpub: 'Moradores' }); go(ctx.p + '/comunicado-novo'); } } : null,
 }));
 /* Sugestões de comunicado da subsíndica (RN-CO-05): ela vê as próprias; o síndico revisa, edita e envia, ou descarta */
 function sugestoes(p) {
   const st2 = e => badge(e, e === 'Aguardando o síndico' ? 'warning' : e === 'Descartada' ? 'neutral' : 'success');
-  if (p === 'subsindico' && !S.substituicao) return S.rascunhos.length ? `<h2 class="t-title-sm pad" style="padding-bottom:0;margin:0">Suas sugestões</h2><div class="list">${S.rascunhos.map(r => row({ icon: 'pencil-line', title: r.titulo, sub: r.publico + ' · ' + r.data + (r.motivo ? ' · ' + r.motivo : ''), right: st2(r.estado) })).join('')}</div><h2 class="t-title-sm pad" style="padding-bottom:0;margin:0">Enviados</h2>` : '';
-  if (!GES.includes(p)) return '';   // síndico, ou a subsíndica na substituição, revisa as pendentes
+  if (p === 'subsindico' && !subAtua()) return S.rascunhos.length ? `<h2 class="t-title-sm pad" style="padding-bottom:0;margin:0">Suas sugestões</h2><div class="list">${S.rascunhos.map(r => row({ icon: 'pencil-line', title: r.titulo, sub: r.publico + ' · ' + r.data + (r.motivo ? ' · ' + r.motivo : ''), right: st2(r.estado) })).join('')}</div><h2 class="t-title-sm pad" style="padding-bottom:0;margin:0">Enviados</h2>` : '';
+  if (!GES.includes(p) || (p === 'sindico' && saiu('Síndico'))) return '';   // síndico, ou a subsíndica na substituição, revisa as pendentes
   const pend = S.rascunhos.filter(r => r.estado === 'Aguardando o síndico');
   if (!pend.length) return '';
   const revisar = r => sheet(`<h2 class="t-title-md">${esc(r.titulo)}</h2><div class="t-caption muted">Sugestão da subsíndica Carla Mendes · ${r.data} · ${r.publico}</div><p class="t-body">${esc(r.txt)}</p>
@@ -902,7 +902,7 @@ def([...RES, 'portaria', 'limpeza', 'proprietario'], 'comunicado', 'Ler comunica
   return {
     tab: 'menu', top: { title: 'Comunicado', back: ctx.p + '/comunicados', actions: [{ icon: 'ellipsis', label: 'Mais ações', on: () => sheet(`${row({ icon: 'flag', title: 'Denunciar conteúdo', sub: 'Vai para quem julgaria uma reclamação contra o autor', on: () => { S.complementacao.denuncias.push({ id: 'dn' + uid(), destinatario: 'subsindico', comunicadoId: c.id, conteudo: 'Mensagem de comunicado encaminhada em projeção protegida para revisão, sem identidades protegidas.', motivo: 'Conteúdo ofensivo', resultado: null }); closeLayer(); toast('Denúncia enviada ao destinatário autorizado.'); } })}`) }] },
     body: `<div class="stack"><h1 class="t-title-md">${c.titulo}</h1><div class="t-caption muted">Síndico Pedro Alves · ${c.data} · ${c.publico}</div><p class="t-body" style="margin:0">${c.oculto ? 'Conteúdo ocultado após revisão.' : esc(c.txt)}</p>
-      ${(ctx.p === 'sindico' || (ctx.p === 'subsindico' && S.substituicao)) && !c.individual ? `<div class="card"><div class="row-between"><span>Confirmações de leitura</span><b class="num">${c.lidos} de ${c.total}</b></div></div>` : ''}
+      ${(ctx.p === 'sindico' || (ctx.p === 'subsindico' && subAtua())) && !c.individual ? `<div class="card"><div class="row-between"><span>Confirmações de leitura</span><b class="num">${c.lidos} de ${c.total}</b></div></div>` : ''}
       ${c.individual ? `<h2 class="t-title-sm">Conversa</h2><div class="stack-2"><div class="msg">${c.oculto ? 'Conteúdo ocultado após revisão.' : esc(c.txt)}</div>${c.resposta ? `<div class="msg me">${esc(c.resposta)}</div>` : ''}</div>` : ''}</div>`,
     footer: c.individual && !c.resposta && ctx.p !== 'sindico' ? `${field('', textarea('kres', { ph: 'Escreva sua resposta' }))}${btn('Responder', { block: true, icon: 'send', on: () => { if (!(FORM.kres || '').trim()) return; c.resposta = FORM.kres; FORM.kres = ''; rerender(); toast('Resposta enviada ao síndico.'); } })}` : '',
   };
@@ -962,7 +962,7 @@ function pedirLocacao(tipo) {
     ${btn('Enviar pedido', { block: true, on: () => {
       if (novo && !(FORM.pni || '').trim()) { toast('Informe o nome do inquilino.'); return; }
       const ini = FORM.pnini ?? '2026-12-01', fim = FORM.pnfim ?? '2027-11-30';
-      if (novo && fim && fim <= ini) { toast('A data de fim precisa ser depois do início do contrato.'); return; }
+      if (novo && fim && fim < ini) { toast('A data de fim do contrato não pode ser anterior à de início.'); return; }
       const det = tipo === 'Renovação do contrato' ? `${P.inq.nome} · até ${dbr(FORM.pnf ?? '2028-01-31')}` : tipo === 'Encerramento do contrato' ? `${P.inq.nome} · saída em ${dbr(FORM.pns ?? '2027-01-31')}` : `${FORM.pni} · contrato de ${dbr(ini)} a ${fim ? dbr(fim) : 'prazo indeterminado'}`;
       P.pedidos.unshift({ id: 'q' + uid(), tipo, det, estado: 'Pendente', data: '05/11' });
       S.solicitacoes.unshift({ id: 's' + uid(), tipo: tipo === 'Cadastro de inquilino' ? 'Cadastrar inquilino' : tipo, det: P.un + ' · ' + det, estado: 'Pendente', data: '05/11', por: 'Proprietária Helena Duarte' });

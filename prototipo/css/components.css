@@ -76,7 +76,7 @@ i[data-lucide], svg.lucide { flex: none; stroke-width: 2; }
 .input:focus, .textarea:focus, .select:focus { outline: none; border: 2px solid var(--focus); padding-left: 15px; }
 .input::placeholder, .textarea::placeholder { color: var(--text-secondary); }
 .help { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
-.field.has-error .input, .field.has-error .textarea { border: 2px solid var(--danger-fg); }
+.field.has-error .input, .field.has-error .textarea, .field.has-error .select { border: 2px solid var(--danger-fg); }
 .error-msg { display: flex; gap: 6px; align-items: flex-start; color: var(--danger-fg); font-size: 14px; line-height: 20px; }
 .error-msg i, .error-msg svg { width: 16px; height: 16px; margin-top: 2px; }
 .input-icon { position: relative; }

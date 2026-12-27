@@ -12,7 +12,7 @@ const fSoma = (arr, tipo) => arr.filter(l => l.tipo === tipo).reduce((a, l) => a
 const fPct = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + '%';
 const fMesAnt = ym => FIN_MESES[FIN_MESES.indexOf(ym) - 1];
 const fStatus = ym => FIN().fechados.includes(ym) ? 'fechado' : (ym < FIN().mesAtual ? 'terminado' : 'aberto');
-const fPodeLer = p => p === 'admin' || (p === 'sindico') || (p === 'subsindico' && S.substituicao) || (p === 'morador' && S.conselho);
+const fPodeLer = p => p === 'admin' || (p === 'sindico' && !saiu('Síndico')) || (p === 'subsindico' && subAtua()) || (p === 'morador' && S.conselho);
 
 function fDados(per) {
   const ms = fMeses(per), L = FIN().lanc.filter(l => ms.includes(l.ym));
@@ -161,7 +161,7 @@ function fDetalhe(id, adm, p) {
 function fComentar(alvo, p) {
   if (!S.online || CUR.p !== p || !fPodeLer(p)) return;
   FORM.fcom = ''; FORM.fcomErr = '';
-  const papel = p === 'sindico' ? 'Síndico' : p === 'subsindico' ? 'Subsíndico em substituição' : 'Conselho fiscal';
+  const papel = p === 'sindico' ? 'Síndico' : p === 'subsindico' ? (S.substituicao ? 'Subsíndico em substituição' : 'Subsíndico') : 'Conselho fiscal';
   const por = p === 'sindico' ? 'Pedro Alves' : p === 'subsindico' ? 'Carla Mendes' : 'Luiza Prado';
   sheet(() => `<h2 class="t-title-md">${String(alvo).startsWith('mes:') ? 'Comentar ' + finMesNome(alvo.slice(4)) : 'Comentar lançamento'}</h2>
     <p class="t-body-sm muted">${S.autogestao.ativa ? 'A gestão local é avisada.' : 'A administradora é avisada.'} O comentário não altera valores nem aprova o mês.</p>${field('Comentário', textarea('fcom'), { error: FORM.fcomErr })}

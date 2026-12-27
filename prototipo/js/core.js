@@ -41,15 +41,25 @@ let CB = {}, cbn = 0;
 const cenario = fn => Object.assign(fn, { cenario: true });
 function atualizarSubstituicao() {
   const periodo = S.periodoSubstituicao;
-  if (S.substituicao && periodo && (S.governanca.dia < periodo.inicio || S.governanca.dia >= periodo.fim)) S.substituicao = false;
+  if (!periodo) return;
+  if (S.governanca.dia >= periodo.fim) { S.periodoSubstituicao = null; S.substituicao = false; } else S.substituicao = S.governanca.dia >= periodo.inicio;   // agendada começa sozinha
 }
-function dataGestao(dia) { return new Date(Date.UTC(2026, 10, 17 + dia)).toLocaleDateString('pt-BR', { timeZone: 'UTC' }); }
+/* Relógio da substituição e dos mandatos: HOJE_PROTO mais os dias simulados */
+const diaISO = dia => new Date(_dia(HOJE_PROTO) + dia * 864e5).toISOString().slice(0, 10);
+const diaDe = iso => (_dia(iso) - _dia(HOJE_PROTO)) / 864e5;
+const hojeGestao = () => diaISO(S.governanca.dia);
+function dataGestao(dia) { return dbr(diaISO(dia)); }
+const mandatoVigente = cargo => S.mandatos.find(m => !m.encerrado && m.cargo.startsWith(cargo) && isoDe(m.ini) <= hojeGestao() && isoDe(m.fim) >= hojeGestao());
+/* Mandato encerrado antes do prazo (RN-CD-13); na autogestão nada muda */
+const saiu = cargo => !S.autogestao.ativa && S.mandatos.some(m => m.cargo.startsWith(cargo) && m.encerrado && !m.cancelado);
+const subAssume = () => saiu('Síndico') && !saiu('Subsínd');
+const subAtua = () => { atualizarSubstituicao(); return !saiu('Subsínd') && (S.substituicao || subAssume()); };
 const GESTAO_MANUAL = new Set(['manutencao-detalhe', 'limpeza-painel', 'limpeza-detalhe', 'comunicados', 'comunicado-novo', 'comunicado', 'reuniao-gestao', 'convocar', 'encomendas-vencidas', 'substituicao', 'julgamento', 'denuncias', 'cancelamentos', 'inadimplencia', 'solicitacao-nova', 'autogestao', 'financas']);
 const cb = fn => {
-  const k = 'c' + (++cbn), origem = { ...CUR }, substituindo = CUR.p === 'subsindico' && S.substituicao;
+  const k = 'c' + (++cbn), origem = { ...CUR }, substituindo = CUR.p === 'subsindico' && subAtua();
   CB[k] = (...args) => {
     atualizarSubstituicao();
-    if (!fn.cenario && ['sindico', 'subsindico'].includes(origem.p) && GESTAO_MANUAL.has(origem.name) && (CUR.p !== origem.p || (substituindo && !S.substituicao) || (S.autogestao.ativa && S.autogestao.semGestor))) {
+    if (!fn.cenario && ['sindico', 'subsindico'].includes(origem.p) && GESTAO_MANUAL.has(origem.name) && (CUR.p !== origem.p || (substituindo && !subAtua()) || (S.autogestao.ativa && S.autogestao.semGestor))) {
       toast('Ação indisponível para a função ou vigência atual. Sem gestor habilitado, tarefas administrativas aguardam responsável; consultas, rotinas automáticas e eleição permanecem disponíveis.'); return;
     }
     return fn(...args);
@@ -190,7 +200,7 @@ function banner(tone, icon, text, o = {}) {
 }
 function field(label, inner, o = {}) {
   return `<div class="field ${o.error ? 'has-error' : ''}">${label ? `<label ${o.for ? `for="${o.for}"` : ''}>${label}</label>` : ''}${inner}
-    ${o.error ? `<span class="error-msg" role="alert">${ic('circle-x')}${o.error}</span>` : ''}${o.help ? `<span class="help">${o.help}</span>` : ''}</div>`;
+    ${o.error ? `<span class="error-msg" role="alert" ${o.for ? `id="e-${o.for}"` : ''}>${ic('circle-x')}${o.error}</span>` : ''}${o.help ? `<span class="help">${o.help}</span>` : ''}</div>`;
 }
 function input(id, o = {}) {
   const v = o.value != null ? o.value : (FORM[id] ?? '');
@@ -360,7 +370,7 @@ function syncIndicator() {
 /* Papel ativo (só para quem acumula papéis): texto + ícone, sem alterar permissões */
 function papelAtivo(ctx) {
   if (ctx.p === 'morador' && S.conselho) return 'Morador · Conselho fiscal';
-  if (ctx.p === 'subsindico') return S.substituicao ? 'Subsíndico · em substituição' : 'Subsíndico';
+  if (ctx.p === 'subsindico') return S.substituicao ? 'Subsíndico · em substituição' : subAssume() ? 'Subsíndico · com as funções de síndico' : 'Subsíndico';
   return '';
 }
 function unitSwitcher(ctx) {
@@ -407,7 +417,7 @@ function renderSide(ctx) {
     sim.push(`<button class="${S.score <= 60 ? 'on' : ''}" ${cb(() => { S.score = S.score <= 60 ? scoreContexto().base : 58; rerender(); })}>Score baixo nesta unidade (58)</button>`);
     sim.push(`<button class="${S.atraso ? 'on' : ''}" ${cb(() => { S.atraso = !S.atraso; rerender(); })}>Unidade em atraso</button>`);
     sim.push(`<button class="${S.termsPending ? 'on' : ''}" ${cb(() => { S.termsPending = !S.termsPending; rerender(); })}>Termos novos</button>`);
-    if (ctx.p !== 'morador') sim.push(`<button class="${S.substituicao ? 'on' : ''}" ${cb(cenario(() => { S.substituicao = !S.substituicao; S.periodoSubstituicao = { inicio: S.governanca.dia, fim: S.governanca.dia + 7 }; rerender(); toast(S.substituicao ? 'Substituição fictícia ativa por 7 dias, com término automático ou retorno registrado.' : 'Retorno fictício registrado.'); }))}>Substituição ativa · cenário</button>`);
+    if (ctx.p !== 'morador') sim.push(`<button class="${S.substituicao ? 'on' : ''}" ${cb(cenario(() => { S.substituicao = !S.substituicao; S.periodoSubstituicao = S.substituicao ? { inicio: S.governanca.dia, fim: S.governanca.dia + 7 } : null; rerender(); toast(S.substituicao ? 'Substituição fictícia ativa por 7 dias, com término automático ou retorno registrado.' : 'Retorno fictício registrado.'); }))}>Substituição ativa · cenário</button>`);
     if (ctx.p === 'morador') sim.push(`<button class="${S.conselho ? 'on' : ''}" ${cb(() => { S.conselho = !S.conselho; rerender(); toast(S.conselho ? 'Ana agora é do conselho fiscal: Menu > Finanças do condomínio.' : 'Ana voltou a ser só moradora.'); })}>Sou do conselho fiscal</button>`);
     if (ctx.p === 'morador') sim.push(`<button class="${S.inquilino ? 'on' : ''}" ${cb(() => { S.inquilino = !S.inquilino; rerender(); toast(S.inquilino ? 'Ana agora é inquilina: a unidade é alugada.' : 'Ana voltou a ser proprietária moradora.'); })}>Morador é inquilino</button>`);
   }

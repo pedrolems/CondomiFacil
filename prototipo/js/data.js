@@ -249,6 +249,7 @@ const S = {
     { cargo: 'Síndico', nome: 'Pedro Alves', un: 'Bloco B · Apto 101', ini: '01/01/2025', fim: '31/12/2026' },
     { cargo: 'Subsíndica', nome: 'Carla Mendes', un: 'Bloco B · Apto 202', ini: '01/01/2025', fim: '31/12/2026' },
     { cargo: 'Conselho fiscal', nome: 'Luiza Prado', un: 'Bloco A · Apto 303', ini: '01/01/2025', fim: '31/12/2026' },
+    { cargo: 'Síndico', nome: 'Rafael Costa', un: 'Bloco C · Apto 504', ini: '01/01/2027', fim: '31/12/2028' },   // posse futura fictícia
   ],
   importRows: [
     { l: 2, nome: 'Ana Lima', email: 'ana.lima@email.com', un: 'A-101', perfil: 'Morador', ok: true },

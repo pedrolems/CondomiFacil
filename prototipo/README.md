@@ -100,7 +100,9 @@ Todo estado desaparece ao recarregar. As simulações não comprovam segurança,
 
 ### Complemento da simulação de substituição
 
-Gestão → Substituição registra uma ausência fictícia de 7 dias, exibindo início/fim (exemplo a partir de 17/11/2026). O período do exemplo não fixa limite de duração das ausências reais. O titular pode registrar retorno; ambos os perfis podem simular a chegada do término como controle de cenário. Renderização e ações reavaliam o relógio e retiram a capacidade ao vencer. O subsíndico não concede a própria substituição.
+A substituição do síndico usa o mesmo estado em Administradora → Reuniões e mandatos e em Síndico → Gestão → Substituição: sem substituição, agendada ou vigente, com início (vazio = agora), fim previsto (até o fim dos mandatos) e motivo opcional em lista; "Registrar retorno" encerra a vigente e "Cancelar" a agendada. O "hoje" é o do protótipo (05/11/2026) mais os dias simulados. A simulação do término previsto e o controle lateral "Substituição ativa" (7 dias, só exemplo) continuam. O subsíndico só consulta.
+
+Em Reuniões e mandatos, "Encerrar mandato" pede data e motivo. Encerrado o mandato do síndico antes do prazo (fora da autogestão), o perfil Subsíndico passa a ter as funções do síndico, exceto acionar a substituição, e o perfil Síndico as perde. O exemplo com posse em 01/01/2027 permite "Cancelar mandato". Não há registro de mandato novo nesta tela; recarregar a página restaura os dados.
 
 **Sem gestor habilitado** também bloqueia `plena()` e callbacks administrativos das telas de gestão, inclusive callbacks capturados antes da mudança de cenário. Navegação e conteúdo de consulta, funções de morador e condução eleitoral permanecem disponíveis. Alguns controles de filtro da própria tela administrativa também ficam inativos nesse cenário; não são execução de rotinas. O protótipo não executa rotinas reais nem revoga sessões de servidor.
 

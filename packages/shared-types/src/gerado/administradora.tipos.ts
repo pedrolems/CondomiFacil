@@ -265,7 +265,7 @@ export interface paths {
         };
         /**
          * Lista os funcionários
-         * @description Lista funcionários próprios e terceirizados (campo `empresa_nome`, RN-CD-09). O score dos funcionários fica em `GET /v1/score` com `escopo=funcionarios` (`comum.yaml`).
+         * @description Lista funcionários próprios e terceirizados (campo `empresa_nome`, RN-CD-09). Só os ativos, como na lista de vínculos; não aparecem quem foi desligado nem conta anonimizada (D24; Proposta). O score dos funcionários fica em `GET /v1/score` com `escopo=funcionarios` (`comum.yaml`).
          */
         get: operations["administradoraListarFuncionarios"];
         put?: never;

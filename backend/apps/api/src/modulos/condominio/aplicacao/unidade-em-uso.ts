@@ -112,7 +112,7 @@ export async function saidasPendentes(
 export const semOutroLaco = (saem: string[]) =>
   sql<boolean>`not exists (select 1 from condomifacil.vinculo_unidade o
       where o.vinculo_condominio_id = vc.id and o.fim is null
-        and o.id not in (${sql.join(saem)}))
+        ${saem.length ? sql`and o.id not in (${sql.join(saem)})` : sql``})
     and not exists (select 1 from condomifacil.funcionario f
       where f.vinculo_condominio_id = vc.id and f.desligado_em is null)
     and not exists (select 1 from condomifacil.mandato m

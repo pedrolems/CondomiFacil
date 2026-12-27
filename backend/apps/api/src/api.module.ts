@@ -10,6 +10,7 @@ import {
 } from './compartilhado/tenant/index.js';
 import { EmailModule } from './integracoes/email/email.module.js';
 import { EstruturaAdministradoraController } from './interfaces/http/administradora/estrutura.controller.js';
+import { FuncionariosAdministradoraController } from './interfaces/http/administradora/funcionarios.controller.js';
 import { OcupacaoAdministradoraController } from './interfaces/http/administradora/ocupacao.controller.js';
 import { PessoasAdministradoraController } from './interfaces/http/administradora/pessoas.controller.js';
 import { AcessoController } from './interfaces/http/comum/acesso.controller.js';
@@ -24,6 +25,7 @@ import { logDeRequisicao } from './interfaces/http/comum/log-de-requisicao.js';
 import { requestId } from './interfaces/http/comum/request-id.js';
 import { SaudeController } from './interfaces/http/comum/saude.controller.js';
 import { EstruturaAutogestaoController } from './interfaces/http/sindico/estrutura.controller.js';
+import { FuncionariosAutogestaoController } from './interfaces/http/sindico/funcionarios.controller.js';
 import { OcupacaoAutogestaoController } from './interfaces/http/sindico/ocupacao.controller.js';
 import { PessoasAutogestaoController } from './interfaces/http/sindico/pessoas.controller.js';
 import { CondominioModule } from './modulos/condominio/index.js';
@@ -41,7 +43,7 @@ export interface OpcoesDaApi {
   logger?: LoggerJson;
 }
 
-/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas e ocupação). `ApiModule` sozinho segue sem banco (testes de saúde). */
+/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação e funcionários). `ApiModule` sozinho segue sem banco (testes de saúde). */
 @Module({})
 export class ApiComBancoModule {
   static registrar(o: OpcoesDaApi): DynamicModule {
@@ -65,6 +67,8 @@ export class ApiComBancoModule {
         PessoasAutogestaoController,
         OcupacaoAdministradoraController,
         OcupacaoAutogestaoController,
+        FuncionariosAdministradoraController,
+        FuncionariosAutogestaoController,
       ],
     };
   }

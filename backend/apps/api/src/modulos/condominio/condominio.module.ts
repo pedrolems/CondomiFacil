@@ -4,6 +4,7 @@ import { AuditoriaModule } from '../auditoria/index.js';
 import { RELOGIO, relogioDoSistema, type Relogio } from '../autenticacao/index.js';
 import { ContratosServico } from './aplicacao/contratos.servico.js';
 import { EstruturaServico } from './aplicacao/estrutura.servico.js';
+import { FuncionariosServico } from './aplicacao/funcionarios.servico.js';
 import { OcupacaoServico } from './aplicacao/ocupacao.servico.js';
 import { PessoasServico } from './aplicacao/pessoas.servico.js';
 
@@ -21,8 +22,15 @@ export class CondominioModule {
         PessoasServico,
         OcupacaoServico,
         ContratosServico,
+        FuncionariosServico,
       ],
-      exports: [EstruturaServico, PessoasServico, OcupacaoServico, ContratosServico],
+      exports: [
+        EstruturaServico,
+        PessoasServico,
+        OcupacaoServico,
+        ContratosServico,
+        FuncionariosServico,
+      ],
     };
   }
 }

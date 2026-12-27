@@ -14,7 +14,8 @@
     "db:flyway": "tsx db/scripts/flyway.ts",
     "db:seed": "tsx db/scripts/seed.ts",
     "db:parar": "docker compose -f db/compose.yaml down -v",
-    "db:tipos": "tsx db/scripts/tipos.ts"
+    "db:tipos": "tsx db/scripts/tipos.ts",
+    "e2e": "tsx test/e2e/web/executar.ts"
   },
   "dependencies": {
     "@condomifacil/shared-types": "workspace:*",
@@ -32,6 +33,7 @@
   "devDependencies": {
     "@condomifacil/config": "workspace:*",
     "@nestjs/testing": "12.5.1",
+    "@playwright/test": "1.65.1",
     "@types/express": "5.0.6",
     "@types/node": "26.6.6",
     "@types/pg": "8.23.1",

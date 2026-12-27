@@ -126,3 +126,61 @@ jobs:
         run: |
           pnpm --filter @condomifacil/api db:tipos
           git diff --exit-code -- backend/apps/api/src/compartilhado/tenant/gerado
+
+  # D39 (fase 2): app web exportado contra a API e o PostgreSQL 17 reais, em todo PR.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17@sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c
+        env:
+          # Valor fictício de teste, de um banco efêmero do job (não é segredo do repositório).
+          POSTGRES_PASSWORD: senha-ficticia-do-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DB_COMPOSE: '0'
+      DB_HOST: localhost
+      DB_PORTA: '5432'
+      FLYWAY_REDE: host
+      FLYWAY_DB_HOST: localhost
+      FLYWAY_DB_PORTA: '5432'
+      DB_SENHA_SUPERUSUARIO: senha-ficticia-do-ci
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+
+      - name: Instalar o pnpm
+        run: npm install -g pnpm@12.21.0
+
+      - name: Instalar dependências (lockfile congelado)
+        run: pnpm install --frozen-lockfile
+
+      # Senhas aleatórias só deste job, mascaradas no log.
+      - name: Gerar senhas dos papéis do banco
+        run: |
+          for v in DB_SENHA_MIGRADOR DB_SENHA_APP DB_SENHA_APP_AUTENTICACAO DB_SENHA_FIXTURES; do
+            s=$(openssl rand -hex 18)
+            echo "::add-mask::$s"
+            echo "$v=$s" >> "$GITHUB_ENV"
+          done
+
+      # Chromium na versão do Playwright do lockfile, com as bibliotecas de sistema do Ubuntu.
+      - name: Instalar o Chromium do Playwright
+        run: pnpm --filter @condomifacil/api exec playwright install --with-deps chromium
+
+      # Banco próprio (Flyway por Docker, rede do host), API de teste, web exportada e Playwright.
+      # Sem artefato de falha: o relatório com os testes instáveis fica no log do job.
+      - name: Provas de ponta a ponta da web
+        run: pnpm e2e

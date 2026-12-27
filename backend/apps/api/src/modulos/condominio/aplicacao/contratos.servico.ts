@@ -12,6 +12,7 @@ import { sql, TenantContext, type Transacao } from '../../../compartilhado/tenan
 import { dataLocal, dentroDaCarencia, diasDeCarencia, somarDias } from '../../acesso/index.js';
 import { AuditoriaServico, type EntradaDeAuditoria } from '../../auditoria/index.js';
 import { RELOGIO, type Relogio } from '../../autenticacao/index.js';
+import { registrarConvite } from '../eventos/publicados/convite-de-acesso.js';
 import { acharOuCriarConta, pessoaDoCorpo, vinculoVigente } from './conta.js';
 import { data, recusarFuturo } from './datas.js';
 import { invalido, texto, type Ator, type Pagina } from './estrutura.servico.js';
@@ -210,6 +211,12 @@ export class ContratosServico {
     const c = ator.condominioId;
     const momento = await momentoDoCondominio(tx, c, this.relogio);
     const { agora, fuso } = momento;
+    // Aqui dentro, e não em `conferir`: o reenvio em outro dia devolve o que já foi cadastrado.
+    const hoje = dataLocal(agora, fuso);
+    recusarFuturo(d.inicio > hoje);
+    if (d.fim !== null && d.fim < hoje) {
+      throw datasInvalidas('A data de fim do contrato não pode estar no passado.');
+    }
     const unidade = (await abrirUnidade(tx, this.auditoria, ator, unidadeId, momento))!;
     const aberto = await contratoAberto(tx, c, unidadeId, momento);
     if (aberto?.vigente) {
@@ -300,6 +307,7 @@ export class ContratosServico {
         saidas: sairam.map((v) => v.id),
       },
     });
+    for (const { vinculoId } of pessoas) await registrarConvite(tx, c, vinculoId);
     return contratoId;
   }
 

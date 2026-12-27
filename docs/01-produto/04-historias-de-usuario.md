@@ -1,6 +1,6 @@
 # Histórias de Usuário e Critérios de Aceite — CondomiFacil
 
-04/11/2026 · Atualizado em 26/12/2026 (conta no pré-cadastro e proprietário na carência, decisões de Pedro de 26/12/2026: US-AD-01; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 27/12/2026 (convite de primeiro acesso, US-AD-01, e datas e limite do contrato, US-AD-10, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, decisões de Pedro de 26/12/2026: US-AD-01; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## Como ler
 
@@ -109,7 +109,7 @@ Requisitos: RF-AD-01, RF-AD-04 · RN-CD-01, RN-CD-04, RN-PL-08
 - [ ] Dado uma planilha no modelo do app, quando a importo, então vejo uma prévia com as linhas válidas e os erros por linha antes de confirmar.
 - [ ] Dado uma unidade sem morador habilitado, quando tento salvar, então o sistema exige que eu escolha um, a não ser que eu a marque como desocupada.
 - [ ] Dado uma unidade que já tem morador habilitado, quando escolho outro, então o anterior deixa de ser habilitado e a troca fica registrada com data.
-- [ ] Dado o cadastro concluído, quando salvo, então cada pessoa recebe o convite de primeiro acesso por e-mail.
+- [ ] Dado o cadastro concluído, quando salvo, então cada pessoa que ainda não ativou a conta recebe o convite de primeiro acesso por e-mail, sem link, nome nem unidade (texto no fluxo 4.1); quem já tem conta ativa não recebe.
 
 - [ ] Dada a primeira habilitação da autogestão, quando se solicita representação, então exige identidade, condomínio e ata/termo do evento; contratação profissional inclui contrato e autorização. Insuficiência pede complemento sem conceder poder provisório (RN 3.1).
 - [ ] Dada recusa ou contestação de representação, quando revisada, então há motivo, complementação e revisão independente; alegação isolada não suspende poderes. Sem revisor, nova concessão contestada aguarda. Até nomear operador antes do primeiro condomínio oficial, só dados fictícios, sem Pedro como Admin.
@@ -241,6 +241,10 @@ Como administradora, quero cadastrar o inquilino de uma unidade alugada com as d
 Requisitos: RF-AD-18, RF-AD-20, RF-AD-21, RF-FI-04 · RN-CD-04, RN-CD-20 a RN-CD-22, RN-CD-24, RN-FI-03
 
 - [ ] Dado uma unidade, quando cadastro um inquilino com início e fim do contrato, então ele passa a ser o morador habilitado e o proprietário passa a não residente, sem perder o acesso.
+- [ ] Dado o cadastro do contrato, quando salvo, então o inquilino e os dependentes que ainda não ativaram a conta recebem o convite de primeiro acesso (US-AD-01).
+- [ ] Dado um contrato com início posterior a hoje, no fuso do condomínio, quando tento cadastrá-lo, então é recusado com "A data não pode ser futura."; cadastro errado já aceito se corrige pela mudança de morador, que corta o acesso na hora.
+- [ ] Dado um contrato com data de fim anterior a hoje, no fuso do condomínio, quando tento cadastrá-lo, então é recusado com "A data de fim do contrato não pode estar no passado."; terminar hoje é aceito.
+- [ ] Dado um contrato com mais de 20 pessoas, somando inquilino e dependentes, quando tento cadastrá-lo, então é recusado; até 20, cada pessoa conta no limite do pré-cadastro.
 - [ ] Dado o inquilino cadastrado, quando salvo, então os responsáveis financeiros vêm preenchidos com o inquilino nas despesas ordinárias e o proprietário nas extraordinárias, e posso trocá-los.
 - [ ] Dado um contrato sem data de fim, quando salvo, então ele fica por prazo indeterminado e nenhum aviso de fim é enviado.
 - [ ] Dado um contrato que termina em 30 dias, quando a rotina diária roda, então eu, o proprietário e o inquilino somos avisados.

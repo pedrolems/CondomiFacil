@@ -13,6 +13,7 @@ import { sql, TenantContext, type Transacao } from '../../../compartilhado/tenan
 import { dataLocal, unidadesDosVinculos } from '../../acesso/index.js';
 import { AuditoriaServico } from '../../auditoria/index.js';
 import { RELOGIO, type Relogio } from '../../autenticacao/index.js';
+import { registrarConvite } from '../eventos/publicados/convite-de-acesso.js';
 import { acharOuCriarConta, pessoaDoCorpo, vinculoVigente } from './conta.js';
 import { invalido, texto, uuidDoCorpo, type Ator, type Pagina } from './estrutura.servico.js';
 import {
@@ -279,6 +280,7 @@ export class PessoasServico {
       },
       correlacaoOperacao: ator.correlacao,
     });
+    await registrarConvite(tx, c, vinculoId);
     return vinculoId;
   }
 

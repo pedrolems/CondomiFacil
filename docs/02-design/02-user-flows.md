@@ -1,6 +1,6 @@
 # User Flows — CondomiFacil
 
-04/11/2026 · Atualizado em 26/12/2026 (conta no pré-cadastro e proprietário na carência, fluxo 4.1, e textos de erro aprovados, fluxos 4.1, 4.3 e 4.5, decisões de Pedro de 26/12/2026; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: fluxos 4.1, 4.3 e 4.5; fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
+04/11/2026 · Atualizado em 27/12/2026 (convite de primeiro acesso, fluxo 4.1, e datas e limite do contrato de locação, fluxo 4.5, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, fluxo 4.1, e textos de erro aprovados, fluxos 4.1, 4.3 e 4.5, decisões de Pedro de 26/12/2026; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: fluxos 4.1, 4.3 e 4.5; fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
 
 ## 1. Objetivo e como ler
 
@@ -236,6 +236,11 @@ A implantação segue uma ordem fixa, porque cada etapa depende da anterior: est
 
 **Conta no pré-cadastro (decisões de Pedro de 26/12/2026, RN-CD-01, RN-CD-21):** o pré-cadastro procura a conta pelo e-mail exato (normalizado) e a cria se não existir; conta existente é reaproveitada sem alterar nome nem outro dado dela; durante a carência do inquilino, dá para pré-cadastrar o proprietário, tenha ou não conta no app, sem torná-lo morador responsável.
 
+**Convite de primeiro acesso (decisão de Pedro de 27/12/2026, RN-CD-01, US-AD-01):** enviado por e-mail no pré-cadastro e no cadastro de contrato (inquilino e dependentes), só a quem ainda não ativou a conta. Sem link, nome da pessoa nem unidade; o código continua sendo pedido no app (RN-CD-02). Texto aprovado:
+
+- Assunto: "Seu acesso ao CondomiFacil"
+- Corpo: "Olá! O condomínio {nome do condomínio} cadastrou você no CondomiFacil. Para ativar seu acesso, abra o app, informe este e-mail e peça o código de 6 dígitos. Se você não reconhece este cadastro, ignore esta mensagem."
+
 ```mermaid
 flowchart TD
     A(["Admin da plataforma cadastra o condomínio e o plano"]) --> B["Administradora cadastra blocos, portarias e unidades"]
@@ -254,7 +259,7 @@ flowchart TD
     H -->|"Não"| E3["Destaca as unidades sem habilitado e exige a escolha ou a marcação como desocupada"]
     E3 --> H
     H -->|"Sim"| I["Confirma a importação"]
-    I --> S1["Sistema envia o convite de primeiro acesso a cada pessoa"]
+    I --> S1["Sistema envia o convite de primeiro acesso a quem ainda não ativou a conta"]
     S1 --> J["Registra mandatos, conselho fiscal e áreas comuns"]
     J --> K{"Valores dentro da faixa permitida?"}
     K -->|"Não"| E4["Recusa e mostra a faixa permitida"]
@@ -394,7 +399,7 @@ flowchart TD
     E1 --> B
     C -->|"Sim"| D["Inquilino vira morador habilitado; proprietário passa a não residente"]
     D --> D1["Responsáveis financeiros sugeridos: inquilino nas ordinárias, proprietário nas extraordinárias"]
-    D1 --> S1["Convite de primeiro acesso ao inquilino e aos dependentes"]
+    D1 --> S1["Convite de primeiro acesso ao inquilino e aos dependentes sem conta ativada"]
     S1 --> F(["Alugada"])
     F --> S2["30 dias antes do fim: aviso à administradora, ao proprietário e ao inquilino"]
     S2 --> G{"O que acontece com o contrato?"}
@@ -419,6 +424,10 @@ flowchart TD
 | Situação | O que o usuário vê | Como sai | Regra |
 | --- | --- | --- | --- |
 | Data de fim antes do início | "A data de fim do contrato não pode ser anterior à de início." | Corrige | RN-CD-20 |
+| Data de início futura | "A data não pode ser futura." | Cadastra no dia em que o contrato começa ou depois | RN-CD-20 |
+| Data de fim anterior a hoje no cadastro (terminar hoje é aceito) | "A data de fim do contrato não pode estar no passado." | Corrige | RN-CD-20 |
+| Mais de 20 pessoas no contrato (inquilino e dependentes) | O cadastro é recusado | Reduz para até 20 | RN-CD-20 |
+| Contrato cadastrado por engano | Não há cancelamento | Faz a mudança de morador, que corta o acesso na hora | RN-CD-07 |
 | Encerramento com data futura | "A data não pode ser futura." | Registra no dia ou depois | RN-CD-21 |
 | Encerramento com data anterior ao início | "A data de encerramento não pode ser anterior à de início do contrato." | Corrige | RN-CD-21 |
 | Encerramento registrado com atraso (contrato até 30/11, encerrado em 03/12) | O acesso vai até 07/12; o registro não amplia nem reabre o acesso | — | RN-CD-21 |

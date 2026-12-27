@@ -114,10 +114,9 @@ export abstract class OcupacaoController {
     // Também revela quem já tem conta: mesmo teto do pré-cadastro, uma contagem por pessoa, antes
     // da validação.
     const dependentes = (corpo as { dependentes?: unknown } | undefined)?.dependentes;
-    this.limitador.porPreCadastro(
-      req.contexto.usuarioId,
-      1 + (Array.isArray(dependentes) ? dependentes.length : 0),
-    );
+    const pessoas = 1 + (Array.isArray(dependentes) ? dependentes.length : 0);
+    // Acima de 20 (`maxItems` do contrato) a validação recusa sem consultar conta: não conta.
+    if (pessoas <= 20) this.limitador.porPreCadastro(req.contexto.usuarioId, pessoas);
     const e = this.validar<EntradaDeContrato>('CadastrarContratoDeLocacao', corpo);
     return this.contratos.cadastrar(ator(req), requisicao(req), uuidDaRota(id), e);
   }

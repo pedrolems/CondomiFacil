@@ -1,6 +1,6 @@
 # Guia da API — CondomiFacil
 
-**Estado:** Proposta de 10/11/2026, atualizada em 26/12/2026 (textos de erro e o código `VINCULO_PROPRIETARIO_NAO_RESIDENTE` aprovados; limite de taxa do pré-cadastro, D25), em 25/12/2026 (contrato encerrado, datas retroativas e pré-cadastro, D15 a D19; contrato vencido e renovação depois da carência; códigos do RM-21 para data futura, bloco obrigatório e nome de bloco repetido, com textos aprovados; data futura no desligamento e encerramento anterior ao início do contrato), em 23/11/2026 (propostas de texto para `VINCULO_INVALIDO` e `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` e resposta de erro sem guarda na idempotência) e em 20/11/2026 (inclui o retry do refresh e a guarda de 24 h da idempotência), não aceita pelo Pedro. Este guia é a fonte única das convenções que os arquivos YAML de `openapi/` e `asyncapi/` seguem. Onde o texto diz **Proposta**, a escolha não vem de decisão do Pedro nem do PRD. Onde diz **Decisão do Pedro**, vem do pedido de 10/11/2026.
+**Estado:** Proposta de 10/11/2026, atualizada em 27/12/2026 (datas e limite de pessoas do contrato de locação, seção 8 e seção 10; idempotência nas operações do RM-21, seção 9), em 26/12/2026 (textos de erro e o código `VINCULO_PROPRIETARIO_NAO_RESIDENTE` aprovados; limite de taxa do pré-cadastro, D25), em 25/12/2026 (contrato encerrado, datas retroativas e pré-cadastro, D15 a D19; contrato vencido e renovação depois da carência; códigos do RM-21 para data futura, bloco obrigatório e nome de bloco repetido, com textos aprovados; data futura no desligamento e encerramento anterior ao início do contrato), em 23/11/2026 (propostas de texto para `VINCULO_INVALIDO` e `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` e resposta de erro sem guarda na idempotência) e em 20/11/2026 (inclui o retry do refresh e a guarda de 24 h da idempotência), não aceita pelo Pedro. Este guia é a fonte única das convenções que os arquivos YAML de `openapi/` e `asyncapi/` seguem. Onde o texto diz **Proposta**, a escolha não vem de decisão do Pedro nem do PRD. Onde diz **Decisão do Pedro**, vem do pedido de 10/11/2026.
 
 ## Índice
 
@@ -583,7 +583,7 @@ Continuam em `422` por regra violada, e não por estado, `UNIDADE_COM_CONTRATO_A
 
 | `codigo` | HTTP | Quando | Texto | Origem |
 | --- | --- | --- | --- | --- |
-| `DATA_FUTURA_NAO_PERMITIDA` | `422` | `saida_em` da mudança de morador, `encerrado_em` do contrato de locação, `desligado_em` do funcionário ou `desde` da desocupação no futuro (em `desde`, a recusa é consequência do banco) | "A data não pode ser futura." | RN-CD-07, RN-CD-08, RN-CD-21 |
+| `DATA_FUTURA_NAO_PERMITIDA` | `422` | `saida_em` da mudança de morador, `encerrado_em` do contrato de locação, `desligado_em` do funcionário ou `desde` da desocupação no futuro (em `desde`, a recusa é consequência do banco); `inicio_contratual` no futuro, no fuso do condomínio, no cadastro do contrato de locação (D27, 27/12/2026) | "A data não pode ser futura." | RN-CD-07, RN-CD-08, RN-CD-20, RN-CD-21 |
 | `UNIDADE_BLOCO_OBRIGATORIO` | `422` | Criar ou atualizar unidade sem `bloco_id` em condomínio que tem blocos | "Escolha o bloco da unidade." | RN-CD-17 |
 | `BLOCO_NOME_JA_EXISTE` | `409` | Nome de bloco repetido no condomínio (criar e atualizar bloco) | "Já existe um bloco com este nome." | Unicidade no banco (MER, `bloco`) |
 
@@ -596,6 +596,7 @@ Continuam em `422` por regra violada, e não por estado, `UNIDADE_COM_CONTRATO_A
 | `CONTRATO_ESTADO_INVALIDO` | `409` | Renovar contrato já encerrado, inclusive durante a carência | "Este contrato já foi encerrado." (o mesmo do contrato) | RN-CD-21 |
 | `CONTRATO_DATAS_INVALIDAS` | `422` | Renovação com nova data de fim no passado | "A nova data de fim não pode estar no passado." (aprovado por Pedro em 26/12/2026) | RN-CD-21 |
 | `CONTRATO_DATAS_INVALIDAS` | `422` | `saida_em` anterior a `inicio_contratual` | "A data de saída não pode ser anterior à de início do contrato." (aprovado por Pedro em 26/12/2026) | RN-CD-07 |
+| `CONTRATO_DATAS_INVALIDAS` | `422` | `fim_contratual` anterior a hoje, no fuso do condomínio, no cadastro do contrato; terminar hoje é aceito | "A data de fim do contrato não pode estar no passado." (passo 5 da seção 6.1 do pacote da fase 2, 27/12/2026) | RN-CD-20 |
 | `UNIDADE_JA_TEM_MORADOR_HABILITADO` | `422` | Pré-cadastro de outro morador responsável durante a carência | "O inquilino ainda está no prazo de carência. Antes, desocupe a unidade, cadastre um novo contrato ou registre o retorno do proprietário." (aprovado por Pedro em 26/12/2026) | RN-CD-21 |
 | `VINCULO_PROPRIETARIO_NAO_RESIDENTE` (código aprovado por Pedro em 26/12/2026) | `422` | Pré-cadastro de dependente de proprietário que não reside na unidade | "O proprietário não mora nesta unidade, por isso o dependente dele não teria acesso." (aprovado por Pedro em 26/12/2026) | RN-CD-19 |
 
@@ -612,11 +613,15 @@ Continuam em `422` por regra violada, e não por estado, `UNIDADE_COM_CONTRATO_A
 
 Substituído em 20/11/2026: a lacuna do tempo de guarda da `Idempotency-Key` foi decidida por Pedro (E17 do pacote técnico da fase 2, opção A): tabela por condomínio, usuário e chave, com hash do corpo, guarda de 24 h e `422` para corpo diferente com a mesma chave. Resposta de erro não é guardada; o reenvio com a mesma chave executa de novo (RM-24, 23/11/2026).
 
+Ajuste de 27/12/2026 (passo 7 da seção 6.1 do pacote da fase 2): nas operações de vínculos, pré-cadastro, ocupação e contratos do RM-21, repetir a mesma `Idempotency-Key` não repete o efeito, mas devolve o estado atual, e não a resposta original (a guarda não armazena nome nem e-mail). A regra de resposta original da tabela não se aplica a elas.
+
 ## 10. Limite de taxa
 
 **Proposta.** Excesso responde `429` com o cabeçalho `Retry-After` (componente `RetryAfter`) e `codigo` `LIMITE_DE_TAXA_EXCEDIDO`. Ponto de partida sugerido pela arquitetura 3.3: limite por IP e por e-mail nos endpoints de acesso (SEG-04) e por usuário nos demais.
 
 **Decisão do Pedro em 26/12/2026 (D25):** o pré-cadastro é limitado a 20 por minuto por usuário autenticado (provisório, configurável e em memória, como E16); o excesso responde `429 LIMITE_DE_TAXA_EXCEDIDO` com `Retry-After`.
+
+No cadastro de contrato de locação (passo 6 da seção 6.1 do pacote da fase 2, 27/12/2026), até 20 pessoas (inquilino e dependentes), cada uma conta nesse limite; com mais de 20, a resposta é o `400` de validação, no campo `dependentes`, sem contar no limite.
 
 **Lacuna:** os valores dos demais limites (requisições, janela) não estão definidos em nenhum doc. Nenhum número aparece nos contratos.
 

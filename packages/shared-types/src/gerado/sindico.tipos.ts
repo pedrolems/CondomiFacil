@@ -795,11 +795,11 @@ export interface components {
                  */
                 email: string;
             };
-            /** @description Data no fuso do condomínio (C21-13). */
+            /** @description Data no fuso do condomínio (C21-13). Hoje ou passada; futura responde `422 DATA_FUTURA_NAO_PERMITIDA` (RN-CD-20; decisão de Pedro em 27/12/2026). */
             inicio_contratual: components["schemas"]["Data"];
-            /** @description Data no fuso do condomínio, inclusiva na API e guardada como fim exclusivo (`[inicio, fim)`, E3); nula é prazo indeterminado (RN-CD-20). Não pode ser anterior a `inicio_contratual` (`422 CONTRATO_DATAS_INVALIDAS`). */
+            /** @description Data no fuso do condomínio, inclusiva na API e guardada como fim exclusivo (`[inicio, fim)`, E3); nula é prazo indeterminado (RN-CD-20). Não pode ser anterior a `inicio_contratual` nem, no cadastro, a hoje (`422 CONTRATO_DATAS_INVALIDAS`; decisão de Pedro em 27/12/2026). */
             fim_contratual?: components["schemas"]["Data"] | null;
-            /** @description Dependentes do inquilino; saem junto com ele (RN-CD-20). */
+            /** @description Dependentes do inquilino; saem junto com ele (RN-CD-20). No máximo 19, 20 pessoas com o inquilino; acima disso responde `400` (decisão de Pedro em 27/12/2026). */
             dependentes?: {
                 /** @example João Alves */
                 nome: string;

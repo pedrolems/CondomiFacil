@@ -800,17 +800,68 @@ describe('carência e contrato vencido', () => {
       { habilitado: saida, inicio: saida },
     ]);
   });
+});
 
-  // RN-CD-20: habilitado ao ser cadastrado; até o início, nada encerra o contrato.
-  test('contrato com início futuro já habilita e só se encerra depois do início', async () => {
+describe('datas do cadastro de contrato (decisão de 27/12/2026)', () => {
+  test('início amanhã é recusado sem gravar; hoje é aceito e a mudança desfaz na hora', async () => {
+    const s = await cenario();
+    const casa = await residida(s);
+    const antes = [await abertos(casa.u), await estado(casa.u)];
+    const inquilino = gente();
+    const amanha = contratoDe({ inquilino, inicio_contratual: dia(1) });
+    expect(erro(await cadastrar(s, casa.u, amanha))).toEqual([
+      422,
+      'DATA_FUTURA_NAO_PERMITIDA',
+      'A data não pode ser futura.',
+    ]);
+    expect([await abertos(casa.u), await estado(casa.u)]).toEqual(antes);
+    expect(await auditorias(s.c)).toEqual([]);
+    const [gravado] = await su`select
+      (select count(*)::int from condomifacil.contrato_locacao where condominio_id = ${s.c}) as c,
+      (select count(*)::int from condomifacil.evento_saida where condominio_id = ${s.c}) as e`;
+    expect(gravado).toEqual({ c: 0, e: 0 });
+
+    ok(await cadastrar(s, casa.u, contratoDe({ inicio_contratual: dia(0) })), 201);
+    const vu = (await abertos(casa.u)).find((l) => l.tipo === 'inquilino')!;
+    ok(await mudanca(s, casa.u, vu.id), 201);
+    expect((await abertos(casa.u)).map((l) => l.id)).not.toContain(vu.id);
+    expect(await estado(casa.u)).toMatchObject({ h: null, episodios: 0 });
+    ok(await cadastrar(s, casa.u, contratoDe()), 201);
+  });
+
+  test('fim ontem é recusado sem gravar; fim hoje é aceito', async () => {
     const s = await cenario();
     const u = await unidade(s.c);
-    const c = ok(
-      await cadastrar(s, u, contratoDe({ inicio_contratual: dia(10), fim_contratual: null })),
-      201,
-    );
-    expect(await estado(u)).toMatchObject({ s: 'alugada', episodios: 1 });
-    expect((await encerrar(s, c.id, dia(0))).body.codigo).toBe('CONTRATO_DATAS_INVALIDAS');
+    expect(erro(await cadastrar(s, u, contratoDe({ fim_contratual: dia(-1) })))).toEqual([
+      422,
+      'CONTRATO_DATAS_INVALIDAS',
+      'A data de fim do contrato não pode estar no passado.',
+    ]);
+    expect(await abertos(u)).toEqual([]);
+    expect(await auditorias(s.c)).toEqual([]);
+    const c = ok(await cadastrar(s, u, contratoDe({ fim_contratual: dia(0) })), 201);
+    expect(c.fim_contratual).toBe(dia(0));
+  });
+
+  // UTC+14 e UTC-11: o "hoje" dos dois nunca é o mesmo dia, em qualquer hora do teste.
+  test('hoje é o dia no fuso do condomínio, e o reenvio em outro dia não é recusado', async () => {
+    const [adiante, atras] = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'];
+    const hojeEm = (timeZone: string) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone }).format(Date.now());
+    const s = await cenario();
+    const fuso = (f: string) =>
+      fx`update condomifacil.condominio set fuso_horario = ${f} where id = ${s.c}`;
+    const u = await unidade(s.c);
+    const corpo = contratoDe({ inicio_contratual: hojeEm(adiante), fim_contratual: null });
+    await fuso(atras);
+    expect((await cadastrar(s, u, corpo)).body.codigo).toBe('DATA_FUTURA_NAO_PERMITIDA');
+    await fuso(adiante);
+    const passado = contratoDe({ fim_contratual: hojeEm(atras) });
+    expect((await cadastrar(s, u, passado)).body.codigo).toBe('CONTRATO_DATAS_INVALIDAS');
+    const chave = randomUUID();
+    const um = ok(await cadastrar(s, u, corpo, chave), 201);
+    await fuso(atras);
+    expect(ok(await cadastrar(s, u, corpo, chave), 201)).toEqual(um);
   });
 });
 
@@ -1007,6 +1058,22 @@ describe('simultâneos, reenvio e dados pessoais', () => {
     expect(onde).toContain(um.id);
   });
 
+  test('contrato registra um convite por pessoa, só na primeira vez', async () => {
+    const s = await cenario();
+    const u = await unidade(s.c);
+    const b = contratoDe({ dependentes: [gente(), gente()] });
+    const chave = randomUUID();
+    ok(await cadastrar(s, u, b, chave), 201);
+    ok(await cadastrar(s, u, b, chave), 201);
+    expect((await cadastrar(s, u, contratoDe())).status).toBe(409);
+    const eventos = await su`select entidade_referencia as ref, carga_minima_restrita as carga
+      from condomifacil.evento_saida
+      where condominio_id = ${s.c} and tipo = 'acesso.convite_solicitado'`;
+    const vinculos = (await abertos(u)).map((v) => v.vc).sort();
+    expect(eventos.map((e) => e.ref).sort()).toEqual(vinculos);
+    for (const e of eventos) expect(e.carga).toEqual({ vinculo_condominio_id: e.ref });
+  });
+
   test('o cadastro de contrato gasta o limite do pré-cadastro, uma vez por pessoa', async () => {
     const outra = await criarApp('');
     try {
@@ -1017,6 +1084,31 @@ describe('simultâneos, reenvio e dados pessoais', () => {
       ok(await a.post(`/unidades/${u}/contratos-de-locacao`, contratoDe({ dependentes })), 201);
       const r = await a.post('/pre-cadastros', { ...gente(), tipo: 'sindico' });
       expect([r.status, r.body.codigo]).toEqual([429, 'LIMITE_DE_TAXA_EXCEDIDO']);
+    } finally {
+      await outra.close();
+    }
+  });
+
+  test('mais de 20 pessoas é 400 e não gasta o limite', async () => {
+    const outra = await criarApp('');
+    try {
+      const s = await cenario();
+      const a = cliente('administradora', s.c, s.p, () => outra);
+      const u = await unidade(s.c);
+      const com = (n: number) =>
+        a.post(
+          `/unidades/${u}/contratos-de-locacao`,
+          contratoDe({ dependentes: Array.from({ length: n }, gente) }),
+        );
+      ok(await a.post('/pre-cadastros', { ...gente(), tipo: 'sindico' }), 201);
+      for (const r of [await com(20), await com(20)]) {
+        expect([r.status, campos(r)]).toEqual([400, ['dependentes']]);
+      }
+      // Restam 19 do limite de 20: os pedidos acima não contaram.
+      ok(await com(18), 201);
+      expect((await com(19)).status).toBe(429);
+      // Acima do teto continua 400, mesmo com o limite esgotado.
+      expect((await com(20)).status).toBe(400);
     } finally {
       await outra.close();
     }

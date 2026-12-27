@@ -26,4 +26,5 @@ export {
   type EntradaDeRenovacao,
   type FiltrosDeContrato,
 } from './aplicacao/contratos.servico.js';
+export { EnviarConviteDeAcesso } from './eventos/consumidos/enviar-convite.manipulador.js';
 export { CondominioModule } from './condominio.module.js';

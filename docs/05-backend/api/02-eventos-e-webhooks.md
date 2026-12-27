@@ -1,6 +1,6 @@
 # Eventos e webhooks — CondomiFacil
 
-**Estado:** Proposta de 10/11/2026, atualizada em 14/11/2026, não aceita pelo Pedro. **Decisão do Pedro em 10/11/2026:** gateway Asaas e e-mail Resend. O que é decisão de produto vem das RN e do PRD, com o ID. O resto é Proposta. Nomes de eventos seguem `<entidade>.<fato no passado>` (`01-backend.md` 4.3); **só `visitante.cadastrado` e `pagamento.confirmado` aparecem nos docs com esse nome**. Os demais nomes abaixo são Proposta e estão marcados.
+**Estado:** Proposta de 10/11/2026, atualizada em 27/12/2026 (evento `acesso.convite_solicitado`; antes, 14/11/2026), não aceita pelo Pedro. **Decisão do Pedro em 10/11/2026:** gateway Asaas e e-mail Resend. O que é decisão de produto vem das RN e do PRD, com o ID. O resto é Proposta. Nomes de eventos seguem `<entidade>.<fato no passado>` (`01-backend.md` 4.3); **só `visitante.cadastrado` e `pagamento.confirmado` aparecem nos docs com esse nome**. Os demais nomes abaixo são Proposta e estão marcados.
 
 Contratos relacionados: `asyncapi/tempo-real.yaml` (Socket.IO), `openapi/webhooks.yaml` (webhooks recebidos) e `03-integracoes-externas.md` (chamadas aos provedores).
 
@@ -26,7 +26,7 @@ Observer (GoF) com outbox transacional (`01-backend.md` 4.7, ADR-006, Proposta):
 
 ## 2. Catálogo de eventos de domínio
 
-O catálogo tem 17 eventos: **2 nomes vêm dos docs** (`visitante.cadastrado` e `pagamento.confirmado`) e **15 são Proposta** a validar pelo Pedro. Coluna "Nome" marca **(docs)** quando o nome já existe nos documentos e **(Proposta)** quando é sugestão deste arquivo. Canais: WS (WebSocket), Push, E-mail, Interno (outro módulo).
+O catálogo tem 18 eventos: **2 nomes vêm dos docs** (`visitante.cadastrado` e `pagamento.confirmado`) e **16 são Proposta** a validar pelo Pedro. Coluna "Nome" marca **(docs)** quando o nome já existe nos documentos e **(Proposta)** quando é sugestão deste arquivo. Canais: WS (WebSocket), Push, E-mail, Interno (outro módulo).
 
 | Nome | Publica | Consome | Canal | Origem |
 | --- | --- | --- | --- | --- |
@@ -46,6 +46,7 @@ O catálogo tem 17 eventos: **2 nomes vêm dos docs** (`visitante.cadastrado` e 
 | `reserva.lembrete_devido` (Proposta) | `reservas` | `notificacoes` | Push opcional (ligado por padrão), envio único | RN-RE-14, RF-RE-10 |
 | `score.alterado` (Proposta) | `convivencia` | `convivencia` (rotina 5), `reservas` | Interno | RN-SC-09, `01-backend.md` 5.2 |
 | `acesso.codigo_solicitado` (Proposta) | `acesso` | `notificacoes` | E-mail com código de 6 dígitos | RF-AC-01, RN-CD-02 |
+| `acesso.convite_solicitado` (Proposta) | `condominio`, no pré-cadastro e no cadastro de contrato de locação (um por pessoa, na mesma transação) | `condominio` (o módulo `notificacoes` ainda não existe) | E-mail de primeiro acesso, enviado pelo worker só se a conta ainda não foi ativada e o vínculo segue aberto. A carga só tem o id do vínculo com o condomínio, sem nome nem e-mail. Entrega pelo menos uma vez; em dev, caixa de saída falsa (E14) | US-AD-01, RN-CD-01, D26 |
 | `lgpd.copia_pronta` (Proposta) | `lgpd` | `notificacoes` | E-mail com link expirável | RF-LG-01 |
 
 Eventos de comunicado, votação e demais tipos de push de RF-NO-01 seguem o mesmo padrão e **ainda não têm nome nem regra de gatilho nos docs**; entram na lista quando as histórias de usuário os detalharem (ver seção 8).

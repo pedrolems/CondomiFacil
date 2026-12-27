@@ -12,9 +12,13 @@ import { conectar, senha as senhaDoPapel } from '../../db/scripts/ambiente.js';
 import { ApiComBancoModule, configurarApp } from '../../src/api.module.js';
 import { lerConfig } from '../../src/compartilhado/config/config.js';
 import { LoggerJson } from '../../src/compartilhado/logger/index.js';
+import { Despachante } from '../../src/compartilhado/outbox/despachante.js';
+import { MAILER } from '../../src/compartilhado/portas/index.js';
 import type { OpcoesDoBanco } from '../../src/compartilhado/tenant/index.js';
+import type { CaixaDeSaidaFalsa } from '../../src/integracoes/email/caixa-de-saida-falsa.mailer.js';
 import { FONTE_PAPEL_ADMINISTRADORA } from '../../src/modulos/acesso/index.js';
 import { lerConfigAcesso } from '../../src/modulos/autenticacao/index.js';
+import { WorkerModule } from '../../src/worker.module.js';
 import { amb, bancoMigrado } from './apoio.js';
 
 const BANCO = 'condomifacil_teste_pessoas_api';
@@ -807,5 +811,118 @@ describe('lista', () => {
     const emA = await criado(a.pre(morador(u, { email: casa.dono.email })));
     const naLista = (await listar(a)).find((v) => v.id === emA.id)!;
     for (const v of [emA, naLista]) expect(v.unidades.map((x) => x.unidade_id)).toEqual([u]);
+  });
+});
+
+// US-AD-01: convite de primeiro acesso, pelo worker real (app_user e caixa de saída falsa).
+describe('convite de primeiro acesso', () => {
+  let worker: Awaited<ReturnType<typeof criarWorker>>;
+  const criarWorker = () =>
+    Test.createTestingModule({
+      imports: [WorkerModule.registrar(opcoes('app_user'))],
+    }).compile();
+  beforeAll(async () => {
+    worker = await criarWorker();
+    await worker.init();
+  });
+  afterAll(async () => {
+    await worker.close();
+  });
+
+  const despachar = async () => {
+    const despachante = worker.get(Despachante);
+    while ((await despachante.executarUmaVez()) > 0);
+  };
+  const recebidos = (email: string) =>
+    worker.get<CaixaDeSaidaFalsa>(MAILER).enviados.filter((m) => m.para === email);
+  const eventos = (c: string) =>
+    su<{ tipo: string; ref: string; carga: object; publicado: boolean }[]>`
+      select tipo, entidade_referencia as ref, carga_minima_restrita as carga,
+             publicado_em is not null as publicado
+      from condomifacil.evento_saida where condominio_id = ${c} order by criado_em`;
+  const nomeDe = async (c: string) =>
+    (await su`select nome from condomifacil.condominio where id = ${c}`)[0]!.nome as string;
+
+  test('um evento só com ids e um e-mail literal; a repetição com a mesma chave não reenvia', async () => {
+    const s = await cenario();
+    const b = corpo();
+    const chave = randomUUID();
+    const v = await criado(s.pre(b, chave));
+    await criado(s.pre(b, chave));
+    expect(await eventos(s.c)).toEqual([
+      {
+        tipo: 'acesso.convite_solicitado',
+        ref: v.id,
+        carga: { vinculo_condominio_id: v.id },
+        publicado: false,
+      },
+    ]);
+    await despachar();
+    await despachar();
+    expect(recebidos(b.email)).toEqual([
+      {
+        para: b.email,
+        assunto: 'Seu acesso ao CondomiFacil',
+        texto: `Olá! O condomínio ${await nomeDe(s.c)} cadastrou você no CondomiFacil. Para ativar seu acesso, abra o app, informe este e-mail e peça o código de 6 dígitos. Se você não reconhece este cadastro, ignore esta mensagem.`,
+      },
+    ]);
+    expect((await eventos(s.c))[0]!.publicado).toBe(true);
+  });
+
+  test('conta ativa não recebe; a pré-cadastrada antes, por outro condomínio, recebe', async () => {
+    const s = await cenario();
+    const outro = await cenario();
+    const ativa = await conta();
+    await criado(s.pre(corpo({ email: ativa.email })));
+    const antiga = corpo();
+    await criado(outro.pre(antiga));
+    await despachar();
+    await criado(s.pre(corpo({ email: antiga.email })));
+    await despachar();
+    expect(recebidos(ativa.email)).toEqual([]);
+    expect(recebidos(antiga.email)).toHaveLength(2);
+    expect(recebidos(antiga.email)[1]!.texto).toContain(await nomeDe(s.c));
+    // O evento existe nos dois casos: o cadastro não revela quem já tem conta.
+    expect((await eventos(s.c)).map((e) => e.publicado)).toEqual([true, true]);
+  });
+
+  test('cadastro recusado não deixa evento', async () => {
+    const s = await cenario();
+    const casa = await residida(s);
+    expect((await s.pre(morador(casa.u))).status).toBe(422);
+    expect(await eventos(s.c)).toEqual([]);
+  });
+
+  test('conta ativada ou vínculo encerrado antes do envio: nada é enviado, sem erro', async () => {
+    const s = await cenario();
+    const ativou = corpo();
+    const saiu = corpo();
+    await criado(s.pre(ativou));
+    const v = await criado(s.pre(saiu));
+    await su`update condomifacil.usuario set estado = 'ativo', senha_hash = ${hash}
+      where email_normalizado = ${ativou.email}`;
+    await fx`update condomifacil.vinculo_condominio set fim = now() where id = ${v.id}`;
+    await despachar();
+    expect(recebidos(ativou.email)).toEqual([]);
+    expect(recebidos(saiu.email)).toEqual([]);
+    expect((await eventos(s.c)).map((e) => e.publicado)).toEqual([true, true]);
+  });
+
+  test('falha do Mailer deixa o evento pendente, sem e-mail no erro', async () => {
+    const s = await cenario();
+    const b = corpo();
+    await criado(s.pre(b));
+    const mailer = worker.get<CaixaDeSaidaFalsa>(MAILER);
+    mailer.enviar = () => Promise.reject(new Error(`falhou para ${b.email}`));
+    try {
+      await worker.get(Despachante).executarUmaVez();
+    } finally {
+      delete (mailer as Partial<CaixaDeSaidaFalsa>).enviar;
+    }
+    const [e] = await su`select publicado_em, tentativas, ultimo_erro_sanitizado as erro
+      from condomifacil.evento_saida where condominio_id = ${s.c}`;
+    expect(e).toMatchObject({ publicado_em: null, tentativas: 1, erro: 'Error' });
+    await despachar();
+    expect(recebidos(b.email)).toHaveLength(1);
   });
 });

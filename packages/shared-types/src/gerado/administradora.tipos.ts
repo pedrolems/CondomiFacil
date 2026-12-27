@@ -327,7 +327,7 @@ export interface paths {
         put?: never;
         /**
          * Cadastra o inquilino com o contrato de locação
-         * @description O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13). Novo contrato durante a carência do inquilino anterior (RN-CD-21) encerra a carência naquele momento. Contrato anterior vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `CONTRATO_ATIVO_JA_EXISTE` não se aplica por causa dele nem de inquilino na carência (decisões de Pedro em 25/12/2026). Esta operação não responde `UNIDADE_JA_TEM_MORADOR_HABILITADO`: o proprietário residente vira não residente (RN-CD-20). Pessoa já vinculada à unidade responde `409 CONFLITO_DADO_ALTERADO` (Proposta, 26/12/2026).
+         * @description O inquilino passa a ser o morador habilitado e o proprietário vira não residente; sem data de fim, o prazo é indeterminado; dependentes saem junto (RN-CD-20). Ação auditada (SEG-08). `inicio_contratual` e `fim_contratual` são datas no fuso do condomínio; `fim_contratual` é inclusivo na API e guardado como fim exclusivo (início do dia seguinte), na convenção `[inicio, fim)` de E3 (C21-13). Novo contrato durante a carência do inquilino anterior (RN-CD-21) encerra a carência naquele momento. Contrato anterior vencido e não encerrado é encerrado pela própria ação, com a data em que venceu; `CONTRATO_ATIVO_JA_EXISTE` não se aplica por causa dele nem de inquilino na carência (decisões de Pedro em 25/12/2026). Esta operação não responde `UNIDADE_JA_TEM_MORADOR_HABILITADO`: o proprietário residente vira não residente (RN-CD-20). Pessoa já vinculada à unidade responde `409 CONFLITO_DADO_ALTERADO` (Proposta, 26/12/2026). Recusas do cadastro, sem gravar nada (decisão de Pedro em 27/12/2026): `inicio_contratual` posterior a hoje responde `422 DATA_FUTURA_NAO_PERMITIDA` (RN-CD-20); `fim_contratual` anterior a hoje responde `422 CONTRATO_DATAS_INVALIDAS`; mais de 20 pessoas (inquilino e até 19 `dependentes`) responde `400`, sem contar no limite de taxa. Começar ou terminar hoje é aceito; hoje é a data no fuso do condomínio. Cadastro errado se corrige com a mudança de morador, que corta o acesso na hora.
          */
         post: operations["administradoraCadastrarContratoDeLocacao"];
         delete?: never;
@@ -786,11 +786,11 @@ export interface components {
                  */
                 email: string;
             };
-            /** @description Data no fuso do condomínio (C21-13). */
+            /** @description Data no fuso do condomínio (C21-13). Hoje ou passada; futura responde `422 DATA_FUTURA_NAO_PERMITIDA` (RN-CD-20; decisão de Pedro em 27/12/2026). */
             inicio_contratual: components["schemas"]["Data"];
-            /** @description Data no fuso do condomínio, inclusiva na API e guardada como fim exclusivo (`[inicio, fim)`, E3); nula é prazo indeterminado (RN-CD-20). Não pode ser anterior a `inicio_contratual` (`422 CONTRATO_DATAS_INVALIDAS`). */
+            /** @description Data no fuso do condomínio, inclusiva na API e guardada como fim exclusivo (`[inicio, fim)`, E3); nula é prazo indeterminado (RN-CD-20). Não pode ser anterior a `inicio_contratual` nem, no cadastro, a hoje (`422 CONTRATO_DATAS_INVALIDAS`; decisão de Pedro em 27/12/2026). */
             fim_contratual?: components["schemas"]["Data"] | null;
-            /** @description Dependentes do inquilino; saem junto com ele (RN-CD-20). */
+            /** @description Dependentes do inquilino; saem junto com ele (RN-CD-20). No máximo 19, 20 pessoas com o inquilino; acima disso responde `400` (decisão de Pedro em 27/12/2026). */
             dependentes?: {
                 /** @example João Alves */
                 nome: string;

@@ -8,6 +8,7 @@ import { FuncionariosServico } from './aplicacao/funcionarios.servico.js';
 import { MandatosServico } from './aplicacao/mandatos.servico.js';
 import { OcupacaoServico } from './aplicacao/ocupacao.servico.js';
 import { PessoasServico } from './aplicacao/pessoas.servico.js';
+import { SubstituicaoServico } from './aplicacao/substituicao.servico.js';
 
 // Usa o TenantContext do TenantModule global (app_user).
 @Module({})
@@ -25,6 +26,7 @@ export class CondominioModule {
         ContratosServico,
         FuncionariosServico,
         MandatosServico,
+        SubstituicaoServico,
       ],
       exports: [
         EstruturaServico,
@@ -33,6 +35,7 @@ export class CondominioModule {
         ContratosServico,
         FuncionariosServico,
         MandatosServico,
+        SubstituicaoServico,
       ],
     };
   }

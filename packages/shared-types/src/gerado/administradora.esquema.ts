@@ -1308,7 +1308,7 @@ export const esquemaAdministradora = {
               "$ref": "#/$defs/DataHora"
             }
           ],
-          "description": "Início da substituição; omitido, vale o instante do pedido."
+          "description": "Início da substituição; omitido, vale o instante do pedido. Aceita qualquer horário de hoje, no fuso do condomínio, ou data futura; dia anterior responde `400` neste campo (D33)."
         },
         "fim_previsto": {
           "allOf": [

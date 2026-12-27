@@ -14,6 +14,7 @@ import { FuncionariosAdministradoraController } from './interfaces/http/administ
 import { MandatosAdministradoraController } from './interfaces/http/administradora/mandatos.controller.js';
 import { OcupacaoAdministradoraController } from './interfaces/http/administradora/ocupacao.controller.js';
 import { PessoasAdministradoraController } from './interfaces/http/administradora/pessoas.controller.js';
+import { SubstituicaoAdministradoraController } from './interfaces/http/administradora/substituicao.controller.js';
 import { AcessoController } from './interfaces/http/comum/acesso.controller.js';
 import { EuController } from './interfaces/http/comum/eu.controller.js';
 import { AcessoModule } from './modulos/acesso/index.js';
@@ -29,6 +30,7 @@ import { EstruturaAutogestaoController } from './interfaces/http/sindico/estrutu
 import { FuncionariosAutogestaoController } from './interfaces/http/sindico/funcionarios.controller.js';
 import { OcupacaoAutogestaoController } from './interfaces/http/sindico/ocupacao.controller.js';
 import { PessoasAutogestaoController } from './interfaces/http/sindico/pessoas.controller.js';
+import { SubstituicaoSindicoController } from './interfaces/http/sindico/substituicao.controller.js';
 import { CondominioModule } from './modulos/condominio/index.js';
 
 @Module({ controllers: [SaudeController] })
@@ -44,7 +46,7 @@ export interface OpcoesDaApi {
   logger?: LoggerJson;
 }
 
-/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação, funcionários e mandatos). `ApiModule` sozinho segue sem banco (testes de saúde). */
+/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação, funcionários, mandatos e substituição). `ApiModule` sozinho segue sem banco (testes de saúde). */
 @Module({})
 export class ApiComBancoModule {
   static registrar(o: OpcoesDaApi): DynamicModule {
@@ -71,6 +73,8 @@ export class ApiComBancoModule {
         FuncionariosAdministradoraController,
         FuncionariosAutogestaoController,
         MandatosAdministradoraController,
+        SubstituicaoAdministradoraController,
+        SubstituicaoSindicoController,
       ],
     };
   }

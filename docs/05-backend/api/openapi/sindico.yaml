@@ -8077,6 +8077,12 @@ components:
                 codigo: SUBSTITUICAO_SEM_SUBSINDICO
                 mensagem: 'Substituição indisponível: o condomínio não tem subsíndico.'
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            semSindico:
+              summary: Sem síndico com mandato vigente (RN-CD-12; texto aprovado por Pedro em 27/12/2026)
+              value:
+                codigo: SUBSTITUICAO_SEM_SINDICO
+                mensagem: O condomínio não tem síndico com mandato vigente.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
             periodoInvalido:
               summary: '`fim_previsto` não posterior a `inicio` (RN-CD-12; código e texto Proposta, C21-07)'
               value:
@@ -8109,7 +8115,7 @@ components:
               summary: Substituição já desativada (RN-CD-12; código padronizado em 16/11/2026, antes SUBSTITUICAO_JA_INATIVA; código Proposta)
               value:
                 codigo: SUBSTITUICAO_ESTADO_INVALIDO
-                mensagem: A substituição já está desativada.
+                mensagem: Não há substituição ativa para desativar.
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
     Erro409Devolucao:
       description: Devolução de encomenda que não está com prazo vencido (transição de estado não permitida; decisão de 16/11/2026, guia seção 8).

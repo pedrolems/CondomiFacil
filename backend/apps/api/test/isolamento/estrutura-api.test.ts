@@ -711,6 +711,6 @@ describe('rotas', () => {
       }
     }
     expect(soltas).toEqual([]);
-    expect(protegidas).toHaveLength(47);
+    expect(protegidas).toHaveLength(53);
   });
 });

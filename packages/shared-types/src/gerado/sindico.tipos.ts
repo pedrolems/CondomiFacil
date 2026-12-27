@@ -523,7 +523,7 @@ export interface components {
         };
         /** @description Ausência programada do síndico (RN-CD-12); emergência e vacância ficam para o RM-22. */
         SubstituicaoEntradaAdministradora: {
-            /** @description Início da substituição; omitido, vale o instante do pedido. */
+            /** @description Início da substituição; omitido, vale o instante do pedido. Aceita qualquer horário de hoje, no fuso do condomínio, ou data futura; dia anterior responde `400` neste campo (D33). */
             inicio?: components["schemas"]["DataHora"];
             /** @description Fim previsto da ausência, posterior ao início (`422 SUBSTITUICAO_PERIODO_INVALIDO`). */
             fim_previsto: components["schemas"]["DataHora"];

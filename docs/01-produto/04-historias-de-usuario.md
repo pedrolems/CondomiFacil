@@ -1,6 +1,6 @@
 # Histórias de Usuário e Critérios de Aceite — CondomiFacil
 
-04/11/2026 · Atualizado em 27/12/2026 (cancelamento de mandato que ainda não começou, decisão D31: US-AD-06; motivos em lista fechada, vacância do síndico e encerramento de mandato, decisões D28 a D30: US-AD-03, 06, 09 e 10; convite de primeiro acesso, US-AD-01, e datas e limite do contrato, US-AD-10, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, decisões de Pedro de 26/12/2026: US-AD-01; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 27/12/2026 (posse marcada, início da substituição e recontratação, decisões de Pedro de 27/12/2026: US-AD-06, 07 e 09; cancelamento de mandato que ainda não começou, decisão D31: US-AD-06; motivos em lista fechada, vacância do síndico e encerramento de mandato, decisões D28 a D30: US-AD-03, 06, 09 e 10; convite de primeiro acesso, US-AD-01, e datas e limite do contrato, US-AD-10, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, decisões de Pedro de 26/12/2026: US-AD-01; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## Como ler
 
@@ -185,6 +185,7 @@ Requisitos: RF-AD-09 a RF-AD-12 · RN-VO-04 a RN-VO-06, RN-VO-15, RN-CD-13
 - [ ] Dado um condomínio com administradora, quando ela encerra o mandato do síndico antes do prazo (renúncia, destituição ou desligamento do profissional), então o subsíndico vigente tem na hora as funções do síndico, exceto ativar e desativar a substituição, até começar um novo mandato de síndico.
 - [ ] Dado um encerramento de mandato com data futura, quando tento salvar, então é recusado com "A data não pode ser futura."; o início de um mandato novo pode ser futuro.
 - [ ] Dado um mandato que ainda não começou, quando o encerro, então ele é cancelado na hora: nunca passa a valer, o subsíndico não assume, o período fica livre para outro mandato e o histórico guarda o motivo escolhido (renúncia, destituição ou desligamento do profissional).
+- [ ] Dado o mandato do síndico atual sem fim registrado, ou com fim depois da posse, quando registro com antecedência o próximo síndico, então é recusado com "Já existe um mandato vigente para esta função."; no dia da posse encerro o atual e registro o novo.
 
 ### US-AD-07 — Ativar a substituição do síndico
 
@@ -200,6 +201,8 @@ Requisitos: RF-AD-13 · RN-CD-12
 - [ ] Dado cada ativação ou desativação, quando ocorre, então fica registrada com autor e data.
 - [ ] Dado a substituição ativa, quando o subsíndico abre a substituição, então vê que está ativa, mas não tem a opção de desativar.
 - [ ] Dada ausência programada, quando registrada pelo titular, então tem início/fim e encerra na data ou retorno registrado. Emergência/vacância exige prova e dois representantes independentes do beneficiário; sem composição ou acesso, segue verificação restrita do Admin, sem autovalidação (RN-CD-12/3.1).
+- [ ] Dado um início em dia anterior a hoje, no fuso do condomínio, quando ativo a substituição, então é recusada no campo do início; qualquer horário de hoje ou data futura é aceito.
+- [ ] Dado um condomínio sem síndico com mandato vigente, quando a administradora registra a ausência, então vê "O condomínio não tem síndico com mandato vigente."
 
 ### US-AD-12 — Apoiar a gestão como subsíndico
 
@@ -235,6 +238,7 @@ Requisitos: RF-AD-06, RF-AD-14 · RN-CD-08, RN-CD-09, RN-VO-09
 - [ ] Dado um funcionário terceirizado, quando o cadastro, então informo o nome da empresa.
 - [ ] Dado um funcionário desligado, quando registro o desligamento, então os chamados abertos dele voltam para a fila do setor.
 - [ ] Dado um funcionário, quando tento desligá-lo com data futura, então o desligamento é recusado.
+- [ ] Dado um funcionário desligado, quando o cadastro de novo como funcionário, então o cadastro é aceito e o registro antigo fica no histórico.
 - [ ] Dado um desligamento, quando informo o motivo, então escolho um item da lista (fluxo 4.3), sem texto livre; posso deixar em branco.
 - [ ] Dado uma empresa de manutenção, quando a cadastro, então ela não recebe login.
 - [ ] Dado um condomínio sem subsíndico e sem conselho fiscal, quando abro o painel, então vejo um alerta pendente até cadastrar ao menos um membro do conselho.

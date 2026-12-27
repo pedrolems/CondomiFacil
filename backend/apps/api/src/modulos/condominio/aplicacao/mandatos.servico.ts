@@ -7,6 +7,7 @@ import {
   Conflito,
   RecursoNaoEncontrado,
   RegraDeNegocioViolada,
+  SemPermissao,
 } from '../../../compartilhado/erros/index.js';
 import { Idempotencia, type Requisicao } from '../../../compartilhado/idempotencia/index.js';
 import { sql, TenantContext, type Transacao } from '../../../compartilhado/tenant/index.js';
@@ -32,7 +33,7 @@ export interface FiltrosDeMandato extends Pagina {
   vigentes: boolean;
 }
 
-const SINDICOS: readonly string[] = ['sindico_morador', 'sindico_profissional'];
+export const SINDICOS = ['sindico_morador', 'sindico_profissional'];
 
 const vigenteJaExiste = () =>
   new Conflito('MANDATO_VIGENTE_JA_EXISTE', 'Já existe um mandato vigente para esta função.');
@@ -47,11 +48,35 @@ const POR_CONSTRAINT: Record<string, () => Error> = {
       'MANDATO_SINDICO_SUBSINDICO_MESMA_UNIDADE',
       'Síndico e subsíndico precisam ser de unidades diferentes.',
     ),
+  // Também quem opera como administradora e é o subsíndico beneficiário (RN-CD-28).
+  substituicao_beneficiario_nao_aciona: () => new SemPermissao(),
+  substituicao_sem_sobreposicao: () =>
+    new Conflito(
+      'SUBSTITUICAO_ESTADO_INVALIDO',
+      'Já existe uma substituição agendada ou vigente neste período.',
+    ),
 };
 
-function traduzir(e: unknown): never {
+export function traduzir(e: unknown): never {
   const nome = (e as { constraint_name?: string }).constraint_name;
   throw (nome && POR_CONSTRAINT[nome]?.()) || e;
+}
+
+/** O mandato com uma das funções que vale em `agora`. */
+export function mandatoVigente(
+  tx: Transacao,
+  condominioId: string,
+  funcoes: readonly string[],
+  agora: Date,
+) {
+  return tx
+    .selectFrom('mandato')
+    .where('condominio_id', '=', condominioId)
+    .where('funcao', 'in', funcoes)
+    .where('inicio', '<=', agora)
+    .where((eb) => eb.or([eb('fim', 'is', null), eb('fim', '>', agora)]))
+    .select(['id', 'fim'])
+    .executeTakeFirst();
 }
 
 @Injectable()
@@ -194,6 +219,25 @@ export class MandatosServico {
         // Nenhuma linha: o prazo venceu entre a leitura e a escrita.
         .executeTakeFirst();
       if (!gravado) throw jaEncerrado();
+      // Em aberto, agendadas ou vigentes: sem isso bloqueariam o período do próximo síndico. As já
+      // terminadas pelo prazo a política de alteração não alcança.
+      const substituicoes = await tx
+        .updateTable('substituicao')
+        .set({
+          fim: sql<Date>`least(${ateAgora(gravado.fim!)}, fim_previsto)`,
+          desativado_por_id: ator.usuarioId,
+        })
+        .where('condominio_id', '=', c)
+        .where('fim', 'is', null)
+        .where((eb) =>
+          eb.or([
+            eb('mandato_sindico_id', '=', mandatoId),
+            eb('mandato_subsindico_id', '=', mandatoId),
+          ]),
+        )
+        .returning('id')
+        .execute()
+        .catch(traduzir);
       await encerrarSemLaco(
         tx,
         c,
@@ -211,6 +255,9 @@ export class MandatosServico {
         depois: {
           vinculo_condominio_id: m.vinculo_condominio_id,
           fim: gravado.fim!.toISOString(),
+          ...(substituicoes.length && {
+            substituicoes_encerradas: substituicoes.map((s) => s.id),
+          }),
         },
         motivo: e.encerramento_motivo,
         correlacaoOperacao: ator.correlacao,
@@ -223,16 +270,7 @@ export class MandatosServico {
       // Cancelado ficou com o período vazio.
       const eraSindico = SINDICOS.includes(mandato.funcao) && linha.fim > linha.inicio;
       const agora = this.relogio.agora();
-      const sub =
-        eraSindico &&
-        (await tx
-          .selectFrom('mandato')
-          .where('condominio_id', '=', c)
-          .where('funcao', '=', 'subsindico')
-          .where('inicio', '<=', agora)
-          .where((eb) => eb.or([eb('fim', 'is', null), eb('fim', '>', agora)]))
-          .select('id')
-          .executeTakeFirst());
+      const sub = eraSindico && (await mandatoVigente(tx, c, ['subsindico'], agora));
       return {
         mandato,
         subsindico_assume: Boolean(sub),

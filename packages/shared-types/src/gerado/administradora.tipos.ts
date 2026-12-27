@@ -411,7 +411,7 @@ export interface paths {
         put?: never;
         /**
          * Encerra um mandato antes do prazo
-         * @description Renúncia, destituição ou desligamento do síndico profissional. Com administradora, o subsíndico vigente passa na hora a ter as funções do síndico, até começar um novo mandato de síndico (RN-CD-13, D29); sem subsíndico, aplica-se a sequência de condução eleitoral em qualquer plano de RN-CD-13/RN-VO-13. `fim` futuro: `422 DATA_FUTURA_NAO_PERMITIDA` (D30); em mandato iniciado, `fim` anterior a `inicio`: `400`. Encerrar um mandato que ainda não começou o cancela: grava `fim` igual a `inicio`, qualquer que seja o `fim` válido enviado; ele nunca passa a valer e fica no histórico com o motivo (D31). Quem fica sem outro vínculo nem função perde o vínculo com o condomínio. Ação auditada (SEG-08).
+         * @description Renúncia, destituição ou desligamento do síndico profissional. Com administradora, o subsíndico vigente passa na hora a ter as funções do síndico, até começar um novo mandato de síndico (RN-CD-13, D29); sem subsíndico, aplica-se a sequência de condução eleitoral em qualquer plano de RN-CD-13/RN-VO-13. `fim` futuro: `422 DATA_FUTURA_NAO_PERMITIDA` (D30); em mandato iniciado, `fim` anterior a `inicio`: `400`. Encerrar um mandato que ainda não começou o cancela: grava `fim` igual a `inicio`, qualquer que seja o `fim` válido enviado; ele nunca passa a valer e fica no histórico com o motivo (D31). Quem fica sem outro vínculo nem função perde o vínculo com o condomínio. Encerrar mandato de síndico ou de subsíndico encerra, na mesma ação, as substituições agendadas ou vigentes ligadas a ele, na data do encerramento do mandato; se quem encerra é o subsíndico beneficiário de uma delas, `403 SEM_PERMISSAO` (RN-CD-12, RN-CD-28). Ação auditada (SEG-08).
          */
         post: operations["administradoraEncerrarMandato"];
         delete?: never;
@@ -451,7 +451,7 @@ export interface paths {
         put?: never;
         /**
          * Ativa a substituição do síndico pelo subsíndico
-         * @description Registra a ausência programada do síndico, com início e fim previsto, e dá ao subsíndico todas as funções de síndico, exceto ativar e desativar a substituição (RN-CD-12, RN-CD-28). A forma é única para administradora e síndico (C21-07, 29/11/2026). O estado é derivado de `[inicio, fim_previsto)` na leitura, sem rotina agendada: `agendada` antes do início, `vigente` dentro do período e `encerrada` depois do fim previsto ou do retorno registrado. O titular registra a própria ausência em qualquer modalidade, inclusive com administradora, como exceção à RN-CD-06 apoiada em RN-CD-12 e RF-AD-13; a administradora também pode registrá-la por esta rota. Emergência e vacância (comprovação e dois representantes independentes) não estão aqui: ficam em `x-lacunas` para o RM-22. Ação registrada no histórico e auditada (SEG-08).
+         * @description Registra a ausência programada do síndico, com início e fim previsto, e dá ao subsíndico todas as funções de síndico, exceto ativar e desativar a substituição (RN-CD-12, RN-CD-28). A forma é única para administradora e síndico (C21-07, 29/11/2026). O estado é derivado de `[inicio, fim_previsto)` na leitura, sem rotina agendada: `agendada` antes do início, `vigente` dentro do período e `encerrada` depois do fim previsto ou do retorno registrado. O titular registra a própria ausência em qualquer modalidade, inclusive com administradora, como exceção à RN-CD-06 apoiada em RN-CD-12 e RF-AD-13; a administradora também pode registrá-la por esta rota, salvo se for o próprio subsíndico beneficiário (`403 SEM_PERMISSAO`, RN-CD-28). `inicio` informado vale de hoje em diante: qualquer horário de hoje, no fuso do condomínio, ou data futura; dia anterior responde `400` em `inicio` (D33, decisão de Pedro em 27/12/2026). `fim_previsto` já passado, ou posterior ao fim registrado do mandato do síndico ou do subsíndico (a ausência não passa do mandato), responde `400` no campo (D34). Emergência e vacância (comprovação e dois representantes independentes) não estão aqui: ficam em `x-lacunas` para o RM-22. Ação registrada no histórico e auditada (SEG-08).
          */
         post: operations["administradoraAtivarSubstituicao"];
         delete?: never;
@@ -471,7 +471,7 @@ export interface paths {
         put?: never;
         /**
          * Desativa a substituição do síndico
-         * @description Registra o retorno do síndico: encerra a substituição vigente na hora (`fim` recebe o instante do retorno) ou cancela a agendada. Pode ser feita a qualquer momento por quem tem o poder de ativar, nunca pelo subsíndico (RN-CD-12, RN-CD-28). Registrada no histórico e auditada (SEG-08).
+         * @description Registra o retorno do síndico: encerra a substituição vigente na hora (`fim` recebe o instante do retorno) ou cancela a agendada. Pode ser feita a qualquer momento por quem tem o poder de ativar, nunca pelo subsíndico (RN-CD-12, RN-CD-28). Havendo vigente e agendada, encerra a vigente e a resposta mostra a próxima agendada. Registrada no histórico e auditada (SEG-08).
          */
         post: operations["administradoraDesativarSubstituicao"];
         delete?: never;
@@ -918,7 +918,7 @@ export interface components {
         };
         /** @description Ausência programada do síndico (RN-CD-12); emergência e vacância ficam para o RM-22. */
         SubstituicaoEntradaAdministradora: {
-            /** @description Início da substituição; omitido, vale o instante do pedido. */
+            /** @description Início da substituição; omitido, vale o instante do pedido. Aceita qualquer horário de hoje, no fuso do condomínio, ou data futura; dia anterior responde `400` neste campo (D33). */
             inicio?: components["schemas"]["DataHora"];
             /** @description Fim previsto da ausência, posterior ao início (`422 SUBSTITUICAO_PERIODO_INVALIDO`). */
             fim_previsto: components["schemas"]["DataHora"];

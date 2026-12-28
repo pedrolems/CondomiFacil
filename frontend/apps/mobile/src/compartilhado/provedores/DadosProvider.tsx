@@ -12,7 +12,9 @@ import { useSessao } from '../../modulos/acesso/SessaoProvider';
 
 /** Posição do recurso na chave `[usuário, condomínio, unidade|escopo, papel, recurso, filtros]`. */
 export const RECURSO_NA_CHAVE = 4;
+export const PAPEL_NA_CHAVE = 3;
 export const RECURSO_CONTEXTOS = 'contextos';
+export const RECURSO_SUBSTITUICAO = 'substituicao';
 
 const SEM_CONTEXTO = new Set(['VINCULO_INVALIDO', 'SEM_PERMISSAO', 'MODALIDADE_NAO_PERMITE_ACAO']);
 

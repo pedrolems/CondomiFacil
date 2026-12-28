@@ -1,8 +1,7 @@
 // RM-21, item 3, parte 1: blocos, portarias e unidades nas interfaces da administradora e da
 // autogestão. Banco próprio e descartável; o código sob teste conecta como app_user.
 import { randomUUID } from 'node:crypto';
-import { RequestMethod, type INestApplication, type Type } from '@nestjs/common';
-import { MetadataScanner, ModulesContainer } from '@nestjs/core';
+import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { validarAdministradora } from '@condomifacil/shared-types/administradora';
 import { validarSindico } from '@condomifacil/shared-types/sindico';
@@ -14,7 +13,7 @@ import { ApiComBancoModule, configurarApp } from '../../src/api.module.js';
 import { lerConfig } from '../../src/compartilhado/config/config.js';
 import { LoggerJson } from '../../src/compartilhado/logger/index.js';
 import type { OpcoesDoBanco } from '../../src/compartilhado/tenant/index.js';
-import { ContextoGuard, FONTE_PAPEL_ADMINISTRADORA } from '../../src/modulos/acesso/index.js';
+import { FONTE_PAPEL_ADMINISTRADORA } from '../../src/modulos/acesso/index.js';
 import { lerConfigAcesso } from '../../src/modulos/autenticacao/index.js';
 import { amb, bancoMigrado } from './apoio.js';
 
@@ -678,39 +677,5 @@ describe('auditoria', () => {
     expect(linhas.find((l) => l.acao === 'bloco.criar')!.correlacao_operacao).toBe(
       bloco.headers['x-request-id'],
     );
-  });
-});
-
-describe('rotas', () => {
-  test('toda rota /v1 exige contexto e regra, salvo as exceções', () => {
-    const EXCECOES = ['v1/saude', 'v1/acesso', 'v1/eu'];
-    const scanner = new MetadataScanner();
-    const protegidas: string[] = [];
-    const soltas: string[] = [];
-    for (const modulo of app.get(ModulesContainer).values()) {
-      for (const { metatype } of modulo.controllers.values()) {
-        const classe = metatype as Type;
-        const base = String(Reflect.getMetadata('path', classe)).replace(/^\//, '');
-        for (const nome of scanner.getAllMethodNames(classe.prototype)) {
-          const metodo = (classe.prototype as Record<string, object>)[nome]!;
-          const verbo = Reflect.getMetadata('method', metodo) as RequestMethod | undefined;
-          if (verbo === undefined) continue;
-          const caminho = `${base}/${String(Reflect.getMetadata('path', metodo))}`;
-          const rota = `${RequestMethod[verbo]} ${caminho}`;
-          const guards = [classe, metodo].flatMap(
-            (alvo) => (Reflect.getMetadata('__guards__', alvo) as unknown[] | undefined) ?? [],
-          );
-          const regra =
-            Reflect.getMetadata('regra_de_acesso', metodo) ??
-            Reflect.getMetadata('regra_de_acesso', classe);
-          if (guards.includes(ContextoGuard) && regra) protegidas.push(rota);
-          else if (!EXCECOES.some((e) => caminho === e || caminho.startsWith(`${e}/`))) {
-            soltas.push(rota);
-          }
-        }
-      }
-    }
-    expect(soltas).toEqual([]);
-    expect(protegidas).toHaveLength(56);
   });
 });

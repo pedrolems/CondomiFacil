@@ -27,7 +27,10 @@ const efetivo = (
   em_substituicao,
 });
 
-/** Vínculos, papéis e unidades do titular hoje. Sem cache (E15 é do RM-23). */
+/**
+ * Vínculos, papéis e unidades do titular hoje. Sem cache, por decisão (E15, revista em 28/12/2026):
+ * a perda de acesso vale na requisição seguinte.
+ */
 @Injectable()
 export class ContextoServico {
   constructor(

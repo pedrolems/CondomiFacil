@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Dimensions } from 'react-native';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import Inicio from '../src/app/(autenticado)/inicio';
 import Condominios from '../src/app/(web)/condominios/index';
 import Unidades from '../src/app/(web)/condominios/[condominioId]/unidades/index';
@@ -8,7 +9,7 @@ import NovaUnidade from '../src/app/(web)/condominios/[condominioId]/unidades/no
 import Detalhe from '../src/app/(web)/condominios/[condominioId]/unidades/[unidadeId]/index';
 import Editar from '../src/app/(web)/condominios/[condominioId]/unidades/[unidadeId]/editar';
 import PreCadastro from '../src/app/(web)/condominios/[condominioId]/pessoas/nova';
-import { erro, json, paginaDe, renderizar, type ChamadaFeita, type Rotas } from './apoio';
+import { erro, json, paginaDe, PERFIL, renderizar, type ChamadaFeita, type Rotas } from './apoio';
 import { mockParametros, mockRoteador, TelaDaPilha } from './roteador';
 
 beforeEach(() => {
@@ -583,5 +584,110 @@ describe('Painel: pré-cadastro', () => {
       empresa_nome: null,
     });
     expect(cabecalho(envio, 'Idempotency-Key')).toBeTruthy();
+  });
+});
+
+describe('Perda só da função (RM-23)', () => {
+  let cache!: QueryClient;
+  const chaveDe = (condominio: string, papelDaChave: string, recurso: string) => [
+    PERFIL.id,
+    condominio,
+    'condominio',
+    papelDaChave,
+    recurso,
+    null,
+  ];
+  const recursos = (condominio: string, papelDaChave: string) =>
+    cache
+      .getQueryCache()
+      .findAll()
+      .filter((q) => q.queryKey[1] === condominio && q.queryKey[3] === papelDaChave)
+      .map((q) => q.queryKey[4]);
+  const relerContextos = () =>
+    act(() => cache.invalidateQueries({ predicate: (q) => q.queryKey[4] === 'contextos' }));
+
+  /** Início (dados de morador) e painel de unidades abertos ao mesmo tempo. */
+  const abrir = (antes: object[], depois: object[], unidades?: () => Promise<Response>) => {
+    Object.assign(mockParametros, { condominioId: C1 });
+    function Telas() {
+      cache = useQueryClient();
+      return (
+        <>
+          <Inicio />
+          <Unidades />
+        </>
+      );
+    }
+    return renderizar(Telas, {
+      logado: true,
+      rotas: {
+        'GET /v1/eu/contextos': (_c, vez) => paginaDe(vez === 1 ? antes : depois),
+        'GET /v1/morador/condominio': condominioDoMorador,
+        'GET /v1/morador/unidade': () => unidadeDoMorador(),
+        'GET /v1/sindico/gestao/blocos': () => paginaDe([]),
+        'GET /v1/sindico/gestao/unidades': unidades ?? (() => paginaDe([unidade()])),
+      },
+    });
+  };
+  const autogestao = (...papeis: object[]) =>
+    contexto({ modalidade_gestao: 'autogestao_essencial', papeis });
+  const SINDICO = papel('sindico', 'sindico');
+  const sub = (em_substituicao: boolean) => papel('subsindico', 'sindico', { em_substituicao });
+
+  test('síndico morador sem mandato: o painel some do cache e o de morador fica', async () => {
+    const { chamadas } = await abrir([autogestao(MORADOR, SINDICO)], [autogestao(MORADOR)]);
+    await screen.findByText('Apto 301');
+    await screen.findByText('Contrato vence em 12 dias');
+    await relerContextos();
+
+    expect(await screen.findByText('Indisponível')).toBeTruthy();
+    expect(screen.queryByText('Apto 301')).toBeNull();
+    expect(recursos(C1, 'sindico')).toEqual([]);
+    expect(screen.getByText('Contrato vence em 12 dias')).toBeTruthy();
+    expect(chamadas.filter((c) => c.caminho === '/v1/morador/unidade')).toHaveLength(1);
+  });
+
+  test('fim da substituição: sai o painel; fica o que o subsíndico ainda consulta', async () => {
+    await abrir([autogestao(MORADOR, sub(true))], [autogestao(MORADOR, sub(false))]);
+    await screen.findByText('Apto 301');
+    await act(async () => {
+      cache.setQueryData(chaveDe(C1, 'subsindico', 'substituicao'), {});
+    });
+    await relerContextos();
+
+    expect(await screen.findByText('Indisponível')).toBeTruthy();
+    expect(recursos(C1, 'subsindico')).toEqual(['substituicao']);
+  });
+
+  test('condomínio que não é o ativo some: só os dados dele caem', async () => {
+    const outro = contexto({ condominio_id: C2, papeis: [ADM], unidades: [] });
+    await abrir([autogestao(MORADOR, SINDICO), outro], [autogestao(MORADOR, SINDICO)]);
+    await screen.findByText('Apto 301');
+    await act(async () => {
+      cache.setQueryData(chaveDe(C2, 'administradora', 'pessoas'), []);
+    });
+    await relerContextos();
+
+    await waitFor(() => expect(recursos(C2, 'administradora')).toEqual([]));
+    expect(recursos(C1, 'sindico')).toContain('unidades');
+    expect(screen.getByText('Apto 301')).toBeTruthy();
+  });
+
+  test('resposta que chega depois da perda do papel não volta ao cache', async () => {
+    let soltar!: (r: Response) => void;
+    const { chamadas } = await abrir(
+      [autogestao(MORADOR, SINDICO)],
+      [autogestao(MORADOR)],
+      () => new Promise<Response>((r) => (soltar = r)),
+    );
+    await waitFor(() => expect(soltar).toBeDefined());
+    await relerContextos();
+    await screen.findByText('Indisponível');
+    await act(async () => soltar(paginaDe([unidade()])));
+
+    const pedido = chamadas.find((c) => c.caminho.startsWith('/v1/sindico/gestao/unidades'))!;
+    expect(pedido.init.signal?.aborted).toBe(true);
+    expect(recursos(C1, 'sindico')).toEqual([]);
+    expect(screen.queryByText('Apto 301')).toBeNull();
   });
 });

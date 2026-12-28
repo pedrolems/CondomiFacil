@@ -8,14 +8,25 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { validarComum } from '@condomifacil/shared-types';
 import { useAvisar } from '../../compartilhado/provedores/AvisosProvider';
-import { RECURSO_CONTEXTOS, RECURSO_NA_CHAVE } from '../../compartilhado/provedores/DadosProvider';
+import {
+  PAPEL_NA_CHAVE,
+  RECURSO_CONTEXTOS,
+  RECURSO_NA_CHAVE,
+  RECURSO_SUBSTITUICAO,
+} from '../../compartilhado/provedores/DadosProvider';
 import { RespostaForaDoContrato } from '../../infraestrutura/api/erros';
 import { todasAsPaginas } from '../../infraestrutura/api/paginas';
 import { useSessao } from '../acesso/SessaoProvider';
-import { nomeDaOpcao, opcoesDosContextos, type Contexto, type Opcao } from './papeis';
+import {
+  acessoAoPainel,
+  nomeDaOpcao,
+  opcoesDosContextos,
+  type Contexto,
+  type Opcao,
+} from './papeis';
 
 type ValorDoContexto = {
   /** `undefined` enquanto carrega. */
@@ -36,6 +47,27 @@ function conferirContexto(item: unknown): Contexto {
     throw new RespostaForaDoContrato('corpo fora do contrato ContextoComum');
   }
   return item as Contexto;
+}
+
+/**
+ * Cancela e apaga (a resposta atrasada não volta) o que veio de um papel que deixou de valer. Quem
+ * perde só o acesso ao painel (fim da substituição) segue consultando a substituição.
+ */
+function descartarPerdidos(consultas: QueryClient, antes: Contexto, agora: Contexto | undefined) {
+  const painel = acessoAoPainel(antes)?.papel;
+  const semPainel = agora && acessoAoPainel(agora)?.papel !== painel ? painel : undefined;
+  const filtro = {
+    predicate: ({ queryKey: k }: { queryKey: readonly unknown[] }) => {
+      const papel = k[PAPEL_NA_CHAVE];
+      if (k[1] !== antes.condominio_id) return false;
+      if (!agora) return true;
+      if (papel === semPainel && k[RECURSO_NA_CHAVE] !== RECURSO_SUBSTITUICAO) return true;
+      const tem = (c: Contexto) => c.papeis.some((p) => p.papel === papel);
+      return tem(antes) && !tem(agora);
+    },
+  };
+  void consultas.cancelQueries(filtro);
+  consultas.removeQueries(filtro);
 }
 
 /** Condomínio, unidade e papéis do titular, só em memória; o servidor é a autoridade. */
@@ -99,13 +131,15 @@ export function ContextoProvider({ children }: { children: ReactNode }) {
     if (antes.unidade) avisar(`Você não tem mais acesso à unidade ${nomeDaOpcao(antes)}.`);
   }, [opcoes, ativa, avisar, consultas, descartarOutros]);
 
-  // Só o mandato dá estes papéis: se o condomínio continua e o papel sumiu, o mandato acabou.
+  // Papel perdido, com o condomínio continuando ou não: o que veio por ele é apagado (RM-23). Só o
+  // mandato dá síndico, subsíndico e conselho: se um deles sumiu, o mandato acabou.
   useEffect(() => {
     if (!contextos) return;
     const antes = contextosAnteriores.current;
     contextosAnteriores.current = contextos;
     for (const c of antes ?? []) {
       const agora = contextos.find((x) => x.condominio_id === c.condominio_id);
+      descartarPerdidos(consultas, c, agora);
       if (!agora) continue;
       const perdeu = (papel: string) =>
         c.papeis.some((p) => p.papel === papel) && !agora.papeis.some((p) => p.papel === papel);
@@ -119,7 +153,7 @@ export function ContextoProvider({ children }: { children: ReactNode }) {
         avisar(texto);
       }
     }
-  }, [contextos, avisar]);
+  }, [contextos, avisar, consultas]);
 
   useEffect(
     () =>

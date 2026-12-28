@@ -18,7 +18,8 @@ export const erro = (
 ) => json(status, { codigo, mensagem, request_id: 'req_1' }, cab);
 
 export const sessaoAberta = (pendentes = false) => ({
-  token_acesso: 'acesso-1',
+  // JWT fictício: na renovação o cliente lê o `sub`.
+  token_acesso: `a.${btoa(JSON.stringify({ sub: 'usuario-1' }))}.b`,
   token_acesso_expira_em: new Date(Date.now() + 15 * 60_000).toISOString(),
   refresh_token: 'rt-1',
   aceites_pendentes: pendentes,

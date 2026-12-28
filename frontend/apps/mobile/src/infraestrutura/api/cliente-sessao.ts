@@ -67,6 +67,8 @@ const JANELA_DE_RETRY_MS = 30_000;
 export class ClienteSessao {
   private acesso: { token: string; expiraEm: number } | null = null;
   private estadoAtual: EstadoDaSessao = { tipo: 'restaurando', aceitesPendentes: false };
+  /** `sub` da sessão aberta, só para perceber que o cookie da web passou a ser de outra conta. */
+  private titular: string | undefined;
   private renovacao: Promise<void> | undefined;
   /** Sobe a cada limpeza: renovação iniciada antes dela não pode ressuscitar a sessão. */
   private geracao = 0;
@@ -176,6 +178,14 @@ export class ClienteSessao {
     const dados = await lerCorpo(resposta);
     if (!resposta.ok) throw erroDaResposta(resposta, dados);
     if (geracao !== this.geracao) throw new SessaoEncerrada();
+    if (this.estadoAtual.tipo === 'autenticada') {
+      const titular = titularDe(dados);
+      // Outra conta (ou token ilegível): apaga só o que é local; a sessão e o cookie dela ficam.
+      if (!titular || titular !== this.titular) {
+        await this.limpar();
+        throw new SessaoEncerrada();
+      }
+    }
     await this.abrirSessao(dados);
   }
 
@@ -202,10 +212,17 @@ export class ClienteSessao {
     opcoes: OpcoesDaChamada = {},
   ): Promise<unknown> {
     let renovouPorRecusa = false;
+    // O pedido pertence à sessão em que nasceu: depois de uma limpeza, não sai com o token de outra.
+    const geracao = this.geracao;
+    const conferirSessao = () => {
+      if (geracao !== this.geracao) throw new SessaoEncerrada();
+    };
     for (;;) {
       const token = await this.tokenValido();
+      conferirSessao();
       const resposta = await this.enviar(metodo, caminho, corpo, token, opcoes);
       if (resposta.status === 401) {
+        conferirSessao();
         if (renovouPorRecusa) {
           await this.limpar();
           throw new SessaoEncerrada();
@@ -262,6 +279,8 @@ export class ClienteSessao {
   }
 
   private async tokenValido(): Promise<string> {
+    // Sessão encerrada não renova sozinha: na web o cookie pode já ser de outra conta.
+    if (this.estadoAtual.tipo === 'anonima') throw new SessaoEncerrada();
     if (this.acesso && this.acesso.expiraEm - this.agora() > MARGEM_DE_VENCIMENTO_MS) {
       return this.acesso.token;
     }
@@ -283,6 +302,7 @@ export class ClienteSessao {
       await this.dep.armazenamento.gravar(sessao.refresh_token);
     }
     // Na web o refresh nunca é lido nem guardado, mesmo que viesse no corpo.
+    this.titular = titularDe(sessao);
     this.acesso = {
       token: sessao.token_acesso,
       expiraEm: Date.parse(sessao.token_acesso_expira_em),
@@ -337,6 +357,17 @@ export class ClienteSessao {
   private definirEstado(estado: EstadoDaSessao) {
     this.estadoAtual = estado;
     for (const ouvinte of this.ouvintes) ouvinte();
+  }
+}
+
+/** Lê o `sub` do JWT sem verificar a assinatura: não é autorização, quem decide é o servidor. */
+function titularDe(sessao: unknown): string | undefined {
+  try {
+    const carga = (sessao as SessaoAberta).token_acesso.split('.')[1]!;
+    const { sub } = JSON.parse(atob(carga.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof sub === 'string' && sub ? sub : undefined;
+  } catch {
+    return undefined;
   }
 }
 

@@ -13,8 +13,11 @@ const agora = () => relogio;
 const json = (status: number, corpo?: unknown, cabecalhos?: Record<string, string>) =>
   new Response(corpo === undefined ? null : JSON.stringify(corpo), { status, headers: cabecalhos });
 
+/** JWT fictício: o cliente só lê o `sub`; o número distingue um token do outro. */
+const jwt = (n: number, sub = 'usuario-x') => `cabecalho.${btoa(JSON.stringify({ sub }))}.${n}`;
+
 const sessao = (n: number, refresh: string | null = `rt-${n}`, pendentes = false) => ({
-  token_acesso: `acesso-${n}`,
+  token_acesso: jwt(n),
   token_acesso_expira_em: new Date(relogio + QUINZE_MIN).toISOString(),
   refresh_token: refresh,
   aceites_pendentes: pendentes,
@@ -109,7 +112,7 @@ describe('renovação single-flight', () => {
     const autorizacoes = chamadas
       .filter((c) => c.caminho === '/v1/eu')
       .map((c) => cabecalho(c, 'Authorization'));
-    expect(autorizacoes).toEqual(Array(5).fill('Bearer acesso-2'));
+    expect(autorizacoes).toEqual(Array(5).fill(`Bearer ${jwt(2)}`));
   });
 
   test('um 401 numa chamada renova uma vez e repete; outro 401 limpa a sessão', async () => {
@@ -119,7 +122,7 @@ describe('renovação single-flight', () => {
         'POST /v1/acesso/entrar': () => json(200, sessao(1)),
         'POST /v1/acesso/renovar': () => json(200, sessao(2)),
         'GET /v1/eu': (c) =>
-          negar && cabecalho(c, 'Authorization') === 'Bearer acesso-1'
+          negar && cabecalho(c, 'Authorization') === `Bearer ${jwt(1)}`
             ? json(401, { codigo: 'SESSAO_EXPIRADA', mensagem: 'x', request_id: 'req_1' })
             : json(200, { ok: true }),
       },
@@ -159,7 +162,7 @@ describe('refresh no app', () => {
     await cliente.requisitar('GET', '/v1/eu');
     expect(eventos.indexOf('gravar:rt-2')).toBeGreaterThan(-1);
     expect(eventos.indexOf('gravar:rt-2')).toBeLessThan(
-      eventos.indexOf('fetch:GET /v1/eu [acesso-2]'),
+      eventos.indexOf(`fetch:GET /v1/eu [${jwt(2)}]`),
     );
   });
 
@@ -221,7 +224,7 @@ describe('401 na renovação, logout e erros', () => {
     cliente.aoLimparSessao(limpeza);
     await cliente.abrirSessaoCom('/v1/acesso/entrar', { email: 'a@b.co', senha: 'x' });
     await cliente.sair();
-    expect(cabecalho(chamadas[1]!, 'Authorization')).toBe('Bearer acesso-1');
+    expect(cabecalho(chamadas[1]!, 'Authorization')).toBe(`Bearer ${jwt(1)}`);
     expect(armazenamento.limpar).toHaveBeenCalled();
     expect(limpeza).toHaveBeenCalled();
     expect(cliente.estado.tipo).toBe('anonima');
@@ -359,6 +362,108 @@ describe('várias abas na web (trava compartilhada)', () => {
   });
 });
 
+describe('web: outra conta entrou em outra aba (o cookie é do navegador)', () => {
+  const recusa = () => json(401, { codigo: 'SESSAO_EXPIRADA', mensagem: 'x', request_id: 'r' });
+  const deY = (n: number, sub = 'usuario-y') => ({ ...sessao(n, null), token_acesso: jwt(n, sub) });
+
+  /** Aba aberta por X; a renovação já devolve o que o cookie (de `renovado`) entrega. */
+  async function abaDeX(renovado = deY(2), rotas: Parameters<typeof montar>[0]['rotas'] = {}) {
+    const aba = montar({
+      plataforma: 'web',
+      rotas: {
+        'POST /v1/acesso/entrar': (_c, vez) => json(200, vez === 1 ? sessao(1, null) : deY(3)),
+        'POST /v1/acesso/renovar': () => json(200, renovado),
+        'GET /v1/eu': (c) =>
+          cabecalho(c, 'Authorization') === `Bearer ${jwt(1)}` ? recusa() : json(200, {}),
+        'PATCH /v1/eu': () => recusa(),
+        ...rotas,
+      },
+    });
+    const limpeza = jest.fn();
+    aba.cliente.aoLimparSessao(limpeza);
+    await aba.cliente.abrirSessaoCom('/v1/acesso/entrar', { email: 'x@b.co', senha: 'x' });
+    return { ...aba, limpeza };
+  }
+
+  function conferirEncerrada(aba: Awaited<ReturnType<typeof abaDeX>>) {
+    expect(aba.cliente.estado.tipo).toBe('anonima');
+    expect(aba.limpeza).toHaveBeenCalledTimes(1);
+    expect(aba.vezes['POST /v1/acesso/renovar']).toBe(1);
+    expect(aba.vezes['POST /v1/acesso/sair']).toBeUndefined();
+  }
+
+  test('401 numa leitura: apaga X, não repete e depois abre como Y', async () => {
+    const aba = await abaDeX();
+    await expect(aba.cliente.requisitar('GET', '/v1/eu')).rejects.toBeInstanceOf(SessaoEncerrada);
+    conferirEncerrada(aba);
+    expect(aba.vezes['GET /v1/eu']).toBe(1);
+
+    // Um pedido atrasado da tela de X não pode renovar e sair como Y.
+    await expect(aba.cliente.requisitar('GET', '/v1/eu')).rejects.toBeInstanceOf(SessaoEncerrada);
+    conferirEncerrada(aba);
+
+    await aba.cliente.restaurar();
+    expect(aba.cliente.estado.tipo).toBe('autenticada');
+    await expect(aba.cliente.requisitar('GET', '/v1/eu')).resolves.toEqual({});
+  });
+
+  test('escrita preenchida por X não é repetida como Y', async () => {
+    const aba = await abaDeX();
+    await expect(
+      aba.cliente.requisitar('PATCH', '/v1/eu', { tema_preferido: 'escuro' }),
+    ).rejects.toBeInstanceOf(SessaoEncerrada);
+    conferirEncerrada(aba);
+    expect(aba.vezes['PATCH /v1/eu']).toBe(1);
+  });
+
+  test('acesso vencido: a renovação troca de titular e o pedido nem sai', async () => {
+    const aba = await abaDeX();
+    relogio += QUINZE_MIN + 1000;
+    await expect(aba.cliente.requisitar('GET', '/v1/eu')).rejects.toBeInstanceOf(SessaoEncerrada);
+    conferirEncerrada(aba);
+    expect(aba.vezes['GET /v1/eu']).toBeUndefined();
+  });
+
+  test('pedido em voo quando a troca é percebida por outro não é repetido', async () => {
+    let soltar!: (r: Response) => void;
+    const aba = await abaDeX(deY(2), {
+      'PATCH /v1/eu': () => new Promise<Response>((r) => (soltar = r)),
+    });
+    const escrita = aba.cliente.requisitar('PATCH', '/v1/eu', {}).catch((e: unknown) => e);
+    await expect(aba.cliente.requisitar('GET', '/v1/eu')).rejects.toBeInstanceOf(SessaoEncerrada);
+    await aba.cliente.abrirSessaoCom('/v1/acesso/entrar', { email: 'y@b.co', senha: 'x' });
+    soltar(recusa());
+    await expect(escrita).resolves.toBeInstanceOf(SessaoEncerrada);
+    expect(aba.vezes['PATCH /v1/eu']).toBe(1);
+    expect(aba.cliente.estado.tipo).toBe('autenticada');
+  });
+
+  test('sair na aba antiga não encerra a sessão de Y', async () => {
+    const aba = await abaDeX(deY(2), { 'POST /v1/acesso/sair': () => recusa() });
+    relogio += QUINZE_MIN + 1000;
+    await aba.cliente.sair();
+    expect(aba.cliente.estado.tipo).toBe('anonima');
+    expect(aba.vezes['POST /v1/acesso/sair']).toBeUndefined();
+    expect(aba.marca()).toBe(false);
+  });
+
+  test.each([
+    ['ilegível', 'nao-e-jwt'],
+    ['sem sub', `a.${btoa('{}')}.b`],
+  ])('token %s na renovação encerra a sessão antiga', async (_caso, token) => {
+    const aba = await abaDeX({ ...sessao(2, null), token_acesso: token });
+    await expect(aba.cliente.requisitar('GET', '/v1/eu')).rejects.toBeInstanceOf(SessaoEncerrada);
+    conferirEncerrada(aba);
+  });
+
+  test('mesma conta: renova e repete como antes', async () => {
+    const aba = await abaDeX(sessao(2, null));
+    await expect(aba.cliente.requisitar('GET', '/v1/eu')).resolves.toEqual({});
+    expect(aba.cliente.estado.tipo).toBe('autenticada');
+    expect(aba.limpeza).not.toHaveBeenCalled();
+  });
+});
+
 describe('web: o refresh nunca passa pelo JavaScript', () => {
   test('entrar e renovar usam cookie, cabeçalho de web e nenhum refresh no corpo ou no storage', async () => {
     const { cliente, armazenamento, chamadas } = montar({
@@ -437,7 +542,7 @@ describe('web: sair sem internet (saída pendente)', () => {
     cliente.assinar(() => estados.push(cliente.estado.tipo));
     await cliente.restaurar();
     expect(chamadas.map((c) => c.caminho)).toEqual(['/v1/acesso/renovar', '/v1/acesso/sair']);
-    expect(cabecalho(chamadas[1]!, 'Authorization')).toBe('Bearer acesso-2');
+    expect(cabecalho(chamadas[1]!, 'Authorization')).toBe(`Bearer ${jwt(2)}`);
     expect(estados).not.toContain('autenticada');
     expect(cliente.estado.tipo).toBe('anonima');
     expect(marca()).toBe(false);

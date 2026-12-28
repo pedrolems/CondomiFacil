@@ -1,6 +1,6 @@
 # Segurança — CondomiFacil
 
-**Data:** 14/11/2026. **Atualizado em:** 20/11/2026. **Estado:** proposta para revisão de Pedro Lemos.
+**Data:** 14/11/2026. **Atualizado em:** 28/12/2026. **Estado:** proposta para revisão de Pedro Lemos.
 
 O projeto está na fase de Design: ainda não há backend, aplicativo, banco ou controles de produção implementados. Este documento consolida os requisitos existentes e propõe sua aplicação na autenticação, autorização, isolamento entre condomínios, criptografia, gestão de segredos, limitação de requisições e resposta a incidentes. Não comprova conformidade, não aceita ADRs nem altera permissões de produto.
 
@@ -67,6 +67,7 @@ Proposta de implementação: consumir o código uma única vez, validar finalida
 | Revogação | Logout, troca de senha e exclusão da conta revogam sessões conforme o desenho de sessão |
 | Mobile | Tokens no armazenamento seguro previsto, `expo-secure-store`; nunca em cache de consulta, logs ou carga da fila offline |
 | Web | Refresh em cookie `httpOnly`, `Secure`, `SameSite=Lax`; token de acesso apenas em memória; proteção CSRF no fluxo que usa cookie |
+| Troca de conta entre abas (web) | Se outra conta entrar em outra aba, a aba antiga encerra a própria sessão local ao renovar, apaga os dados e não repete o pedido (RM-23, 28/12/2026). Sem a primeira conta ter saído, ela só percebe quando o acesso vence (até 15 min) |
 | Expiração | `401` com `SESSAO_EXPIRADA`, conforme guia; reautenticação sem executar ação sensível automaticamente |
 | Rotação de assinatura | Identificador `kid` e transição controlada entre chaves; calendário e procedimento a validar |
 

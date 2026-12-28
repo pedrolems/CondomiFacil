@@ -2,7 +2,7 @@
 
 - **Estado:** Aceito, com ressalvas (jose; refresh com retry B+E de 30 s). Decisão de Pedro em 20/11/2026
 - **Data:** 06/11/2026
-- **Atualizado em:** 25/11/2026
+- **Atualizado em:** 28/12/2026
 - **Decisores:** Pedro Lemos
 - **Depende de:** revisão de segurança
 - **Relacionado a:** [ADR-001](001-multi-tenant-rls.md), [ADR-008](008-orm-query-builder-migracoes.md)
@@ -153,3 +153,7 @@ Registro técnico, sem mudar a decisão de 20/11/2026. Complementa a ressalva de
 - **Limite:** o conteúdo físico do Keychain não foi lido; a prova se apoia no comportamento dos passos e na leitura do código. No iOS não há equivalente ao logcat lido no Android.
 - **Fechamento:** a ressalva do `expo-secure-store` fica fechada para Android e iOS. A web com cookie httpOnly está coberta pelos testes automáticos da API.
 - Evidências (capturas e logs) ficaram fora do repositório.
+
+## Ressalva de 28/12/2026 (papel sem cache)
+
+Decisão de Pedro em 28/12/2026, que revê a parte da E15 sobre o papel. O estado do ADR não muda. O papel **não fica em cache**: é lido a cada requisição e a perda de acesso vale na requisição seguinte. Motivo: ganho pequeno e menos código. Os trechos acima sobre cache de papel de poucos segundos, inclusive "troca de papel vale dentro do tempo do cache", ficam como histórico; o resultado da PoC P2 (cache de 5 s) não muda. `sid` sem cache e HS256 seguem iguais. Reavaliar o cache se a consulta ficar lenta. Medição e resultado do RM-23: [pacote técnico da fase 2, seção 6.2](../../09-infra/pacote-tecnico-fase-2.md#62-resultado-do-rm-23-28122026).

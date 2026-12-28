@@ -2,7 +2,7 @@
 
 **Autor do produto:** Pedro Lemos  
 **Data:** 14/11/2026  
-**Atualizado em:** 20/11/2026  
+**Atualizado em:** 28/12/2026  
 **Estado:** proposta técnica para revisão do Pedro; organização do workspace e fontes dos contratos aprovadas em 14/11/2026 (ADR-015); demais escolhas não aceitas. O projeto está em Design, sem aplicativo implementado.
 
 ## 1. Objetivo, escopo e fontes
@@ -179,6 +179,8 @@ Score exige o vínculo/episódio de moradia da unidade, não apenas pessoa ou im
 Ao trocar unidade, condomínio, usuário ou função: cancelar consultas em voo, fechar assinaturas do contexto anterior, limpar dados sensíveis em memória, remover a pilha de detalhes anterior e carregar o contexto autorizado. Respostas atrasadas só podem atualizar o contexto em que foram iniciadas. A fila anterior não migra para o novo usuário/condomínio; fica protegida no contexto de origem.
 
 Fim de mandato, substituição desativada ou revogação invalidam acesso também na tela já aberta. Atualizar o contexto ao retornar ao app e antes de confirmar ações de gestão, eleição, julgamento ou finanças. A API revalida a cada chamada: esconder botão não protege recurso. Offline não permite descobrir imediatamente uma revogação; a política de validade da autorização local precisa da revisão da seção 9.
+
+**Troca de conta entre abas (web, RM-23, 28/12/2026):** se outra conta entrar em outra aba, a aba antiga encerra a própria sessão local ao renovar, apaga os dados e não repete o pedido. Sem a primeira conta ter saído, ela só percebe quando o acesso vence (até 15 min).
 
 ### 4.3 Atualização, mutações e erros
 

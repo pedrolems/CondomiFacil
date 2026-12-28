@@ -1,6 +1,6 @@
 # Design System — CondomiFacil
 
-04/11/2026 · Atualizado em 27/12/2026 (último dia da substituição, decisão D41, seção 18; motivos em lista, mandatos e substituição no protótipo, seção 18) · @Pedro Lemos
+04/11/2026 · Atualizado em 28/12/2026 (folha inferior, diálogo e item ativo do Menu do painel no celular, seção 18); antes, 27/12/2026 (último dia da substituição, decisão D41, seção 18; motivos em lista, mandatos e substituição no protótipo, seção 18) · @Pedro Lemos
 
 Este documento define os padrões visuais e de interação do CondomiFacil: cores, tipografia, espaçamento, ícones, componentes, padrões de tela, escrita e acessibilidade. Ele vale para o app (Android e iOS) e para a versão web, que saem do mesmo código em React Native.
 
@@ -645,6 +645,7 @@ Regras: no máximo uma faixa por tela; se houver mais de uma condição, vale a 
 - Sobe do rodapé, com raio `radius.lg` nos cantos de cima, puxador de 32 × 4 e fundo `color.surface.raised`.
 - Para escolhas e formulários curtos (escolher unidade, filtrar, escolher forma de pagamento).
 - Fecha arrastando para baixo, tocando no fundo escurecido ou no botão "Fechar" (que existe sempre, para quem não consegue arrastar).
+- A folha soma a área segura de baixo e, no iOS, sobe com o teclado.
 
 ### 10.13 Diálogo
 
@@ -653,6 +654,7 @@ Regras: no máximo uma faixa por tela; se houver mais de uma condição, vale a 
 - O botão que confirma fica à direita (ou embaixo, no celular, em coluna). Em ação destrutiva, ele usa a variante destrutiva.
 - **Diálogo bloqueante** (só fecha depois de uma ação): usado em dois casos, divergência de sincronização (RN-OF-04) e visitante da lista de bloqueio (RN-VI-05). Ver 11.1.
 - O foco vai para o título ao abrir e volta para o elemento de origem ao fechar.
+- No iOS, o diálogo sobe com o teclado.
 
 ### 10.14 Barra superior
 
@@ -663,6 +665,8 @@ Regras: no máximo uma faixa por tela; se houver mais de uma condição, vale a 
 ### 10.15 Navegação
 
 **Celular: navegação inferior** com 3 a 5 abas, ícone de 24 e rótulo sempre visível (`type.label.sm`), altura de 64 + área segura. Aba ativa: ícone e rótulo em `color.link` e indicador em pílula `color.info.container` atrás do ícone. A seção 12 define as abas de cada perfil.
+
+**Celular: Menu do painel de gestão** (em folha inferior, 10.12): a seção ativa tem, além do fundo, o ícone `check` à direita, nos dois temas.
 
 **Web expandida: navegação lateral** de 256, fundo `color.surface`, itens de 48 com ícone e rótulo, item ativo com fundo `color.info.container`. Na faixa média, recolhe para 72 só com ícones e dica de texto.
 
@@ -1249,6 +1253,7 @@ Em 08/11/2026, Pedro definiu a primeira conclusão offline pelo menor horário r
 
 | Data | Mudança | Motivo |
 | --- | --- | --- |
+| 28/12/2026 | Folha inferior soma a área segura de baixo; folhas e diálogos sobem com o teclado no iOS; no Menu do painel no celular, a seção ativa ganha `check` à direita, além do fundo; sem cor nem token novo (10.12, 10.13 e 10.15) | Defeitos achados na prova no simulador de iPhone: "Fechar" na área segura, teclado cobrindo opções e botões e item ativo indistinto no tema escuro (contraste de 1,01:1). Correção autorizada por Pedro |
 | 27/12/2026 | Substituição do síndico: o dia do "Fim previsto" conta inteiro, no fuso do condomínio, e o fim pode ser o próprio dia do início; sem componente novo | Decisão D41 de Pedro (fluxo 4.4; RN-CD-12) |
 | 27/12/2026 | Protótipo: motivos em lista fechada (mudança, desligamento, encerramento de contrato e substituição); formulário de encerramento ou cancelamento de mandato com data e motivo; substituição com estados, início, fim previsto e motivo, igual na administradora e no síndico; sem componente novo, só a borda de erro também no `.select` | Alinhar o protótipo às decisões D28 a D34 (fluxos 4.3 a 4.5; RN-CD-12, RN-CD-13, RN-VO-15) |
 | 24/11/2026 | Texto novo no campo de código (10.4): faixa `warning` com ícone `clock` e a mensagem "Por segurança, novos códigos foram pausados por 24 horas. Tente de novo mais tarde." na pausa de 24 h; sem componente nem token novo | Decisão de Pedro de 24/11/2026, depois da revisão de segurança do RM-20: teto de 10 códigos errados em 24 h (RN-CD-02, RF-AC-01, RF-AC-03, SEG-04, US-AC-01, US-AC-04, UF 3.1 e 3.2) |

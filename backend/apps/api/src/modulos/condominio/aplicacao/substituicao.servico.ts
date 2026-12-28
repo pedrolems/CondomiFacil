@@ -3,7 +3,11 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ComponentesAdministradora } from '@condomifacil/shared-types/administradora';
-import { Conflito, RegraDeNegocioViolada } from '../../../compartilhado/erros/index.js';
+import {
+  Conflito,
+  RegraDeNegocioViolada,
+  SemPermissao,
+} from '../../../compartilhado/erros/index.js';
 import { Idempotencia, type Requisicao } from '../../../compartilhado/idempotencia/index.js';
 import { TenantContext, type Transacao } from '../../../compartilhado/tenant/index.js';
 import { dataLocal } from '../../acesso/index.js';
@@ -46,6 +50,10 @@ export class SubstituicaoServico {
     const { corpo } = await this.idempotencia.executar(ator, requisicao, async (tx) => {
       await travarVinculos(tx, c);
       const { agora, fuso } = await momentoDoCondominio(tx, c, this.relogio);
+      // O guard decidiu em outra transação: o mandato pode ter acabado até a trava.
+      if (ator.papel === 'sindico' && !(await this.ehSindico(tx, ator, agora))) {
+        throw new SemPermissao();
+      }
       // D33: hoje, no fuso do condomínio, ou depois.
       if (pedido && dataLocal(pedido, fuso) < dataLocal(agora, fuso)) throw invalido('inicio');
       const inicio = pedido ?? agora;
@@ -120,6 +128,9 @@ export class SubstituicaoServico {
     await this.idempotencia.executar(ator, requisicao, async (tx) => {
       await travarVinculos(tx, c);
       const agora = this.relogio.agora();
+      if (ator.papel === 'sindico' && !(await this.ehSindico(tx, ator, agora))) {
+        throw new SemPermissao();
+      }
       const atual = await this.emAberto(tx, c, agora);
       if (!atual) throw nenhumaAtiva();
       const gravado = await tx
@@ -145,6 +156,19 @@ export class SubstituicaoServico {
       return { status: 200, corpo: { id: atual.id } };
     });
     return this.obter(ator);
+  }
+
+  private ehSindico(tx: Transacao, ator: Ator, agora: Date) {
+    return tx
+      .selectFrom('mandato as m')
+      .innerJoin('vinculo_condominio as vc', 'vc.id', 'm.vinculo_condominio_id')
+      .where('m.condominio_id', '=', ator.condominioId)
+      .where('vc.usuario_id', '=', ator.usuarioId)
+      .where('m.funcao', 'in', SINDICOS)
+      .where('m.inicio', '<=', agora)
+      .where((eb) => eb.or([eb('m.fim', 'is', null), eb('m.fim', '>', agora)]))
+      .select('m.id')
+      .executeTakeFirst();
   }
 
   private emAberto(tx: Transacao, condominioId: string, agora: Date) {

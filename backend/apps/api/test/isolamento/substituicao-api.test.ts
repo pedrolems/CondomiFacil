@@ -634,3 +634,107 @@ describe('mandato encerrado', () => {
     expect(await emSubstituicao(sub, s.c)).toBe(true);
   });
 });
+
+describe('o mandato do síndico acaba entre o guard e o ato', () => {
+  /** Os registros que uma ativação grava. */
+  const gravados = async (c: string) => {
+    const [r] = await su<[Record<string, number>]>`select
+      (select count(*)::int from condomifacil.substituicao where condominio_id = ${c}) as substituicao,
+      (select count(*)::int from condomifacil.auditoria
+        where condominio_id = ${c} and acao like 'substituicao.%') as auditoria,
+      (select count(*)::int from condomifacil.evento_saida where condominio_id = ${c}) as eventos,
+      (select count(*)::int from condomifacil.requisicao_idempotente
+        where condominio_id = ${c} and chave = ${CHAVE}) as chaves`;
+    return r;
+  };
+  const CHAVE = '0b1c2d3e-0000-4000-8000-000000000001';
+
+  /** A trava dos vínculos fica com outra conexão até o relógio passar do fim do mandato. */
+  async function cruzando(c: string, pedir: () => Promise<request.Response>) {
+    const trava = conectar(amb, 'postgres', BANCO);
+    let resposta!: Promise<request.Response>;
+    try {
+      await trava.begin(async (tx) => {
+        await tx`select pg_advisory_xact_lock(hashtextextended(${`vinculos:${c}`}, 0))`;
+        resposta = pedir();
+        void resposta.then(() => {});
+        for (let i = 0; ; i++) {
+          const [r] = await su<[{ n: number }]>`select count(*)::int as n from pg_stat_activity
+            where datname = ${BANCO} and wait_event = 'advisory'`;
+          if (r.n) break;
+          if (i === 200) throw new Error('o pedido não ficou em espera');
+          await new Promise((feito) => setTimeout(feito, 25));
+        }
+        instante = new Date(emDias(2));
+      });
+    } finally {
+      await trava.end();
+    }
+    return resposta;
+  }
+
+  test.each([
+    ['com sucessor', true],
+    ['sem sucessor', false],
+  ])('%s: 403 sem gravar nada', async (_nome, sucessor) => {
+    const fim = emDias(1);
+    const s = await comMandatos('com_administradora', { sindico: fim });
+    if (sucessor) {
+      const novo = await morador(s.c, s.p.id);
+      await registrar(s, novo, 'sindico_morador', { inicio: fim });
+    }
+    await token(s.sindico);
+    const antes = await gravados(s.c);
+    const antigo = cliente(s.c, s.sindico, 'sindico');
+    const r = await cruzando(s.c, () => antigo.ativar(periodo(null, 5), CHAVE));
+    expect(codigo(r)).toEqual([403, 'SEM_PERMISSAO']);
+    expect(await gravados(s.c)).toEqual(antes);
+    expect(antes).toMatchObject({ substituicao: 0, auditoria: 0, chaves: 0 });
+
+    // A administradora segue como antes.
+    s.p.token = undefined;
+    const daGestao = await s.ativar(periodo(null, 5));
+    expect(codigo(daGestao)).toEqual(
+      sucessor ? [201, undefined] : [422, 'SUBSTITUICAO_SEM_SINDICO'],
+    );
+  });
+
+  /** A e o sucessor B (a partir de `fim`), com uma substituição aberta ligada a `mandato`. */
+  async function comSucessor(mandato: 'anterior' | 'sucessor') {
+    const fim = emDias(1);
+    const s = await comMandatos('com_administradora', { sindico: fim });
+    const novo = await morador(s.c, s.p.id);
+    const msB = await registrar(s, novo, 'sindico_morador', { inicio: fim });
+    await fx`insert into condomifacil.substituicao
+        (condominio_id, mandato_sindico_id, mandato_subsindico_id, inicio, fim_previsto,
+         ativado_por_id)
+      values (${s.c}, ${mandato === 'anterior' ? s.ms : msB}, ${s.mb}, ${fim}, ${emDias(5)},
+        ${s.p.id})`;
+    return { ...s, novo, fim };
+  }
+
+  test('desativação do antigo: 403 e a substituição do sucessor fica', async () => {
+    const s = await comSucessor('sucessor');
+    await token(s.sindico);
+    const antes = await gravados(s.c);
+    const antigo = cliente(s.c, s.sindico, 'sindico');
+    const r = await cruzando(s.c, () => antigo.desativar(CHAVE));
+    expect(codigo(r)).toEqual([403, 'SEM_PERMISSAO']);
+    expect(await gravados(s.c)).toEqual(antes);
+    expect(antes).toMatchObject({ substituicao: 1, auditoria: 0, chaves: 0 });
+    expect((await linhas(s.c))[0]).toMatchObject({ fim: null, desativado_por_id: null });
+
+    s.p.token = undefined;
+    expect((await s.desativar()).status).toBe(200);
+  });
+
+  test.each(['anterior', 'sucessor'] as const)(
+    'o síndico vigente desativa a ligada ao mandato %s',
+    async (mandato) => {
+      const s = await comSucessor(mandato);
+      avancar(2, s.novo);
+      conforme('sindico', 'Desativar', await cliente(s.c, s.novo, 'sindico').desativar());
+      expect((await linhas(s.c))[0]).toMatchObject({ desativado_por_id: s.novo.id });
+    },
+  );
+});

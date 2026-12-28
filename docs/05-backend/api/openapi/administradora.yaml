@@ -2472,7 +2472,7 @@ paths:
     get:
       operationId: administradoraListarSolicitacoesDeCadastro
       summary: Lista as solicitações de cadastro
-      description: Fila de pedidos do síndico e do proprietário não residente (RN-CD-06, RN-CD-23). Pedido atendido conta como solicitação no Gestão + Suporte; recusado não conta (RN-PL-03).
+      description: 'Fila de pedidos (RN-CD-06, RN-CD-23); nesta fase só há pedidos do síndico. Atendida pela administradora ou, no Gestão + Suporte, pelo suporte. Pedido atendido conta como solicitação no Gestão + Suporte; recusado não conta (RN-PL-03). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).'
       tags:
       - condominio
       security:
@@ -2562,7 +2562,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: '#/components/responses/Erro403FilaDeSolicitacoes'
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -2583,7 +2583,7 @@ paths:
     post:
       operationId: administradoraAtenderSolicitacaoDeCadastro
       summary: Atende uma solicitação
-      description: Marca o pedido como concluída depois do cadastro feito; o síndico é notificado (RF-AD-03). Conta na franquia do Gestão + Suporte (RN-PL-03).
+      description: 'Marca o pedido como concluída depois do cadastro feito; sem corpo (decisão de Pedro de 28/12/2026); o síndico vê o resultado na lista, sem notificação nesta fase (RF-AD-03). Conta na franquia do Gestão + Suporte (RN-PL-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).'
       tags:
       - condominio
       security:
@@ -2591,20 +2591,13 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       - name: solicitacao_id
         in: path
         required: true
         description: Identificador da solicitação.
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AtenderSolicitacaoEntradaAdministradora'
-            example:
-              observacao: Cadastro concluído.
       responses:
         '200':
           description: Solicitação concluída.
@@ -2633,7 +2626,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: '#/components/responses/Erro403Solicitacao'
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
@@ -2669,7 +2662,7 @@ paths:
     post:
       operationId: administradoraRecusarSolicitacaoDeCadastro
       summary: Recusa uma solicitação
-      description: Recusa com motivo obrigatório; o síndico é notificado e o pedido não conta na franquia (RF-AD-03, RN-PL-03).
+      description: 'Recusa com motivo obrigatório; o síndico vê o motivo na lista, sem notificação nesta fase, e o pedido não conta na franquia (RF-AD-03, RN-PL-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).'
       tags:
       - condominio
       security:
@@ -2677,6 +2670,7 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       - name: solicitacao_id
         in: path
         required: true
@@ -2719,7 +2713,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
+          $ref: '#/components/responses/Erro403Solicitacao'
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
         '409':
@@ -9016,6 +9010,81 @@ paths:
           $ref: ./componentes/comum.yaml#/components/responses/Erro429
       x-rastreabilidade: [RF-RE-04, RF-RE-05, RN-CA-05, US-RE-04]
 components:
+  responses:
+    Erro403FilaDeSolicitacoes:
+      description: '403 da fila: autogestão, papel sem permissão, aceite pendente ou sem vínculo.'
+      headers:
+        X-Request-Id:
+          $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+      content:
+        application/json:
+          schema:
+            $ref: ./componentes/comum.yaml#/components/schemas/Erro
+          examples:
+            modalidadeNaoPermite:
+              summary: 'Autogestão: não há fila de solicitações (RN-CD-06, RN-PL-08; texto aprovado por Pedro em 28/12/2026, C21-09)'
+              value:
+                codigo: MODALIDADE_NAO_PERMITE_ACAO
+                mensagem: Esta ação não está disponível na forma de gestão do seu condomínio.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            semPermissao:
+              summary: 'Papel sem permissão (PRD 3)'
+              value:
+                codigo: SEM_PERMISSAO
+                mensagem: Esta área é só para administradora.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            aceitesPendentes:
+              summary: 'Aceites pendentes (aprovado por Pedro em 24/11/2026)'
+              value:
+                codigo: ACEITES_PENDENTES
+                mensagem: Aceite os documentos atualizados para continuar.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            vinculoInvalido:
+              summary: 'Sem vínculo (E8; texto aprovado por Pedro em 29/11/2026)'
+              value:
+                codigo: VINCULO_INVALIDO
+                mensagem: Esta área não está disponível para o seu acesso.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+    Erro403Solicitacao:
+      description: '403 ao decidir: os da fila e o de quem enviou o pedido.'
+      headers:
+        X-Request-Id:
+          $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+      content:
+        application/json:
+          schema:
+            $ref: ./componentes/comum.yaml#/components/schemas/Erro
+          examples:
+            modalidadeNaoPermite:
+              summary: 'Autogestão: não há fila de solicitações (RN-CD-06, RN-PL-08; texto aprovado por Pedro em 28/12/2026, C21-09)'
+              value:
+                codigo: MODALIDADE_NAO_PERMITE_ACAO
+                mensagem: Esta ação não está disponível na forma de gestão do seu condomínio.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            solicitacaoPropria:
+              summary: 'Quem pediu nunca atende nem recusa, mesmo com os dois papéis (decisão de Pedro de 28/12/2026)'
+              value:
+                codigo: SOLICITACAO_PROPRIA
+                mensagem: Quem enviou a solicitação não pode atendê-la nem recusá-la.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            semPermissao:
+              summary: 'Papel sem permissão (PRD 3)'
+              value:
+                codigo: SEM_PERMISSAO
+                mensagem: Esta área é só para administradora.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            aceitesPendentes:
+              summary: 'Aceites pendentes (aprovado por Pedro em 24/11/2026)'
+              value:
+                codigo: ACEITES_PENDENTES
+                mensagem: Aceite os documentos atualizados para continuar.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            vinculoInvalido:
+              summary: 'Sem vínculo (E8; texto aprovado por Pedro em 29/11/2026)'
+              value:
+                codigo: VINCULO_INVALIDO
+                mensagem: Esta área não está disponível para o seu acesso.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
   securitySchemes:
     bearerJwt:
       $ref: ./componentes/comum.yaml#/components/securitySchemes/bearerJwt
@@ -11404,15 +11473,6 @@ components:
           type: boolean
           examples:
           - false
-    AtenderSolicitacaoEntradaAdministradora:
-      type: object
-      properties:
-        observacao:
-          type:
-          - string
-          - 'null'
-          examples:
-          - Cadastro concluído.
     RecusarSolicitacaoEntradaAdministradora:
       type: object
       required:
@@ -11420,7 +11480,9 @@ components:
       properties:
         motivo:
           type: string
-          description: Motivo obrigatório; o síndico é notificado (RF-AD-03).
+          minLength: 1
+          maxLength: 500
+          description: Motivo obrigatório, visível ao síndico na lista (RF-AD-03; limite decidido por Pedro em 28/12/2026).
           examples:
           - Documento do contrato ilegível.
     ContratoLocacaoAdministradora:

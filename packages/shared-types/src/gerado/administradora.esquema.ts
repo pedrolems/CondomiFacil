@@ -804,6 +804,136 @@ export const esquemaAdministradora = {
         }
       }
     },
+    "SolicitacaoCadastroAdministradora": {
+      "type": "object",
+      "required": [
+        "id",
+        "tipo",
+        "solicitante",
+        "descricao",
+        "estado",
+        "enviada_em"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "tipo": {
+          "$ref": "#/$defs/TipoSolicitacao",
+          "description": "Tipo do pedido (códigos Proposta; RF-AD-02 e RN-CD-23).",
+          "examples": [
+            "cadastro"
+          ]
+        },
+        "solicitante": {
+          "type": "object",
+          "required": [
+            "nome",
+            "papel"
+          ],
+          "properties": {
+            "nome": {
+              "type": "string",
+              "examples": [
+                "Marta Rocha"
+              ]
+            },
+            "papel": {
+              "type": "string",
+              "examples": [
+                "sindico"
+              ]
+            }
+          }
+        },
+        "unidade_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "descricao": {
+          "type": "string",
+          "examples": [
+            "Cadastrar nova moradora do Apto 101."
+          ]
+        },
+        "estado": {
+          "type": "string",
+          "enum": [
+            "pendente",
+            "concluida",
+            "recusada"
+          ],
+          "description": "Estado da fila (RF-AD-02).",
+          "examples": [
+            "pendente"
+          ]
+        },
+        "enviada_em": {
+          "$ref": "#/$defs/DataHora"
+        },
+        "atendida_em": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DataHora"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "motivo_recusa": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "importacao_inicial": {
+          "type": "boolean",
+          "examples": [
+            false
+          ]
+        }
+      }
+    },
+    "TipoSolicitacao": {
+      "type": "string",
+      "description": "Tipo de solicitação da fila atendida pela administradora (RF-AD-02; RN-CD-23). Enum único\n(15/11/2026), união dos valores antes espalhados por perfil, com sinônimos unificados.\nO síndico envia `cadastro`, `alteracao`, `remocao` (e `cobranca_extra`, nome Proposto); o\nproprietário não residente envia só `cadastro_inquilino`, `renovacao_inquilino` e\n`encerramento_inquilino`; outro valor para o perfil responde `422`.\n",
+      "enum": [
+        "cadastro",
+        "alteracao",
+        "remocao",
+        "cadastro_inquilino",
+        "renovacao_inquilino",
+        "encerramento_inquilino",
+        "cobranca_extra"
+      ],
+      "examples": [
+        "cadastro"
+      ]
+    },
+    "RecusarSolicitacaoEntradaAdministradora": {
+      "type": "object",
+      "required": [
+        "motivo"
+      ],
+      "properties": {
+        "motivo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Motivo obrigatório, visível ao síndico na lista (RF-AD-03; limite decidido por Pedro em 28/12/2026).",
+          "examples": [
+            "Documento do contrato ilegível."
+          ]
+        }
+      }
+    },
     "ContratoLocacaoAdministradora": {
       "type": "object",
       "required": [
@@ -1957,6 +2087,108 @@ export const esquemaAdministradora = {
       "$ref": "#/$defs/Erro"
     },
     "res_administradoraDesligarFuncionario_503": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraListarSolicitacoesDeCadastro_200": {
+      "type": "object",
+      "required": [
+        "dados",
+        "paginacao"
+      ],
+      "properties": {
+        "dados": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SolicitacaoCadastroAdministradora"
+          }
+        },
+        "paginacao": {
+          "$ref": "#/$defs/Paginacao"
+        }
+      }
+    },
+    "res_administradoraListarSolicitacoesDeCadastro_400": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraListarSolicitacoesDeCadastro_401": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraListarSolicitacoesDeCadastro_403": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraListarSolicitacoesDeCadastro_426": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraListarSolicitacoesDeCadastro_429": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraListarSolicitacoesDeCadastro_500": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraListarSolicitacoesDeCadastro_503": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraAtenderSolicitacaoDeCadastro_200": {
+      "$ref": "#/$defs/SolicitacaoCadastroAdministradora"
+    },
+    "res_administradoraAtenderSolicitacaoDeCadastro_400": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraAtenderSolicitacaoDeCadastro_401": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraAtenderSolicitacaoDeCadastro_403": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraAtenderSolicitacaoDeCadastro_404": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraAtenderSolicitacaoDeCadastro_409": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraAtenderSolicitacaoDeCadastro_426": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraAtenderSolicitacaoDeCadastro_429": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraAtenderSolicitacaoDeCadastro_500": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraAtenderSolicitacaoDeCadastro_503": {
+      "$ref": "#/$defs/Erro"
+    },
+    "req_administradoraRecusarSolicitacaoDeCadastro": {
+      "$ref": "#/$defs/RecusarSolicitacaoEntradaAdministradora"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_200": {
+      "$ref": "#/$defs/SolicitacaoCadastroAdministradora"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_400": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_401": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_403": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_404": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_409": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_426": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_429": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_500": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_503": {
       "$ref": "#/$defs/Erro"
     },
     "res_administradoraListarContratosDeLocacao_200": {

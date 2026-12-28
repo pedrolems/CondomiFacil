@@ -2,13 +2,14 @@ openapi: 3.1.0
 info:
   title: CondomiFacil API - interface da plataforma
   version: 0.1.0-proposta
-  description: '**Proposta de 10/11/2026, atualizada em 15/11/2026**, não aceita pelo Pedro. Tudo o que não vem de decisão do Pedro nem do PRD (caminhos, nomes de campos de entrada, códigos de erro, códigos de plano) é Proposta. Estados e regras vêm das Regras de Negócio e do MER/DER.
-
+  description: |-
+    **Proposta de 10/11/2026, atualizada em 15/11/2026**, não aceita pelo Pedro. Tudo o que não vem de decisão do Pedro nem do PRD (caminhos, nomes de campos de entrada, códigos de erro, códigos de plano) é Proposta. Estados e regras vêm das Regras de Negócio e do MER/DER.
 
     Interface do painel da plataforma, em `/v1/plataforma/*` (pasta `plataforma/`, `01-backend.md` 3.3). O **Admin da plataforma** cadastra condomínios, planos e acessos de suporte e não acessa dados de condomínios (arquitetura 4.4). O **Suporte da plataforma** abre contexto em condomínio do plano Gestão + Suporte e passa a operar por `/v1/administradora/*` com `X-Condominio-Id`, exceto reclamações e scores (SEG-13, RN-CD-16).
 
+    Nenhuma rota deste arquivo leva `X-Condominio-Id` nem `X-Unidade-Id`: não pertencem a um contexto de condomínio; quando a operação trata de um condomínio, ele vai no caminho. Os detalhes do painel da plataforma além de "condomínios, planos, suporte" são lacuna nos docs (arquitetura 3.2 e 9.3): documenta-se só o que tem fonte. Ações sensíveis são auditadas (SEG-08).
 
-    Nenhuma rota deste arquivo leva `X-Condominio-Id` nem `X-Unidade-Id`: não pertencem a um contexto de condomínio; quando a operação trata de um condomínio, ele vai no caminho. Os detalhes do painel da plataforma além de "condomínios, planos, suporte" são lacuna nos docs (arquitetura 3.2 e 9.3): documenta-se só o que tem fonte. Ações sensíveis são auditadas (SEG-08).'
+    As escritas deste arquivo não aceitam `Idempotency-Key` (a guarda só funciona com condomínio aberto): a repetição é barrada por restrição única ou pelo estado do recurso e responde `409` (contrato do RM-22, 28/12/2026): `ADMINISTRADORA_JA_EXISTE`, `ADMINISTRADORA_ESTADO_INVALIDO`, `PESSOA_JA_NA_EQUIPE`, `EQUIPE_ESTADO_INVALIDO`, `CONDOMINIO_JA_CADASTRADO`, `MODALIDADE_JA_VIGENTE`, `AUTORIZACAO_SUPORTE_JA_EXISTE`, `AUTORIZACAO_ESTADO_INVALIDO`, `ACESSO_SUPORTE_JA_ABERTO`, `ACESSO_ESTADO_INVALIDO`, `VERIFICACAO_JA_ABERTA`, `VERIFICACAO_ESTADO_INVALIDO`, `COMPROVANTE_JA_ANEXADO` e `MANDATO_VIGENTE_JA_EXISTE`. Os `PUT` são idempotentes por natureza. Códigos e textos novos: decisão de Pedro de 28/12/2026.
 servers:
 - url: https://api.condomifacil.example
   description: Endereço fictício; ambientes ainda não definidos (ADR-004, ADR-011).
@@ -19,6 +20,10 @@ tags:
   description: Padrões de plataforma dos parâmetros.
 - name: auditoria
   description: Acesso do suporte e auditoria global.
+- name: administradora
+  description: Administradoras e suas equipes (RF-AD-22).
+- name: verificacao
+  description: Verificação restrita de identidade, representação e documentos (RF-AD-25).
 paths:
   /v1/plataforma/planos:
     get:
@@ -240,7 +245,7 @@ paths:
           type: string
           enum:
           - nome
-          - -nome
+          - '-nome'
           default: nome
       responses:
         '200':
@@ -273,6 +278,7 @@ paths:
                     nome: Essencial
                   unidades_apuradas: 120
                   administradora_id: 0000019c-0000-4000-8000-00000000019c
+                  modalidade_gestao: com_administradora
                 paginacao:
                   proximo_cursor: null
                   tem_mais: false
@@ -305,13 +311,15 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-22
+      - US-PL-03
       - RN-PL-01
       - RN-PL-02
       - US-PL-01
     post:
       operationId: plataformaCadastrarCondominio
       summary: Cadastra um condomínio
-      description: 'Cadastra o condomínio e sua assinatura; a faixa vem do número de unidades cadastradas e a mudança de faixa vale a partir do ciclo seguinte (RN-PL-01). Ação auditada na auditoria da plataforma (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Cadastra o condomínio, com a modalidade de gestão, sua assinatura e, em `com_administradora`, o vínculo com a administradora (RF-AD-22). Plano e modalidade precisam combinar: `gestao_suporte` só com o plano `gestao_suporte`; `com_administradora` e `autogestao_essencial` só com `essencial`. O documento é único (decisão de Pedro de 28/12/2026); a faixa vem do número de unidades cadastradas e sem unidades cadastradas vale a primeira faixa (decisão de Pedro de 28/12/2026) e a mudança de faixa vale a partir do ciclo seguinte (RN-PL-01). Ação auditada na auditoria da plataforma (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -330,6 +338,8 @@ paths:
               fuso_horario: America/Sao_Paulo
               plano_codigo: essencial
               ciclo_dia: 10
+              modalidade_gestao: com_administradora
+              administradora_id: 0000019c-0000-4000-8000-00000000019c
       responses:
         '201':
           description: Condomínio cadastrado.
@@ -350,6 +360,7 @@ paths:
                   nome: Essencial
                 unidades_apuradas: 120
                 administradora_id: 0000019c-0000-4000-8000-00000000019c
+                modalidade_gestao: com_administradora
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -370,6 +381,28 @@ paths:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                repetido:
+                  summary: Documento já cadastrado (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: CONDOMINIO_JA_CADASTRADO
+                    mensagem: Já existe um condomínio com este documento.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                encerrada:
+                  summary: Administradora encerrada (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: ADMINISTRADORA_ESTADO_INVALIDO
+                    mensagem: Esta administradora já foi encerrada.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '422':
           description: Regra de negócio violada.
           headers:
@@ -380,11 +413,23 @@ paths:
               schema:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
-                negociado:
-                  summary: Faixa sob consulta sem valor negociado (RN 11)
+                incoerente:
+                  summary: Plano e modalidade incoerentes (RN 11; decisão de Pedro de 28/12/2026)
                   value:
-                    codigo: ASSINATURA_ACIMA_DE_600_SEM_VALOR_NEGOCIADO
-                    mensagem: Acima de 600 unidades, informe o valor e a franquia contratados.
+                    codigo: PLANO_INCOERENTE_COM_MODALIDADE
+                    mensagem: O plano não combina com a forma de gestão escolhida.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                obrigatoria:
+                  summary: '`com_administradora` sem `administradora_id` (decisão de Pedro de 28/12/2026)'
+                  value:
+                    codigo: ADMINISTRADORA_OBRIGATORIA
+                    mensagem: Escolha a administradora do condomínio.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                naoPermitida:
+                  summary: '`administradora_id` em outra modalidade (decisão de Pedro de 28/12/2026)'
+                  value:
+                    codigo: ADMINISTRADORA_NAO_PERMITIDA
+                    mensagem: Só condomínio com administradora informa a administradora.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
@@ -395,6 +440,8 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-22
+      - US-PL-03
       - RN-PL-01
       - RN-PL-02
       - US-PL-01
@@ -436,6 +483,7 @@ paths:
                   nome: Essencial
                 unidades_apuradas: 120
                 administradora_id: 0000019c-0000-4000-8000-00000000019c
+                modalidade_gestao: com_administradora
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
@@ -465,13 +513,15 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-22
+      - US-PL-03
       - RN-PL-01
       - RN-PL-02
       - US-PL-01
     put:
       operationId: plataformaAtualizarCondominio
       summary: Atualiza um condomínio
-      description: 'Altera nome, documento e fuso. A troca de plano é por `/assinatura` e vale a partir do ciclo seguinte (RN-PL-01). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Altera nome, documento e fuso. Documento omitido mantém o atual (decisão de Pedro de 28/12/2026). A modalidade e o plano mudam só pela transição (`/transicao`). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -513,6 +563,7 @@ paths:
                   nome: Essencial
                 unidades_apuradas: 120
                 administradora_id: 0000019c-0000-4000-8000-00000000019c
+                modalidade_gestao: com_administradora
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -535,6 +586,22 @@ paths:
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                repetido:
+                  summary: Documento de outro condomínio (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: CONDOMINIO_JA_CADASTRADO
+                    mensagem: Já existe um condomínio com este documento.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -544,6 +611,8 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-22
+      - US-PL-03
       - RN-PL-01
       - RN-PL-02
       - US-PL-01
@@ -551,8 +620,8 @@ paths:
   /v1/plataforma/condominios/{condominio_id}/assinatura:
     put:
       operationId: plataformaAlterarAssinatura
-      summary: Altera o plano do condomínio
-      description: 'Mudança de plano ou de faixa vale a partir do ciclo seguinte e não recalcula fatura antiga (RN-PL-01). Ação auditada (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      summary: Altera o valor e a franquia negociados
+      description: 'Ajusta só o valor e a franquia negociados (decisão de Pedro de 28/12/2026); o plano muda apenas pela transição (`/transicao`). Vale a partir do ciclo seguinte e não recalcula fatura antiga (RN-PL-01). Ação auditada (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -572,7 +641,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AssinaturaEntradaPlataforma'
             example:
-              plano_codigo: gestao_suporte
+              valor_negociado_centavos: 120000
+              franquia_negociada: null
       responses:
         '200':
           description: Assinatura agendada.
@@ -586,12 +656,12 @@ paths:
               example:
                 condominio_id: 0000019b-0000-4000-8000-00000000019b
                 plano:
-                  codigo: gestao_suporte
-                  nome: Gestão + Suporte
+                  codigo: essencial
+                  nome: Essencial
                 preco_plano_id: 00000193-0000-4000-8000-000000000193
                 ciclo_dia: 10
                 efetiva_a_partir_de: '2026-12-10T00:00:00-03:00'
-                valor_negociado_centavos: null
+                valor_negociado_centavos: 120000
                 franquia_negociada: null
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
@@ -615,22 +685,6 @@ paths:
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
-        '422':
-          description: Regra de negócio violada.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                comAdministradora:
-                  summary: Gestão + Suporte é para condomínio sem administradora (RN 11)
-                  value:
-                    codigo: PLANO_GESTAO_SUPORTE_COM_ADMINISTRADORA
-                    mensagem: Condomínio com administradora usa o plano Essencial.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -640,101 +694,9 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-23
       - RN-PL-01
       - RN-PL-02
-      - US-PL-01
-      - SEG-08
-  /v1/plataforma/condominios/{condominio_id}/administracao:
-    post:
-      operationId: plataformaRegistrarContratacaoDeAdministradora
-      summary: Registra a contratação de uma administradora
-      description: 'Condomínio do Gestão + Suporte que contrata administradora passa ao Essencial no ciclo seguinte e o suporte perde o acesso (RN-PL-06). Ação auditada (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
-      tags:
-      - plataforma
-      security:
-      - bearerJwt: []
-      parameters:
-      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
-      - name: condominio_id
-        in: path
-        required: true
-        description: Identificador do condomínio.
-        schema:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AdministracaoEntradaPlataforma'
-            example:
-              administradora_id: 0000019c-0000-4000-8000-00000000019c
-              inicio: '2026-11-10T00:00:00-03:00'
-      responses:
-        '201':
-          description: Contratação registrada.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdministracaoPlataforma'
-              example:
-                condominio_id: 0000019b-0000-4000-8000-00000000019b
-                administradora_id: 0000019c-0000-4000-8000-00000000019c
-                inicio: '2026-11-10T00:00:00-03:00'
-                plano_apos: essencial
-                suporte_perde_acesso_em: '2026-12-10T00:00:00-03:00'
-        '400':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro400
-        '401':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro401
-        '403':
-          description: Sem permissão para o papel efetivo ou sem vínculo com o condomínio (guards de contexto e papel).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
-                  value:
-                    codigo: SEM_PERMISSAO
-                    mensagem: Esta área é só para admin da plataforma.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '404':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro404
-        '422':
-          description: Regra de negócio violada.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                jaTem:
-                  summary: No máximo uma administradora operacional vigente (MER/DER 4.2)
-                  value:
-                    codigo: CONDOMINIO_JA_TEM_ADMINISTRADORA
-                    mensagem: Este condomínio já tem uma administradora vigente.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '426':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro426
-        '429':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro429
-        '500':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro500
-        '503':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro503
-      x-rastreabilidade:
-      - RN-PL-06
-      - RN-CD-16
       - US-PL-01
       - SEG-08
   /v1/plataforma/condominios/{condominio_id}/faturas:
@@ -914,13 +876,15 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-24
+      - US-PL-04
       - RN-CD-16
       - SEG-13
       - US-PL-02
     post:
       operationId: plataformaConcederAcessoDeSuporte
       summary: Concede acesso de suporte a um condomínio
-      description: 'O suporte só acessa condomínios do plano Gestão + Suporte, e a pessoa precisa ter a atribuição global de Suporte vigente (RN-CD-16, MER/DER 4.3). Ação auditada (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'O suporte só acessa condomínios do plano Gestão + Suporte, e a pessoa precisa ter a atribuição global de Suporte vigente (RN-CD-16, MER/DER 4.3). A pessoa é indicada pelo e-mail exato (normalizado); conta inexistente e conta sem atribuição vigente respondem o mesmo `422 USUARIO_SEM_ATRIBUICAO_DE_SUPORTE` (decisão de Pedro de 28/12/2026). Ação auditada (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - auditoria
       security:
@@ -934,7 +898,7 @@ paths:
             schema:
               $ref: '#/components/schemas/AutorizacaoSuporteEntradaPlataforma'
             example:
-              usuario_id: 000001b0-0000-4000-8000-0000000001b0
+              email: rita.campos@exemplo.com.br
               condominio_id: 0000019b-0000-4000-8000-00000000019b
               inicio: '2026-11-10T08:00:00-03:00'
       responses:
@@ -977,6 +941,28 @@ paths:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                autoconcessao:
+                  summary: O alvo é o próprio Admin que chama (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: AUTOCONCESSAO_NAO_PERMITIDA
+                    mensagem: Você não pode conceder acesso a si mesmo.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                repetida:
+                  summary: Uma vigente por pessoa e condomínio (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: AUTORIZACAO_SUPORTE_JA_EXISTE
+                    mensagem: Esta pessoa já tem acesso de suporte vigente neste condomínio.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '422':
           description: Regra de negócio violada.
           headers:
@@ -994,7 +980,7 @@ paths:
                     mensagem: O suporte só acessa condomínios do plano Gestão + Suporte.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 semAtribuicao:
-                  summary: Sem atribuição global vigente (MER/DER 4.3)
+                  summary: Conta sem atribuição vigente de Suporte ou inexistente, com a mesma resposta (MER/DER 4.3; decisão de Pedro de 28/12/2026)
                   value:
                     codigo: USUARIO_SEM_ATRIBUICAO_DE_SUPORTE
                     mensagem: Esta pessoa não tem a atribuição de suporte da plataforma.
@@ -1008,6 +994,8 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-24
+      - US-PL-04
       - RN-CD-16
       - SEG-13
       - US-PL-02
@@ -1030,7 +1018,7 @@ paths:
         schema:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -1107,6 +1095,8 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-24
+      - US-PL-04
       - RN-CD-16
       - SEG-13
       - US-PL-02
@@ -1115,7 +1105,7 @@ paths:
     post:
       operationId: plataformaAbrirContextoDeSuporte
       summary: Abre o contexto de suporte em um condomínio
-      description: 'Verifica na hora de abrir que o condomínio é do plano Gestão + Suporte e que há autorização vigente, e registra o acesso (quem, condomínio, quando, finalidade). Depois, o suporte opera por `/v1/administradora/*` com `X-Condominio-Id`, sem acesso a reclamações e scores. Perde o acesso quando o condomínio contrata administradora (RN-PL-06). Só o Suporte; o Admin da plataforma não acessa dados de condomínios. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Verifica na hora de abrir que o condomínio é do plano Gestão + Suporte e que há autorização vigente, e registra o acesso (quem, condomínio, quando, finalidade). O condomínio com autorização vigente já aparece em `/v1/eu/contextos`, mas sem acesso aberto as rotas de `/v1/administradora/*` respondem `403 VINCULO_INVALIDO` (decisão de Pedro de 28/12/2026). Depois de aberto, o suporte opera por `/v1/administradora/*` com `X-Condominio-Id`, sem acesso a reclamações e scores. Perde o acesso na efetivação da transição que tira o condomínio do Gestão + Suporte (RN-PL-06; decisão de Pedro de 28/12/2026). Um acesso aberto por autorização (decisão de Pedro de 28/12/2026). Só o Suporte; o Admin da plataforma não acessa dados de condomínios. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - auditoria
       security:
@@ -1176,6 +1166,22 @@ paths:
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '404':
           $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                aberto:
+                  summary: Repetição (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: ACESSO_SUPORTE_JA_ABERTO
+                    mensagem: Já existe um acesso aberto para este condomínio.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '422':
           description: Regra de negócio violada.
           headers:
@@ -1192,6 +1198,12 @@ paths:
                     codigo: CONDOMINIO_FORA_DO_PLANO_GESTAO_SUPORTE
                     mensagem: O suporte só acessa condomínios do plano Gestão + Suporte.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                semAutorizacao:
+                  summary: Sem autorização vigente (RN-CD-16; decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: SUPORTE_SEM_AUTORIZACAO
+                    mensagem: Não há autorização de suporte vigente para este condomínio.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -1201,6 +1213,8 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-24
+      - US-PL-04
       - RN-CD-16
       - RN-PL-06
       - SEG-13
@@ -1285,6 +1299,8 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-24
+      - US-PL-04
       - RN-CD-16
       - SEG-13
       - US-PL-02
@@ -1333,8 +1349,8 @@ paths:
           type: string
           enum:
           - iniciado_em
-          - -iniciado_em
-          default: -iniciado_em
+          - '-iniciado_em'
+          default: '-iniciado_em'
       responses:
         '200':
           description: Página de resultados.
@@ -1396,6 +1412,8 @@ paths:
         '503':
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
+      - RF-AD-24
+      - US-PL-04
       - RN-CD-16
       - SEG-13
       - US-PL-02
@@ -1438,8 +1456,8 @@ paths:
           type: string
           enum:
           - registrada_em
-          - -registrada_em
-          default: -registrada_em
+          - '-registrada_em'
+          default: '-registrada_em'
       responses:
         '200':
           description: Página de resultados.
@@ -1923,6 +1941,2003 @@ paths:
       - RN-GE-02
       - RN-GE-03
       - US-AD-04
+  /v1/plataforma/administradoras:
+    get:
+      operationId: plataformaListarAdministradoras
+      summary: Lista as administradoras
+      description: 'Administradoras cadastradas, inclusive as encerradas, por nome. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - administradora
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/Limite
+      - $ref: ./componentes/comum.yaml#/components/parameters/Cursor
+      responses:
+        '200':
+          description: Página de resultados.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - dados
+                - paginacao
+                properties:
+                  dados:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdministradoraPlataforma'
+                  paginacao:
+                    $ref: ./componentes/comum.yaml#/components/schemas/Paginacao
+              example:
+                dados:
+                - id: 0000019c-0000-4000-8000-00000000019c
+                  nome: Administradora Exemplo
+                  documento_mascarado: '**.***.***/0001-**'
+                  encerrada_em: null
+                paginacao:
+                  proximo_cursor: null
+                  tem_mais: false
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-22
+      - RN-PL-09
+      - US-PL-03
+      - SEG-08
+    post:
+      operationId: plataformaCadastrarAdministradora
+      summary: Cadastra uma administradora
+      description: 'Uma administradora pode atender vários condomínios (RN-PL-09). O documento é único: repetir o cadastro responde `409`. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - administradora
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdministradoraEntradaPlataforma'
+            example:
+              nome: Administradora Exemplo
+              documento: '12345678000190'
+      responses:
+        '201':
+          description: Administradora cadastrada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdministradoraPlataforma'
+              example:
+                id: 0000019c-0000-4000-8000-00000000019c
+                nome: Administradora Exemplo
+                documento_mascarado: '**.***.***/0001-**'
+                encerrada_em: null
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                repetida:
+                  summary: Documento já cadastrado (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: ADMINISTRADORA_JA_EXISTE
+                    mensagem: Já existe uma administradora com este documento.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-22
+      - RN-PL-09
+      - US-PL-03
+      - SEG-08
+  /v1/plataforma/administradoras/{administradora_id}/encerramento:
+    post:
+      operationId: plataformaEncerrarAdministradora
+      summary: Encerra uma administradora
+      description: 'Sem corpo; vale na hora. Recusada enquanto houver administração vigente de algum condomínio. O encerramento encerra também os membros da equipe (decisão de Pedro de 28/12/2026). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - administradora
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: administradora_id
+        in: path
+        required: true
+        description: Identificador da administradora.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      responses:
+        '200':
+          description: Administradora encerrada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdministradoraPlataforma'
+              example:
+                id: 0000019c-0000-4000-8000-00000000019c
+                nome: Administradora Exemplo
+                documento_mascarado: '**.***.***/0001-**'
+                encerrada_em: '2026-11-10T18:00:00-03:00'
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                encerrada:
+                  summary: Administradora encerrada (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: ADMINISTRADORA_ESTADO_INVALIDO
+                    mensagem: Esta administradora já foi encerrada.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                comAdministracao:
+                  summary: Há administração vigente (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: ADMINISTRADORA_COM_ADMINISTRACAO_VIGENTE
+                    mensagem: Esta administradora ainda atende condomínios. Faça a transição deles antes de encerrar.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-22
+      - RN-PL-09
+      - US-PL-03
+      - SEG-08
+  /v1/plataforma/administradoras/{administradora_id}/equipe:
+    get:
+      operationId: plataformaListarEquipeDaAdministradora
+      summary: Lista a equipe de uma administradora
+      description: 'Só os membros vigentes (decisão de Pedro de 28/12/2026, como D24). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - administradora
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: administradora_id
+        in: path
+        required: true
+        description: Identificador da administradora.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - $ref: ./componentes/comum.yaml#/components/parameters/Limite
+      - $ref: ./componentes/comum.yaml#/components/parameters/Cursor
+      responses:
+        '200':
+          description: Página de resultados.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - dados
+                - paginacao
+                properties:
+                  dados:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MembroEquipePlataforma'
+                  paginacao:
+                    $ref: ./componentes/comum.yaml#/components/schemas/Paginacao
+              example:
+                dados:
+                - id: 000001d0-0000-4000-8000-0000000001d0
+                  usuario:
+                    id: 000001d1-0000-4000-8000-0000000001d1
+                    nome: Carla Dias
+                    email: carla.dias@exemplo.com.br
+                  inicio: '2026-11-10T09:00:00-03:00'
+                  fim: null
+                paginacao:
+                  proximo_cursor: null
+                  tem_mais: false
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-22
+      - RN-PL-09
+      - US-PL-03
+      - SEG-08
+    post:
+      operationId: plataformaAdicionarPessoaNaEquipe
+      summary: Adiciona uma pessoa à equipe
+      description: 'A pessoa entra por nome e e-mail exato (normalizado): a conta existente é reaproveitada sem alterar o nome; se não existir, é criada (RN-CD-01). Nenhum e-mail é enviado nesta fase (decisão de Pedro de 28/12/2026): a pessoa nova pede o código de primeiro acesso no app. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - administradora
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: administradora_id
+        in: path
+        required: true
+        description: Identificador da administradora.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembroEquipeEntradaPlataforma'
+            example:
+              nome: Carla Dias
+              email: carla.dias@exemplo.com.br
+      responses:
+        '201':
+          description: Pessoa adicionada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembroEquipePlataforma'
+              example:
+                id: 000001d0-0000-4000-8000-0000000001d0
+                usuario:
+                  id: 000001d1-0000-4000-8000-0000000001d1
+                  nome: Carla Dias
+                  email: carla.dias@exemplo.com.br
+                inicio: '2026-11-10T09:00:00-03:00'
+                fim: null
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                autoconcessao:
+                  summary: O alvo é o próprio Admin que chama (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: AUTOCONCESSAO_NAO_PERMITIDA
+                    mensagem: Você não pode conceder acesso a si mesmo.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                jaNaEquipe:
+                  summary: Membro vigente com o mesmo e-mail (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: PESSOA_JA_NA_EQUIPE
+                    mensagem: Esta pessoa já faz parte da equipe.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                encerrada:
+                  summary: Administradora encerrada (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: ADMINISTRADORA_ESTADO_INVALIDO
+                    mensagem: Esta administradora já foi encerrada.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-22
+      - RN-CD-01
+      - US-PL-03
+      - SEG-08
+  /v1/plataforma/administradoras/{administradora_id}/equipe/{membro_id}/encerramento:
+    post:
+      operationId: plataformaEncerrarPessoaDaEquipe
+      summary: Encerra um membro da equipe
+      description: 'Sem corpo; vale na hora: a requisição seguinte da pessoa é negada nos condomínios da administradora. A conta não é apagada. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - administradora
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: administradora_id
+        in: path
+        required: true
+        description: Identificador da administradora.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - name: membro_id
+        in: path
+        required: true
+        description: Identificador do membro da equipe.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      responses:
+        '200':
+          description: Membro encerrado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembroEquipePlataforma'
+              example:
+                id: 000001d0-0000-4000-8000-0000000001d0
+                usuario:
+                  id: 000001d1-0000-4000-8000-0000000001d1
+                  nome: Carla Dias
+                  email: carla.dias@exemplo.com.br
+                inicio: '2026-11-10T09:00:00-03:00'
+                fim: '2026-11-10T18:00:00-03:00'
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                encerrado:
+                  summary: Membro já encerrado (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: EQUIPE_ESTADO_INVALIDO
+                    mensagem: Esta pessoa já saiu da equipe.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-22
+      - RN-PL-09
+      - US-PL-03
+      - SEG-08
+  /v1/plataforma/condominios/{condominio_id}/transicao:
+    post:
+      operationId: plataformaTransicionarGestao
+      summary: Faz a transição da forma de gestão
+      description: 'Única operação que troca a modalidade ou a administradora (decisão de Pedro de 28/12/2026). Só imediata, sem data agendada. Registra quem pediu e a representação verificada, em listas fechadas (sem texto livre na auditoria, como D28), encerra os acessos antigos e abre os novos numa transação. O **acesso** muda na efetivação; o **preço e o plano**, no ciclo seguinte (RN-PL-06, RN 11.1). Para a autogestão, exige fila de solicitações sem pendentes e síndico com mandato vigente ou habilitação aprovada. O suporte perde o acesso na efetivação ao sair do Gestão + Suporte. `administradora_id` é obrigatório só em `com_administradora`. Mantendo `com_administradora` com outra administradora, encerra a administração atual e abre a nova; plano e preço não mudam e `comercial_vigente_desde` é nulo (decisão de Pedro de 28/12/2026). `409 MODALIDADE_JA_VIGENTE` só quando nada muda (mesma modalidade e, em `com_administradora`, mesma administradora). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - plataforma
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: condominio_id
+        in: path
+        required: true
+        description: Identificador do condomínio.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransicaoEntradaPlataforma'
+            example:
+              modalidade_gestao: autogestao_essencial
+              autoridade_solicitante: sindico
+              representacao_verificada: mandato_vigente
+      responses:
+        '201':
+          description: Transição efetivada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransicaoPlataforma'
+              example:
+                id: 000001e0-0000-4000-8000-0000000001e0
+                condominio_id: 0000019b-0000-4000-8000-00000000019b
+                modalidade_anterior: gestao_suporte
+                modalidade_gestao: autogestao_essencial
+                administradora_id: null
+                plano:
+                  codigo: essencial
+                  nome: Essencial
+                acesso_vigente_desde: '2026-11-10T09:00:00-03:00'
+                comercial_vigente_desde: '2026-12-10T00:00:00-03:00'
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                jaVigente:
+                  summary: 'Nada muda: mesma modalidade e, em com_administradora, mesma administradora (decisão de Pedro de 28/12/2026)'
+                  value:
+                    codigo: MODALIDADE_JA_VIGENTE
+                    mensagem: O condomínio já está nesta forma de gestão.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                encerrada:
+                  summary: Administradora encerrada (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: ADMINISTRADORA_ESTADO_INVALIDO
+                    mensagem: Esta administradora já foi encerrada.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                obrigatoria:
+                  summary: '`com_administradora` sem `administradora_id` (decisão de Pedro de 28/12/2026)'
+                  value:
+                    codigo: ADMINISTRADORA_OBRIGATORIA
+                    mensagem: Escolha a administradora do condomínio.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                naoPermitida:
+                  summary: '`administradora_id` em outra modalidade (decisão de Pedro de 28/12/2026)'
+                  value:
+                    codigo: ADMINISTRADORA_NAO_PERMITIDA
+                    mensagem: Só condomínio com administradora informa a administradora.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                pendentes:
+                  summary: Fila com pendentes (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: TRANSICAO_COM_SOLICITACOES_PENDENTES
+                    mensagem: Resolva as solicitações pendentes antes de passar para a autogestão.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                semSindico:
+                  summary: Sem gestor local (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: TRANSICAO_SEM_SINDICO
+                    mensagem: Para passar à autogestão, o condomínio precisa de síndico com mandato vigente ou habilitação aprovada.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-23
+      - RN-PL-06
+      - RN-PL-09
+      - US-PL-01
+      - SEG-08
+  /v1/plataforma/verificacoes:
+    get:
+      operationId: plataformaListarVerificacoes
+      summary: Lista os pedidos de verificação
+      description: 'Sem conteúdo de gestão, reclamações nem scores. Do mais antigo para o mais novo. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - verificacao
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: estado
+        in: query
+        required: false
+        description: Um ou mais estados, separados por vírgula.
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/EstadoVerificacaoPlataforma'
+      - name: condominio_id
+        in: query
+        required: false
+        description: Filtra por condomínio.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - $ref: ./componentes/comum.yaml#/components/parameters/Limite
+      - $ref: ./componentes/comum.yaml#/components/parameters/Cursor
+      responses:
+        '200':
+          description: Página de resultados.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - dados
+                - paginacao
+                properties:
+                  dados:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VerificacaoPlataforma'
+                  paginacao:
+                    $ref: ./componentes/comum.yaml#/components/schemas/Paginacao
+              example:
+                dados:
+                - id: 000001f0-0000-4000-8000-0000000001f0
+                  condominio_id: 0000019b-0000-4000-8000-00000000019b
+                  evento: primeira_habilitacao
+                  estado: aguardando_comprovantes
+                  interessado:
+                    nome: Marta Rocha
+                    email: marta.rocha@exemplo.com.br
+                  mandato:
+                    funcao: sindico_morador
+                    inicio: '2026-11-01'
+                    fim: '2028-10-31'
+                  unidade:
+                    identificacao: '302'
+                    bloco_nome: Bloco B
+                  encerramento: null
+                  substituicao: null
+                  comprovantes: []
+                  comprovantes_faltantes:
+                  - identidade_solicitante
+                  - identificacao_condominio
+                  - ata_ou_termo
+                  motivo: null
+                  motivo_contestacao: null
+                  registrada_em: '2026-11-10T09:00:00-03:00'
+                  registrada_por:
+                    nome: Admin da Plataforma
+                  decidida_em: null
+                  decidida_por: null
+                  revisada_em: null
+                  revisada_por: null
+                paginacao:
+                  proximo_cursor: null
+                  tem_mais: false
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-25
+      - RN-CD-01
+      - US-PL-05
+      - SEG-08
+    post:
+      operationId: plataformaRegistrarVerificacao
+      summary: Registra um pedido de verificação
+      description: 'O Admin registra o pedido em nome do interessado; não há rota pública. Nasce `aguardando_comprovantes` e não dá poder algum. Dados exigidos por evento (ausência ou sobra responde `400` no campo): `primeira_habilitacao`, `posse` e `recuperacao` levam `mandato`, mais `unidade` quando a função é `sindico_morador` ou `subsindico` (síndico profissional não tem unidade); `renuncia_ou_destituicao` e `vacancia` levam `encerramento`; `emergencia` leva `substituicao`. `recuperacao` segue as regras de `posse`: com mandato vigente da mesma função, a aprovação responde `409 MANDATO_VIGENTE_JA_EXISTE`. `renuncia_ou_destituicao`, `vacancia` e `emergencia` só valem com o condomínio em `autogestao_essencial` (`422`); os outros três, em qualquer modalidade (decisão de Pedro de 28/12/2026). Só um pedido em andamento por condomínio e evento. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - verificacao
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificacaoEntradaPlataforma'
+            example:
+              condominio_id: 0000019b-0000-4000-8000-00000000019b
+              evento: primeira_habilitacao
+              interessado:
+                nome: Marta Rocha
+                email: marta.rocha@exemplo.com.br
+              mandato:
+                funcao: sindico_morador
+                inicio: '2026-11-01'
+                fim: '2028-10-31'
+              unidade:
+                identificacao: '302'
+                bloco_nome: Bloco B
+      responses:
+        '201':
+          description: Pedido registrado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacaoPlataforma'
+              example:
+                id: 000001f0-0000-4000-8000-0000000001f0
+                condominio_id: 0000019b-0000-4000-8000-00000000019b
+                evento: primeira_habilitacao
+                estado: aguardando_comprovantes
+                interessado:
+                  nome: Marta Rocha
+                  email: marta.rocha@exemplo.com.br
+                mandato:
+                  funcao: sindico_morador
+                  inicio: '2026-11-01'
+                  fim: '2028-10-31'
+                unidade:
+                  identificacao: '302'
+                  bloco_nome: Bloco B
+                encerramento: null
+                substituicao: null
+                comprovantes: []
+                comprovantes_faltantes:
+                - identidade_solicitante
+                - identificacao_condominio
+                - ata_ou_termo
+                motivo: null
+                motivo_contestacao: null
+                registrada_em: '2026-11-10T09:00:00-03:00'
+                registrada_por:
+                  nome: Admin da Plataforma
+                decidida_em: null
+                decidida_por: null
+                revisada_em: null
+                revisada_por: null
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                aberta:
+                  summary: Repetição (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICACAO_JA_ABERTA
+                    mensagem: Já existe um pedido em andamento para este condomínio e este evento.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                foraDaModalidade:
+                  summary: '`renuncia_ou_destituicao`, `vacancia` ou `emergencia` fora de `autogestao_essencial` (decisão de Pedro de 28/12/2026)'
+                  value:
+                    codigo: VERIFICACAO_EVENTO_FORA_DA_MODALIDADE
+                    mensagem: Este tipo de pedido só vale para condomínio em autogestão.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-25
+      - RN-CD-01
+      - RN-CD-12
+      - RN-VO-15
+      - US-PL-05
+      - SEG-08
+  /v1/plataforma/verificacoes/{verificacao_id}:
+    get:
+      operationId: plataformaObterVerificacao
+      summary: Detalha um pedido de verificação
+      description: 'Traz os metadados dos comprovantes, não o conteúdo. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - verificacao
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: verificacao_id
+        in: path
+        required: true
+        description: Identificador do pedido de verificação.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      responses:
+        '200':
+          description: Pedido.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacaoPlataforma'
+              example:
+                id: 000001f0-0000-4000-8000-0000000001f0
+                condominio_id: 0000019b-0000-4000-8000-00000000019b
+                evento: primeira_habilitacao
+                estado: em_analise
+                interessado:
+                  nome: Marta Rocha
+                  email: marta.rocha@exemplo.com.br
+                mandato:
+                  funcao: sindico_morador
+                  inicio: '2026-11-01'
+                  fim: '2028-10-31'
+                unidade:
+                  identificacao: '302'
+                  bloco_nome: Bloco B
+                encerramento: null
+                substituicao: null
+                comprovantes:
+                - id: 000001f2-0000-4000-8000-0000000001f2
+                  tipo: identidade_solicitante
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f3-0000-4000-8000-0000000001f3
+                  tipo: identificacao_condominio
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f1-0000-4000-8000-0000000001f1
+                  tipo: ata_ou_termo
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                comprovantes_faltantes: []
+                motivo: null
+                motivo_contestacao: null
+                registrada_em: '2026-11-10T09:00:00-03:00'
+                registrada_por:
+                  nome: Admin da Plataforma
+                decidida_em: null
+                decidida_por: null
+                revisada_em: null
+                revisada_por: null
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-25
+      - RN-CD-01
+      - US-PL-05
+      - SEG-08
+  /v1/plataforma/verificacoes/{verificacao_id}/comprovantes:
+    post:
+      operationId: plataformaAnexarComprovante
+      summary: Anexa um comprovante
+      description: 'O corpo é o próprio arquivo (sem multipart e sem nome de arquivo, que poderia ter dado pessoal; decisão de Pedro de 28/12/2026), guardado localmente e só com dados fictícios. PDF, JPG ou PNG conferidos pelo conteúdo; até 10 MB (10485760 bytes; decisão de Pedro de 28/12/2026). Aceito em `aguardando_comprovantes`, `em_analise` e `em_revisao`. Quando, depois de um envio, estão presentes todos os tipos exigidos, o pedido em `aguardando_comprovantes` passa a `em_analise` (decisão de Pedro de 28/12/2026). Exigidos: `identidade_solicitante`, `identificacao_condominio` e `ata_ou_termo`; com `sindico_profissional`, também `contrato` e `prova_autorizacao`. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - verificacao
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: verificacao_id
+        in: path
+        required: true
+        description: Identificador do pedido de verificação.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - name: tipo
+        in: query
+        required: true
+        description: Tipo do comprovante.
+        schema:
+          $ref: '#/components/schemas/TipoComprovantePlataforma'
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '201':
+          description: Comprovante guardado; devolve o pedido.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacaoPlataforma'
+              example:
+                id: 000001f0-0000-4000-8000-0000000001f0
+                condominio_id: 0000019b-0000-4000-8000-00000000019b
+                evento: primeira_habilitacao
+                estado: em_analise
+                interessado:
+                  nome: Marta Rocha
+                  email: marta.rocha@exemplo.com.br
+                mandato:
+                  funcao: sindico_morador
+                  inicio: '2026-11-01'
+                  fim: '2028-10-31'
+                unidade:
+                  identificacao: '302'
+                  bloco_nome: Bloco B
+                encerramento: null
+                substituicao: null
+                comprovantes:
+                - id: 000001f2-0000-4000-8000-0000000001f2
+                  tipo: identidade_solicitante
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f3-0000-4000-8000-0000000001f3
+                  tipo: identificacao_condominio
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f1-0000-4000-8000-0000000001f1
+                  tipo: ata_ou_termo
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                comprovantes_faltantes: []
+                motivo: null
+                motivo_contestacao: null
+                registrada_em: '2026-11-10T09:00:00-03:00'
+                registrada_por:
+                  nome: Admin da Plataforma
+                decidida_em: null
+                decidida_por: null
+                revisada_em: null
+                revisada_por: null
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                repetido:
+                  summary: Mesmo tipo e mesmo conteúdo (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: COMPROVANTE_JA_ANEXADO
+                    mensagem: Este arquivo já foi anexado ao pedido.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                estado:
+                  summary: Transição de estado não permitida (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICACAO_ESTADO_INVALIDO
+                    mensagem: Este pedido não permite esta ação no estado atual.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                tipo:
+                  summary: Conteúdo que não é PDF, JPG nem PNG (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: COMPROVANTE_TIPO_INVALIDO
+                    mensagem: Envie um arquivo PDF, JPG ou PNG.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                tamanho:
+                  summary: Acima do limite (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: COMPROVANTE_TAMANHO_EXCEDIDO
+                    mensagem: O arquivo pode ter no máximo 10 MB.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-25
+      - RN-CD-01
+      - US-PL-05
+      - SEG-08
+  /v1/plataforma/verificacoes/{verificacao_id}/comprovantes/{comprovante_id}:
+    get:
+      operationId: plataformaBaixarComprovante
+      summary: Baixa um comprovante
+      description: 'Só o verificador: Admin que não é o interessado. Cada download é auditado. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - verificacao
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: verificacao_id
+        in: path
+        required: true
+        description: Identificador do pedido de verificação.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      - name: comprovante_id
+        in: path
+        required: true
+        description: Identificador do comprovante.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      responses:
+        '200':
+          description: O arquivo, como anexado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+              example: (conteúdo binário)
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+              example: (conteúdo binário)
+            image/png:
+              schema:
+                type: string
+                format: binary
+              example: (conteúdo binário)
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                envolvido:
+                  summary: Verificador é o interessado; outro assume ou o pedido aguarda (RN 3.1; decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICADOR_ENVOLVIDO
+                    mensagem: Quem está envolvido no pedido não pode verificá-lo.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-25
+      - RN-CD-01
+      - US-PL-05
+      - SEG-08
+  /v1/plataforma/verificacoes/{verificacao_id}/complemento:
+    post:
+      operationId: plataformaPedirComplemento
+      summary: Pede complemento de comprovantes
+      description: 'De `em_analise` volta para `aguardando_comprovantes`; o próximo envio, com todos os tipos presentes, devolve a `em_analise`. Sem poder provisório. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - verificacao
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: verificacao_id
+        in: path
+        required: true
+        description: Identificador do pedido de verificação.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MotivoVerificacaoEntradaPlataforma'
+            example:
+              motivo: A ata enviada está ilegível.
+      responses:
+        '200':
+          description: Aguardando comprovantes.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacaoPlataforma'
+              example:
+                id: 000001f0-0000-4000-8000-0000000001f0
+                condominio_id: 0000019b-0000-4000-8000-00000000019b
+                evento: primeira_habilitacao
+                estado: aguardando_comprovantes
+                interessado:
+                  nome: Marta Rocha
+                  email: marta.rocha@exemplo.com.br
+                mandato:
+                  funcao: sindico_morador
+                  inicio: '2026-11-01'
+                  fim: '2028-10-31'
+                unidade:
+                  identificacao: '302'
+                  bloco_nome: Bloco B
+                encerramento: null
+                substituicao: null
+                comprovantes:
+                - id: 000001f2-0000-4000-8000-0000000001f2
+                  tipo: identidade_solicitante
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f3-0000-4000-8000-0000000001f3
+                  tipo: identificacao_condominio
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f1-0000-4000-8000-0000000001f1
+                  tipo: ata_ou_termo
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                comprovantes_faltantes: []
+                motivo: A ata enviada está ilegível.
+                motivo_contestacao: null
+                registrada_em: '2026-11-10T09:00:00-03:00'
+                registrada_por:
+                  nome: Admin da Plataforma
+                decidida_em: null
+                decidida_por: null
+                revisada_em: null
+                revisada_por: null
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                envolvido:
+                  summary: Verificador é o interessado; outro assume ou o pedido aguarda (RN 3.1; decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICADOR_ENVOLVIDO
+                    mensagem: Quem está envolvido no pedido não pode verificá-lo.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                estado:
+                  summary: Transição de estado não permitida (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICACAO_ESTADO_INVALIDO
+                    mensagem: Este pedido não permite esta ação no estado atual.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-25
+      - RN-CD-01
+      - US-PL-05
+      - SEG-08
+  /v1/plataforma/verificacoes/{verificacao_id}/aprovacao:
+    post:
+      operationId: plataformaAprovarVerificacao
+      summary: Aprova o pedido e efetiva o evento
+      description: 'Sem corpo. Só em `em_analise`, por quem não é o interessado. Se o condomínio saiu da autogestão depois do registro, `renuncia_ou_destituicao`, `vacancia` e `emergencia` respondem `422` (decisão de Pedro de 28/12/2026). Efetiva tudo numa transação: registra ou encerra mandato, ou registra a substituição, e, com síndico morador ou subsíndico, cria a unidade se não existir, os vínculos e o mandato. A pessoa entra como `proprietario_representante` e, se a unidade não tiver morador habilitado, como habilitada (decisão de Pedro de 28/12/2026). Vacância aprovada faz o subsíndico assumir na autogestão (RN-CD-12, RN-CD-13). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - verificacao
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: verificacao_id
+        in: path
+        required: true
+        description: Identificador do pedido de verificação.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      responses:
+        '200':
+          description: Aprovado e efetivado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacaoPlataforma'
+              example:
+                id: 000001f0-0000-4000-8000-0000000001f0
+                condominio_id: 0000019b-0000-4000-8000-00000000019b
+                evento: primeira_habilitacao
+                estado: aprovada
+                interessado:
+                  nome: Marta Rocha
+                  email: marta.rocha@exemplo.com.br
+                mandato:
+                  funcao: sindico_morador
+                  inicio: '2026-11-01'
+                  fim: '2028-10-31'
+                unidade:
+                  identificacao: '302'
+                  bloco_nome: Bloco B
+                encerramento: null
+                substituicao: null
+                comprovantes:
+                - id: 000001f2-0000-4000-8000-0000000001f2
+                  tipo: identidade_solicitante
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f3-0000-4000-8000-0000000001f3
+                  tipo: identificacao_condominio
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f1-0000-4000-8000-0000000001f1
+                  tipo: ata_ou_termo
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                comprovantes_faltantes: []
+                motivo: null
+                motivo_contestacao: null
+                registrada_em: '2026-11-10T09:00:00-03:00'
+                registrada_por:
+                  nome: Admin da Plataforma
+                decidida_em: '2026-11-10T11:00:00-03:00'
+                decidida_por:
+                  nome: Admin Verificador
+                revisada_em: null
+                revisada_por: null
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                envolvido:
+                  summary: Verificador é o interessado; outro assume ou o pedido aguarda (RN 3.1; decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICADOR_ENVOLVIDO
+                    mensagem: Quem está envolvido no pedido não pode verificá-lo.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                estado:
+                  summary: Transição de estado não permitida (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICACAO_ESTADO_INVALIDO
+                    mensagem: Este pedido não permite esta ação no estado atual.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                mandato:
+                  summary: Mandato sobreposto na efetivação (RN-VO-15)
+                  value:
+                    codigo: MANDATO_VIGENTE_JA_EXISTE
+                    mensagem: Já existe um mandato vigente para esta função.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                foraDaModalidade:
+                  summary: '`renuncia_ou_destituicao`, `vacancia` ou `emergencia` fora de `autogestao_essencial` (decisão de Pedro de 28/12/2026)'
+                  value:
+                    codigo: VERIFICACAO_EVENTO_FORA_DA_MODALIDADE
+                    mensagem: Este tipo de pedido só vale para condomínio em autogestão.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-25
+      - RN-CD-12
+      - RN-VO-15
+      - US-PL-05
+      - SEG-08
+  /v1/plataforma/verificacoes/{verificacao_id}/recusa:
+    post:
+      operationId: plataformaRecusarVerificacao
+      summary: Recusa o pedido
+      description: 'Motivo obrigatório. Só em `em_analise`, por quem não é o interessado. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - verificacao
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: verificacao_id
+        in: path
+        required: true
+        description: Identificador do pedido de verificação.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MotivoVerificacaoEntradaPlataforma'
+            example:
+              motivo: A ata enviada está ilegível.
+      responses:
+        '200':
+          description: Recusado.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacaoPlataforma'
+              example:
+                id: 000001f0-0000-4000-8000-0000000001f0
+                condominio_id: 0000019b-0000-4000-8000-00000000019b
+                evento: primeira_habilitacao
+                estado: recusada
+                interessado:
+                  nome: Marta Rocha
+                  email: marta.rocha@exemplo.com.br
+                mandato:
+                  funcao: sindico_morador
+                  inicio: '2026-11-01'
+                  fim: '2028-10-31'
+                unidade:
+                  identificacao: '302'
+                  bloco_nome: Bloco B
+                encerramento: null
+                substituicao: null
+                comprovantes:
+                - id: 000001f2-0000-4000-8000-0000000001f2
+                  tipo: identidade_solicitante
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f3-0000-4000-8000-0000000001f3
+                  tipo: identificacao_condominio
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f1-0000-4000-8000-0000000001f1
+                  tipo: ata_ou_termo
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                comprovantes_faltantes: []
+                motivo: A ata enviada está ilegível.
+                motivo_contestacao: null
+                registrada_em: '2026-11-10T09:00:00-03:00'
+                registrada_por:
+                  nome: Admin da Plataforma
+                decidida_em: '2026-11-10T11:00:00-03:00'
+                decidida_por:
+                  nome: Admin Verificador
+                revisada_em: null
+                revisada_por: null
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                envolvido:
+                  summary: Verificador é o interessado; outro assume ou o pedido aguarda (RN 3.1; decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICADOR_ENVOLVIDO
+                    mensagem: Quem está envolvido no pedido não pode verificá-lo.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                estado:
+                  summary: Transição de estado não permitida (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICACAO_ESTADO_INVALIDO
+                    mensagem: Este pedido não permite esta ação no estado atual.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-25
+      - RN-CD-01
+      - US-PL-05
+      - SEG-08
+  /v1/plataforma/verificacoes/{verificacao_id}/contestacao:
+    post:
+      operationId: plataformaContestarVerificacao
+      summary: Registra a contestação do interessado
+      description: 'O Admin registra em nome do interessado. De `recusada` passa a `em_revisao`; uma única vez (decisão de Pedro de 28/12/2026). Aceita novos comprovantes. Sem revisor independente, o pedido aguarda, sem prazo. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - verificacao
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: verificacao_id
+        in: path
+        required: true
+        description: Identificador do pedido de verificação.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MotivoVerificacaoEntradaPlataforma'
+            example:
+              motivo: O interessado apresentou a ata registrada.
+      responses:
+        '200':
+          description: Em revisão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacaoPlataforma'
+              example:
+                id: 000001f0-0000-4000-8000-0000000001f0
+                condominio_id: 0000019b-0000-4000-8000-00000000019b
+                evento: primeira_habilitacao
+                estado: em_revisao
+                interessado:
+                  nome: Marta Rocha
+                  email: marta.rocha@exemplo.com.br
+                mandato:
+                  funcao: sindico_morador
+                  inicio: '2026-11-01'
+                  fim: '2028-10-31'
+                unidade:
+                  identificacao: '302'
+                  bloco_nome: Bloco B
+                encerramento: null
+                substituicao: null
+                comprovantes:
+                - id: 000001f2-0000-4000-8000-0000000001f2
+                  tipo: identidade_solicitante
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f3-0000-4000-8000-0000000001f3
+                  tipo: identificacao_condominio
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f1-0000-4000-8000-0000000001f1
+                  tipo: ata_ou_termo
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                comprovantes_faltantes: []
+                motivo: A ata enviada está ilegível.
+                motivo_contestacao: O interessado apresentou a ata registrada.
+                registrada_em: '2026-11-10T09:00:00-03:00'
+                registrada_por:
+                  nome: Admin da Plataforma
+                decidida_em: '2026-11-10T11:00:00-03:00'
+                decidida_por:
+                  nome: Admin Verificador
+                revisada_em: null
+                revisada_por: null
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                estado:
+                  summary: Transição de estado não permitida (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICACAO_ESTADO_INVALIDO
+                    mensagem: Este pedido não permite esta ação no estado atual.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-25
+      - RN-CD-01
+      - US-PL-05
+      - SEG-08
+  /v1/plataforma/verificacoes/{verificacao_id}/revisao:
+    post:
+      operationId: plataformaRevisarVerificacao
+      summary: Revisa um pedido contestado
+      description: 'Só em `em_revisao`, por Admin diferente de quem decidiu e do interessado. `aprovada` efetiva como a aprovação, com a mesma exigência de modalidade (`422`); `recusada` é final. `motivo` é obrigatório na recusa (sem ele, `400` no campo). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      tags:
+      - verificacao
+      security:
+      - bearerJwt: []
+      parameters:
+      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - name: verificacao_id
+        in: path
+        required: true
+        description: Identificador do pedido de verificação.
+        schema:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisaoVerificacaoEntradaPlataforma'
+            example:
+              resultado: aprovada
+      responses:
+        '200':
+          description: Revisão registrada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacaoPlataforma'
+              example:
+                id: 000001f0-0000-4000-8000-0000000001f0
+                condominio_id: 0000019b-0000-4000-8000-00000000019b
+                evento: primeira_habilitacao
+                estado: aprovada
+                interessado:
+                  nome: Marta Rocha
+                  email: marta.rocha@exemplo.com.br
+                mandato:
+                  funcao: sindico_morador
+                  inicio: '2026-11-01'
+                  fim: '2028-10-31'
+                unidade:
+                  identificacao: '302'
+                  bloco_nome: Bloco B
+                encerramento: null
+                substituicao: null
+                comprovantes:
+                - id: 000001f2-0000-4000-8000-0000000001f2
+                  tipo: identidade_solicitante
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f3-0000-4000-8000-0000000001f3
+                  tipo: identificacao_condominio
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                - id: 000001f1-0000-4000-8000-0000000001f1
+                  tipo: ata_ou_termo
+                  tipo_conteudo: application/pdf
+                  tamanho_bytes: 48213
+                  enviado_em: '2026-11-10T09:05:00-03:00'
+                comprovantes_faltantes: []
+                motivo: null
+                motivo_contestacao: O interessado apresentou a ata registrada.
+                registrada_em: '2026-11-10T09:00:00-03:00'
+                registrada_por:
+                  nome: Admin da Plataforma
+                decidida_em: '2026-11-10T11:00:00-03:00'
+                decidida_por:
+                  nome: Admin Verificador
+                revisada_em: '2026-11-11T10:00:00-03:00'
+                revisada_por:
+                  nome: Admin Revisor
+        '400':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro400
+        '401':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro401
+        '403':
+          description: Sem permissão.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                semPermissao:
+                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  value:
+                    codigo: SEM_PERMISSAO
+                    mensagem: Esta área é só para admin da plataforma.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                revisor:
+                  summary: Revisor é quem decidiu ou o interessado (RN 3.1; decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: REVISOR_NAO_INDEPENDENTE
+                    mensagem: A revisão precisa ser feita por outra pessoa, que não decidiu o pedido nem é parte dele.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '404':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro404
+        '409':
+          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                estado:
+                  summary: Transição de estado não permitida (decisão de Pedro de 28/12/2026)
+                  value:
+                    codigo: VERIFICACAO_ESTADO_INVALIDO
+                    mensagem: Este pedido não permite esta ação no estado atual.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+                mandato:
+                  summary: Mandato sobreposto na efetivação (RN-VO-15)
+                  value:
+                    codigo: MANDATO_VIGENTE_JA_EXISTE
+                    mensagem: Já existe um mandato vigente para esta função.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          description: Regra de negócio violada.
+          headers:
+            X-Request-Id:
+              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+          content:
+            application/json:
+              schema:
+                $ref: ./componentes/comum.yaml#/components/schemas/Erro
+              examples:
+                foraDaModalidade:
+                  summary: '`renuncia_ou_destituicao`, `vacancia` ou `emergencia` fora de `autogestao_essencial` (decisão de Pedro de 28/12/2026)'
+                  value:
+                    codigo: VERIFICACAO_EVENTO_FORA_DA_MODALIDADE
+                    mensagem: Este tipo de pedido só vale para condomínio em autogestão.
+                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '426':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro426
+        '429':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro429
+        '500':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro500
+        '503':
+          $ref: ./componentes/comum.yaml#/components/responses/Erro503
+      x-rastreabilidade:
+      - RF-AD-25
+      - RN-CD-01
+      - US-PL-05
+      - SEG-08
 components:
   securitySchemes:
     bearerJwt:
@@ -2043,6 +4058,7 @@ components:
       - nome
       - plano
       - unidades_apuradas
+      - modalidade_gestao
       properties:
         id:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
@@ -2085,6 +4101,8 @@ components:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
           - type: 'null'
+        modalidade_gestao:
+          $ref: ./componentes/enums.yaml#/components/schemas/ModalidadeGestao
     CondominioAtualizacaoPlataforma:
       type: object
       description: Corpo do `PUT /condominios/{condominio_id}`. Sem plano, ciclo nem valor negociado, que mudam só por `/assinatura` (15/11/2026).
@@ -2093,12 +4111,14 @@ components:
       properties:
         nome:
           type: string
+          minLength: 1
+          maxLength: 120
           examples:
           - Condomínio Residencial Exemplo
         documento:
-          type:
-          - string
-          - 'null'
+          type: string
+          pattern: ^[0-9A-Z]{12}[0-9]{2}$
+          description: CNPJ sem pontuação, numérico ou alfanumérico (decisão de Pedro de 28/12/2026).
           examples:
           - '12345678000190'
         fuso_horario:
@@ -2112,16 +4132,20 @@ components:
       type: object
       required:
       - nome
+      - documento
       - plano_codigo
+      - modalidade_gestao
       properties:
         nome:
           type: string
+          minLength: 1
+          maxLength: 120
           examples:
           - Condomínio Residencial Exemplo
         documento:
-          type:
-          - string
-          - 'null'
+          type: string
+          pattern: ^[0-9A-Z]{12}[0-9]{2}$
+          description: CNPJ sem pontuação, numérico ou alfanumérico (decisão de Pedro de 28/12/2026).
           examples:
           - '12345678000190'
         fuso_horario:
@@ -2154,18 +4178,20 @@ components:
           type:
           - integer
           - 'null'
+        modalidade_gestao:
+          $ref: ./componentes/enums.yaml#/components/schemas/ModalidadeGestao
+        administradora_id:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+          - type: 'null'
+          description: Obrigatório em `com_administradora`; não enviar nas outras modalidades.
     AssinaturaEntradaPlataforma:
       type: object
+      additionalProperties: false
       required:
-      - plano_codigo
+      - valor_negociado_centavos
+      - franquia_negociada
       properties:
-        plano_codigo:
-          type: string
-          enum:
-          - essencial
-          - gestao_suporte
-          examples:
-          - gestao_suporte
         valor_negociado_centavos:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Centavos
@@ -2216,39 +4242,6 @@ components:
           type:
           - integer
           - 'null'
-    AdministracaoEntradaPlataforma:
-      type: object
-      required:
-      - administradora_id
-      properties:
-        administradora_id:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-        inicio:
-          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-    AdministracaoPlataforma:
-      type: object
-      required:
-      - condominio_id
-      - administradora_id
-      - inicio
-      - plano_apos
-      - suporte_perde_acesso_em
-      properties:
-        condominio_id:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-        administradora_id:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-        inicio:
-          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-        plano_apos:
-          type: string
-          description: Plano a partir do ciclo seguinte.
-          examples:
-          - essencial
-        suporte_perde_acesso_em:
-          allOf:
-          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-          description: O suporte perde o acesso no ciclo seguinte (RN-PL-06).
     FaturaPlataforma:
       type: object
       required:
@@ -2355,15 +4348,20 @@ components:
     AutorizacaoSuporteEntradaPlataforma:
       type: object
       required:
-      - usuario_id
+      - email
       - condominio_id
       properties:
-        usuario_id:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          examples:
+          - rita.campos@exemplo.com.br
         condominio_id:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
         inicio:
           $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+      additionalProperties: false
     AbrirContextoSuporteEntradaPlataforma:
       type: object
       required:
@@ -2374,6 +4372,8 @@ components:
           description: Motivo do acesso, registrado (SEG-13).
           examples:
           - Atender solicitação de cadastro de moradores.
+          minLength: 1
+          maxLength: 500
     AcessoSuportePlataforma:
       type: object
       description: Registro do acesso. Nunca guarda conteúdo de reclamação nem de score (MER/DER 4.3).
@@ -2647,9 +4647,468 @@ components:
               type: string
               examples:
               - Admin da Plataforma
+    AdministradoraPlataforma:
+      type: object
+      required:
+      - id
+      - nome
+      - documento_mascarado
+      - encerrada_em
+      properties:
+        id:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        nome:
+          type: string
+          examples:
+          - Administradora Exemplo
+        documento_mascarado:
+          type: string
+          examples:
+          - '**.***.***/0001-**'
+        encerrada_em:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+          - type: 'null'
+    AdministradoraEntradaPlataforma:
+      type: object
+      additionalProperties: false
+      required:
+      - nome
+      - documento
+      properties:
+        nome:
+          type: string
+          minLength: 1
+          maxLength: 120
+          examples:
+          - Administradora Exemplo
+        documento:
+          type: string
+          pattern: ^[0-9A-Z]{12}[0-9]{2}$
+          description: CNPJ sem pontuação, numérico ou alfanumérico (decisão de Pedro de 28/12/2026).
+          examples:
+          - '12345678000190'
+    MembroEquipePlataforma:
+      type: object
+      required:
+      - id
+      - usuario
+      - inicio
+      - fim
+      properties:
+        id:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        usuario:
+          type: object
+          required:
+          - id
+          - nome
+          - email
+          properties:
+            id:
+              $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+            nome:
+              type: string
+            email:
+              type: string
+              format: email
+        inicio:
+          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+        fim:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+          - type: 'null'
+    MembroEquipeEntradaPlataforma:
+      type: object
+      additionalProperties: false
+      required:
+      - nome
+      - email
+      properties:
+        nome:
+          type: string
+          minLength: 1
+          maxLength: 120
+          examples:
+          - Carla Dias
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          examples:
+          - carla.dias@exemplo.com.br
+    TransicaoEntradaPlataforma:
+      type: object
+      additionalProperties: false
+      required:
+      - modalidade_gestao
+      - autoridade_solicitante
+      - representacao_verificada
+      properties:
+        modalidade_gestao:
+          $ref: ./componentes/enums.yaml#/components/schemas/ModalidadeGestao
+        administradora_id:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+          - type: 'null'
+        autoridade_solicitante:
+          type: string
+          enum:
+          - administradora
+          - sindico
+          - subsindico
+          - conselho_fiscal
+          - assembleia
+          description: 'Quem pediu a mudança (lista: decisão de Pedro de 28/12/2026).'
+        representacao_verificada:
+          type: string
+          enum:
+          - mandato_vigente
+          - habilitacao_aprovada
+          - contrato_administracao
+          - contrato_gestao_suporte
+          description: 'Como se verificou a representação de quem assume (lista: decisão de Pedro de 28/12/2026).'
+    TransicaoPlataforma:
+      type: object
+      description: '`acesso_vigente_desde` é a efetivação; `comercial_vigente_desde`, o início do ciclo seguinte, quando mudam plano e preço (RN-PL-06), ou nulo quando só a administradora muda.'
+      required:
+      - id
+      - condominio_id
+      - modalidade_anterior
+      - modalidade_gestao
+      - administradora_id
+      - plano
+      - acesso_vigente_desde
+      - comercial_vigente_desde
+      properties:
+        id:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        condominio_id:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        modalidade_anterior:
+          $ref: ./componentes/enums.yaml#/components/schemas/ModalidadeGestao
+        modalidade_gestao:
+          $ref: ./componentes/enums.yaml#/components/schemas/ModalidadeGestao
+        administradora_id:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+          - type: 'null'
+        plano:
+          type: object
+          required:
+          - codigo
+          - nome
+          properties:
+            codigo:
+              type: string
+              enum:
+              - essencial
+              - gestao_suporte
+            nome:
+              type: string
+        acesso_vigente_desde:
+          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+        comercial_vigente_desde:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+          - type: 'null'
+    EstadoVerificacaoPlataforma:
+      type: string
+      enum:
+      - aguardando_comprovantes
+      - em_analise
+      - aprovada
+      - recusada
+      - em_revisao
+    EventoVerificacaoPlataforma:
+      type: string
+      enum:
+      - primeira_habilitacao
+      - posse
+      - renuncia_ou_destituicao
+      - vacancia
+      - emergencia
+      - recuperacao
+    TipoComprovantePlataforma:
+      type: string
+      enum:
+      - identidade_solicitante
+      - identificacao_condominio
+      - ata_ou_termo
+      - contrato
+      - prova_autorizacao
+    InteressadoVerificacaoPlataforma:
+      type: object
+      additionalProperties: false
+      description: Quem pede e receberá o poder. O e-mail exato localiza a conta; a existente não muda de nome.
+      required:
+      - nome
+      - email
+      properties:
+        nome:
+          type: string
+          minLength: 1
+          maxLength: 120
+          examples:
+          - Marta Rocha
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          examples:
+          - marta.rocha@exemplo.com.br
+    MandatoVerificacaoPlataforma:
+      type: object
+      additionalProperties: false
+      required:
+      - funcao
+      - inicio
+      properties:
+        funcao:
+          type: string
+          enum:
+          - sindico_morador
+          - sindico_profissional
+          - subsindico
+        inicio:
+          $ref: ./componentes/comum.yaml#/components/schemas/Data
+        fim:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/Data
+          - type: 'null'
+    UnidadeVerificacaoPlataforma:
+      type: object
+      additionalProperties: false
+      required:
+      - identificacao
+      properties:
+        identificacao:
+          type: string
+          minLength: 1
+          maxLength: 20
+          examples:
+          - '302'
+        bloco_nome:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 60
+    EncerramentoVerificacaoPlataforma:
+      type: object
+      additionalProperties: false
+      description: Encerra o mandato de síndico vigente; data futura é recusada (D30).
+      required:
+      - motivo
+      - data
+      properties:
+        motivo:
+          type: string
+          enum:
+          - renuncia
+          - destituicao
+          - desligamento
+          description: Os mesmos motivos do encerramento de mandato (D31).
+        data:
+          $ref: ./componentes/comum.yaml#/components/schemas/Data
+    SubstituicaoVerificacaoPlataforma:
+      type: object
+      additionalProperties: false
+      required:
+      - inicio
+      - fim_previsto
+      properties:
+        inicio:
+          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+        fim_previsto:
+          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+    VerificacaoEntradaPlataforma:
+      type: object
+      additionalProperties: false
+      required:
+      - condominio_id
+      - evento
+      - interessado
+      properties:
+        condominio_id:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        evento:
+          $ref: '#/components/schemas/EventoVerificacaoPlataforma'
+        interessado:
+          $ref: '#/components/schemas/InteressadoVerificacaoPlataforma'
+        mandato:
+          oneOf:
+          - $ref: '#/components/schemas/MandatoVerificacaoPlataforma'
+          - type: 'null'
+        unidade:
+          oneOf:
+          - $ref: '#/components/schemas/UnidadeVerificacaoPlataforma'
+          - type: 'null'
+        encerramento:
+          oneOf:
+          - $ref: '#/components/schemas/EncerramentoVerificacaoPlataforma'
+          - type: 'null'
+        substituicao:
+          oneOf:
+          - $ref: '#/components/schemas/SubstituicaoVerificacaoPlataforma'
+          - type: 'null'
+    ComprovantePlataforma:
+      type: object
+      required:
+      - id
+      - tipo
+      - tipo_conteudo
+      - tamanho_bytes
+      - enviado_em
+      properties:
+        id:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        tipo:
+          $ref: '#/components/schemas/TipoComprovantePlataforma'
+        tipo_conteudo:
+          type: string
+          enum:
+          - application/pdf
+          - image/jpeg
+          - image/png
+        tamanho_bytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        enviado_em:
+          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+    VerificacaoPlataforma:
+      type: object
+      required:
+      - id
+      - condominio_id
+      - evento
+      - estado
+      - interessado
+      - mandato
+      - unidade
+      - encerramento
+      - substituicao
+      - comprovantes
+      - comprovantes_faltantes
+      - motivo
+      - motivo_contestacao
+      - registrada_em
+      - registrada_por
+      - decidida_em
+      - decidida_por
+      - revisada_em
+      - revisada_por
+      properties:
+        id:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        condominio_id:
+          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
+        evento:
+          $ref: '#/components/schemas/EventoVerificacaoPlataforma'
+        estado:
+          $ref: '#/components/schemas/EstadoVerificacaoPlataforma'
+        interessado:
+          $ref: '#/components/schemas/InteressadoVerificacaoPlataforma'
+        mandato:
+          oneOf:
+          - $ref: '#/components/schemas/MandatoVerificacaoPlataforma'
+          - type: 'null'
+        unidade:
+          oneOf:
+          - $ref: '#/components/schemas/UnidadeVerificacaoPlataforma'
+          - type: 'null'
+        encerramento:
+          oneOf:
+          - $ref: '#/components/schemas/EncerramentoVerificacaoPlataforma'
+          - type: 'null'
+        substituicao:
+          oneOf:
+          - $ref: '#/components/schemas/SubstituicaoVerificacaoPlataforma'
+          - type: 'null'
+        comprovantes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComprovantePlataforma'
+        comprovantes_faltantes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TipoComprovantePlataforma'
+        motivo:
+          type:
+          - string
+          - 'null'
+          description: Motivo do último complemento pedido ou da recusa.
+        motivo_contestacao:
+          type:
+          - string
+          - 'null'
+        registrada_em:
+          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+        registrada_por:
+          type: object
+          required:
+          - nome
+          properties:
+            nome:
+              type: string
+        decidida_em:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+          - type: 'null'
+        decidida_por:
+          oneOf:
+          - type: object
+            required:
+            - nome
+            properties:
+              nome:
+                type: string
+          - type: 'null'
+        revisada_em:
+          oneOf:
+          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
+          - type: 'null'
+        revisada_por:
+          oneOf:
+          - type: object
+            required:
+            - nome
+            properties:
+              nome:
+                type: string
+          - type: 'null'
+    MotivoVerificacaoEntradaPlataforma:
+      type: object
+      additionalProperties: false
+      required:
+      - motivo
+      properties:
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 500
+          examples:
+          - A ata enviada está ilegível.
+    RevisaoVerificacaoEntradaPlataforma:
+      type: object
+      additionalProperties: false
+      required:
+      - resultado
+      properties:
+        resultado:
+          type: string
+          enum:
+          - aprovada
+          - recusada
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 500
+          examples:
+          - A ata enviada está ilegível.
 x-lacunas:
 - 'Detalhes do painel da plataforma além de condomínios, planos e suporte: lacuna (arquitetura 3.2 e 9.3).'
-- 'Cadastro de administradoras: o MER/DER tem a entidade `administradora`, mas nenhum RF, RN ou US define quem a cria; só o vínculo ao condomínio (RN-PL-06) tem operação aqui.'
 - 'Consulta da quarentena de eventos do gateway: o MER/DER 4.10 diz que o Admin da plataforma a lê, sem ID de produto; fica sem operação.'
 - 'Estado do condomínio (`condominio.estado`), estado da fatura e meio de cobrança da assinatura: o MER/DER não define os valores nem o meio.'
 - Códigos de plano (`essencial`, `gestao_suporte`) são Proposta; os planos não se criam, só os preços (MER/DER 4.3).
@@ -2658,15 +5117,16 @@ x-lacunas:
 - 'Retenção do registro de acesso do suporte e de `auditoria_plataforma`: lacuna.'
 - 'Aviso de 30 dias do novo preço ao cliente (RN-PL-07): canal e texto não definidos.'
 - 'Limites de taxa, tempo de guarda da `Idempotency-Key` e política de versão mínima do app: lacunas do guia.'
-
+- Contestação de pedido aprovado e suspensão de poderes (RN 3.1) não têm operação nesta fase.
+- 'Retenção dos comprovantes e verificação de vírus: lacunas (guia, seção 11).'
+- A gestão competente validar a entrega das pendências na transição (RN 11.1) não tem operação; fora do RM-22.
 x-decisoes-12-11-2026:
-- "Assinatura da plataforma no MVP tem cobrança assistida/manual com ciclo/valores registrados e separada do dinheiro condominial."
-
+- Assinatura da plataforma no MVP tem cobrança assistida/manual com ciclo/valores registrados e separada do dinheiro condominial.
 x-decisoes-autogestao-17-11-2026:
-- "Produto aprovado no registro 06, seção 2.1: dados fictícios; operador apenas antes do primeiro condomínio oficial, Pedro não assume Admin. Nenhum canal ou pessoa real nomeados."
-- "Provas por evento, validação independente, ausência programada com início/fim e emergência/vacância com dois representantes independentes ou verificação documental restrita do Admin. Recusa motivada e revisão independente; contestação isolada não suspende. Contratos estruturais de pedidos/revisões ainda pendentes."
-- "Proprietário temporário por eleição com início/fim e até 30 dias, prorrogação somente validada; revogação no conclusivo, cancelamento, expiração ou substituição validada. Conselho tem representante/substituto documentados por eleição. Desenho temporal/revogação ainda requer revisão."
-- "Na autogestão, troca da conta recebedora exige executor solicitante e segundo representante local independente habilitado; sub/conselho têm aprovação específica sem execução geral. Sem segundo, aguarda e conta vigente continua. DTOs/operações de aprovação ainda pendentes; não executar troca unilateral com esquema legado."
-- "Baixas/cancelamentos/devoluções manuais pelo executor vigente exigem motivo, prova pertinente, reautenticação e auditoria; preservar estornos e devoluções devidas. Admin documental e atendimento técnico não movimentam dinheiro."
-- "Sem julgador, aguardar elegível sem punição ou encerramento automático. Transição assistida verifica destino/representação e pendências, preserva arquivos/histórico e revoga acesso antigo na efetivação; vigência comercial preservada. Sem acesso de suporte ao Essencial ou reclamações/scores."
-- "Descrições de produto alinhadas; nenhum contrato estrutural/ADR aceito por consequência, nenhuma operação adicionada ou base executável liberada."
+- 'Produto aprovado no registro 06, seção 2.1: dados fictícios; operador apenas antes do primeiro condomínio oficial, Pedro não assume Admin. Nenhum canal ou pessoa real nomeados.'
+- Provas por evento, validação independente, ausência programada com início/fim e emergência/vacância com dois representantes independentes ou verificação documental restrita do Admin. Recusa motivada e revisão independente; contestação isolada não suspende. Contratos estruturais de pedidos/revisões ainda pendentes.
+- Proprietário temporário por eleição com início/fim e até 30 dias, prorrogação somente validada; revogação no conclusivo, cancelamento, expiração ou substituição validada. Conselho tem representante/substituto documentados por eleição. Desenho temporal/revogação ainda requer revisão.
+- Na autogestão, troca da conta recebedora exige executor solicitante e segundo representante local independente habilitado; sub/conselho têm aprovação específica sem execução geral. Sem segundo, aguarda e conta vigente continua. DTOs/operações de aprovação ainda pendentes; não executar troca unilateral com esquema legado.
+- Baixas/cancelamentos/devoluções manuais pelo executor vigente exigem motivo, prova pertinente, reautenticação e auditoria; preservar estornos e devoluções devidas. Admin documental e atendimento técnico não movimentam dinheiro.
+- Sem julgador, aguardar elegível sem punição ou encerramento automático. Transição assistida verifica destino/representação e pendências, preserva arquivos/histórico e revoga acesso antigo na efetivação; vigência comercial preservada. Sem acesso de suporte ao Essencial ou reclamações/scores.
+- Descrições de produto alinhadas; nenhum contrato estrutural/ADR aceito por consequência, nenhuma operação adicionada ou base executável liberada.

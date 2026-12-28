@@ -178,6 +178,13 @@ components:
         - expirada
       examples:
         - pronta
+    ModalidadeGestao:
+      type: string
+      description: 'Forma de gestão do condomínio (RN-CD-06, RN-PL-08, RN-PL-09; códigos Proposta, C21-16).'
+      enum:
+        - com_administradora
+        - autogestao_essencial
+        - gestao_suporte
     TipoSolicitacao:
       type: string
       description: |

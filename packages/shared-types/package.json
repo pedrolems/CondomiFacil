@@ -12,6 +12,10 @@
       "types": "./dist/administradora.d.ts",
       "default": "./dist/administradora.js"
     },
+    "./plataforma": {
+      "types": "./dist/plataforma.d.ts",
+      "default": "./dist/plataforma.js"
+    },
     "./sindico": {
       "types": "./dist/sindico.d.ts",
       "default": "./dist/sindico.js"

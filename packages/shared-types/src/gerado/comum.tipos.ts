@@ -177,7 +177,7 @@ export interface paths {
         };
         /**
          * Lista os contextos disponíveis do usuário
-         * @description Devolve, por condomínio, os papéis efetivos hoje (mandatos e substituição vigentes são dado, RN-CD-12 e RN-CD-28) e as unidades vinculadas, para o cliente montar o seletor de condomínio e de unidade e saber quais cabeçalhos `X-Condominio-Id` e `X-Unidade-Id` enviar. Quem tem uma única unidade não vê seletor (RN-CD-05). A lista é informativa: a autorização é validada a cada requisição pelos guards e pela RLS, nunca por esta resposta. Exige `Authorization`, sem cabeçalhos de contexto. O contexto do suporte e do admin da plataforma abre pelas rotas de `plataforma`. Esta rota não está entre as liberadas do guard de aceites pendentes (`/v1/acesso/*`, `/v1/eu` perfil e tema, `/v1/eu/sessoes*`, `/v1/eu/senha`, saúde): com aceite pendente responde `403 ACEITES_PENDENTES`, e o cliente aceita os documentos em `/v1/acesso/aceites` (C21-10).
+         * @description Devolve, por condomínio, os papéis efetivos hoje (mandatos e substituição vigentes são dado, RN-CD-12 e RN-CD-28) e as unidades vinculadas, para o cliente montar o seletor de condomínio e de unidade e saber quais cabeçalhos `X-Condominio-Id` e `X-Unidade-Id` enviar. Quem tem uma única unidade não vê seletor (RN-CD-05). A lista é informativa: a autorização é validada a cada requisição pelos guards e pela RLS, nunca por esta resposta. Exige `Authorization`, sem cabeçalhos de contexto. A administradora aparece nos condomínios `com_administradora` com administração vigente, com `vinculo_condominio_id` nulo e `unidades` vazia. O suporte aparece, do mesmo modo, nos condomínios `gestao_suporte` em que tem autorização vigente, já antes de abrir o acesso, e só opera com o acesso aberto pelas rotas de `plataforma`; sem ele, `403 VINCULO_INVALIDO` (decisão de Pedro de 28/12/2026). O Admin da plataforma não aparece. Esta rota não está entre as liberadas do guard de aceites pendentes (`/v1/acesso/*`, `/v1/eu` perfil e tema, `/v1/eu/sessoes*`, `/v1/eu/senha`, saúde): com aceite pendente responde `403 ACEITES_PENDENTES`, e o cliente aceita os documentos em `/v1/acesso/aceites` (C21-10).
          */
         get: operations["comumListarContextos"];
         put?: never;
@@ -877,13 +877,13 @@ export interface components {
              * @example America/Sao_Paulo
              */
             fuso_horario: string;
-            vinculo_condominio_id: components["schemas"]["Uuid"];
+            /** @description Nulo para administradora e suporte, que não têm vínculo com o condomínio (RM-22). A chave vem sempre. */
+            vinculo_condominio_id: components["schemas"]["Uuid"] | null;
             /**
-             * @description Forma de gestão do condomínio (RN-CD-06, RN-PL-08), informativa: o cliente a usa para decidir se o síndico opera `/v1/sindico/gestao/*` (autogestão) ou apenas solicita à administradora. O guard de papel e de modalidade continua sendo a verdade (códigos Proposta, C21-16).
+             * @description Forma de gestão do condomínio (RN-CD-06, RN-PL-08), informativa: o cliente a usa para decidir se o síndico opera `/v1/sindico/gestao/*` (autogestão) ou apenas solicita à administradora. O guard de papel e de modalidade continua sendo a verdade (C21-16).
              * @example com_administradora
-             * @enum {string}
              */
-            modalidade_gestao: "com_administradora" | "autogestao_essencial" | "gestao_suporte";
+            modalidade_gestao: components["schemas"]["ModalidadeGestao"];
             papeis: components["schemas"]["PapelEfetivoComum"][];
             /** @description Vazia para quem não tem unidade (funcionário, síndico profissional, administradora). */
             unidades: components["schemas"]["UnidadeContextoComum"][];
@@ -1214,6 +1214,11 @@ export interface components {
             /** @description Indica se há mais itens depois desta página. */
             tem_mais: boolean;
         };
+        /**
+         * @description Forma de gestão do condomínio (RN-CD-06, RN-PL-08, RN-PL-09; códigos Proposta, C21-16).
+         * @enum {string}
+         */
+        ModalidadeGestao: "com_administradora" | "autogestao_essencial" | "gestao_suporte";
         /**
          * Format: date
          * @description Data em ISO 8601, sem hora (`aaaa-mm-dd`). Nos textos de interface vale dd/mm/aaaa.
@@ -2213,6 +2218,22 @@ export interface operations {
                      *               "papel": "morador"
                      *             }
                      *           ]
+                     *         },
+                     *         {
+                     *           "condominio_id": "0000019b-0000-4000-8000-00000000019b",
+                     *           "condominio_nome": "Condomínio Residencial Exemplo",
+                     *           "fuso_horario": "America/Sao_Paulo",
+                     *           "vinculo_condominio_id": null,
+                     *           "modalidade_gestao": "com_administradora",
+                     *           "papeis": [
+                     *             {
+                     *               "papel": "administradora",
+                     *               "interface": "administradora",
+                     *               "funcao_mandato": null,
+                     *               "em_substituicao": null
+                     *             }
+                     *           ],
+                     *           "unidades": []
                      *         }
                      *       ],
                      *       "paginacao": {

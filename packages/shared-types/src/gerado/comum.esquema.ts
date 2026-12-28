@@ -541,16 +541,19 @@ export const esquemaComum = {
           ]
         },
         "vinculo_condominio_id": {
-          "$ref": "#/$defs/Uuid"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Nulo para administradora e suporte, que não têm vínculo com o condomínio (RM-22). A chave vem sempre."
         },
         "modalidade_gestao": {
-          "type": "string",
-          "enum": [
-            "com_administradora",
-            "autogestao_essencial",
-            "gestao_suporte"
-          ],
-          "description": "Forma de gestão do condomínio (RN-CD-06, RN-PL-08), informativa: o cliente a usa para decidir se o síndico opera `/v1/sindico/gestao/*` (autogestão) ou apenas solicita à administradora. O guard de papel e de modalidade continua sendo a verdade (códigos Proposta, C21-16).",
+          "$ref": "#/$defs/ModalidadeGestao",
+          "description": "Forma de gestão do condomínio (RN-CD-06, RN-PL-08), informativa: o cliente a usa para decidir se o síndico opera `/v1/sindico/gestao/*` (autogestão) ou apenas solicita à administradora. O guard de papel e de modalidade continua sendo a verdade (C21-16).",
           "examples": [
             "com_administradora"
           ]
@@ -1514,6 +1517,15 @@ export const esquemaComum = {
           "proximo_cursor": "eyJpZCI6IjNmNmMxYTUyIn0",
           "tem_mais": true
         }
+      ]
+    },
+    "ModalidadeGestao": {
+      "type": "string",
+      "description": "Forma de gestão do condomínio (RN-CD-06, RN-PL-08, RN-PL-09; códigos Proposta, C21-16).",
+      "enum": [
+        "com_administradora",
+        "autogestao_essencial",
+        "gestao_suporte"
       ]
     },
     "Data": {

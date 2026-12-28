@@ -11,6 +11,267 @@ export const esquemaSindico = {
         "3f6c1a52-8b1e-4d3a-9a0e-5c1d2b7e9f10"
       ]
     },
+    "FranquiaSolicitacoesSindico": {
+      "type": "object",
+      "required": [
+        "aplica_franquia",
+        "incluidas_no_mes",
+        "usadas_no_mes",
+        "pendentes",
+        "restantes",
+        "valor_excedente_centavos"
+      ],
+      "properties": {
+        "aplica_franquia": {
+          "type": "boolean",
+          "description": "Só no plano Gestão + Suporte (RN-PL-03)."
+        },
+        "incluidas_no_mes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "usadas_no_mes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Só as atendidas no mês; recusadas não contam."
+        },
+        "pendentes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Enviadas e ainda não decididas."
+        },
+        "restantes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Incluídas menos usadas menos pendentes, no mínimo 0."
+        },
+        "valor_excedente_centavos": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "R$ 15 por solicitação além da franquia (RN-PL-05), em centavos."
+        }
+      }
+    },
+    "Erro": {
+      "type": "object",
+      "description": "Formato único de erro (Proposta; `01-backend.md` 4.5). O texto de `mensagem` é o que o\ncliente pode mostrar ao usuário; os valores de `codigo` estão no guia, seção 8. O erro nunca\ndevolve corpo de reclamação, avaliação ou voto (ADR-010).\n",
+      "required": [
+        "codigo",
+        "mensagem",
+        "request_id"
+      ],
+      "properties": {
+        "codigo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "Código estável em `SNAKE_MAIUSCULO`, definido em `shared-types`. O cliente decide por ele, não pela mensagem.",
+          "examples": [
+            "SESSAO_EXPIRADA"
+          ]
+        },
+        "mensagem": {
+          "type": "string",
+          "description": "Texto em português do Brasil, pronto para exibição."
+        },
+        "detalhes": {
+          "type": "array",
+          "description": "Detalhes por campo ou por regra, quando houver (entrada inválida, faixa de parâmetro).",
+          "items": {
+            "type": "object",
+            "required": [
+              "mensagem"
+            ],
+            "properties": {
+              "campo": {
+                "type": "string",
+                "description": "Nome do campo do corpo ou do parâmetro, em `snake_case`."
+              },
+              "mensagem": {
+                "type": "string"
+              },
+              "codigo": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]*$"
+              }
+            }
+          }
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Mesmo valor do cabeçalho `X-Request-Id` da resposta. Serve para suporte e para o Sentry.",
+          "examples": [
+            "req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC"
+          ]
+        }
+      }
+    },
+    "SolicitacaoSindico": {
+      "type": "object",
+      "required": [
+        "id",
+        "tipo",
+        "unidade_id",
+        "descricao",
+        "estado",
+        "enviada_em",
+        "atendida_em",
+        "motivo_recusa"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "tipo": {
+          "type": "string",
+          "$ref": "#/$defs/TipoSolicitacao",
+          "description": "`cadastro`, `alteracao` ou `remocao` (UF 4.2) ou `cobranca_extra` (nome Proposto)."
+        },
+        "unidade_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "descricao": {
+          "type": "string"
+        },
+        "estado": {
+          "type": "string",
+          "enum": [
+            "pendente",
+            "concluida",
+            "recusada"
+          ],
+          "description": "Fila de solicitações (RF-AD-02): pendente, concluída ou recusada."
+        },
+        "enviada_em": {
+          "$ref": "#/$defs/DataHora"
+        },
+        "atendida_em": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DataHora"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "motivo_recusa": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "TipoSolicitacao": {
+      "type": "string",
+      "description": "Tipo de solicitação da fila atendida pela administradora (RF-AD-02; RN-CD-23). Enum único\n(15/11/2026), união dos valores antes espalhados por perfil, com sinônimos unificados.\nO síndico envia `cadastro`, `alteracao`, `remocao` (e `cobranca_extra`, nome Proposto); o\nproprietário não residente envia só `cadastro_inquilino`, `renovacao_inquilino` e\n`encerramento_inquilino`; outro valor para o perfil responde `422`.\n",
+      "enum": [
+        "cadastro",
+        "alteracao",
+        "remocao",
+        "cadastro_inquilino",
+        "renovacao_inquilino",
+        "encerramento_inquilino",
+        "cobranca_extra"
+      ],
+      "examples": [
+        "cadastro"
+      ]
+    },
+    "DataHora": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data e hora em ISO 8601 com deslocamento de fuso (Proposta).",
+      "examples": [
+        "2026-11-10T14:30:00-03:00"
+      ]
+    },
+    "Paginacao": {
+      "type": "object",
+      "description": "Bloco de paginação por cursor opaco devolvido em toda lista (Proposta).",
+      "required": [
+        "proximo_cursor",
+        "tem_mais"
+      ],
+      "properties": {
+        "proximo_cursor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Cursor opaco para pedir a próxima página em `?cursor=`. Nulo quando `tem_mais` é falso.",
+          "examples": [
+            "eyJpZCI6IjNmNmMxYTUyIn0"
+          ]
+        },
+        "tem_mais": {
+          "type": "boolean",
+          "description": "Indica se há mais itens depois desta página."
+        }
+      },
+      "examples": [
+        {
+          "proximo_cursor": "eyJpZCI6IjNmNmMxYTUyIn0",
+          "tem_mais": true
+        }
+      ]
+    },
+    "CriarSolicitacaoSindico": {
+      "type": "object",
+      "required": [
+        "tipo",
+        "descricao"
+      ],
+      "properties": {
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "cadastro",
+            "alteracao",
+            "remocao"
+          ],
+          "description": "Recorte desta fase (decisão de Pedro de 28/12/2026); `cobranca_extra` e os tipos de inquilino não são aceitos aqui."
+        },
+        "unidade_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "descricao": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Texto livre; não vai para auditoria nem log (limite decidido por Pedro em 28/12/2026)."
+        },
+        "confirmou_excedente": {
+          "type": "boolean",
+          "description": "Confirma que a solicitação além da franquia pode custar R$ 15 na fatura seguinte (RN-PL-05).",
+          "default": false
+        }
+      }
+    },
     "SubstituicaoAdministradora": {
       "type": "object",
       "required": [
@@ -145,67 +406,6 @@ export const esquemaSindico = {
         }
       }
     },
-    "DataHora": {
-      "type": "string",
-      "format": "date-time",
-      "description": "Data e hora em ISO 8601 com deslocamento de fuso (Proposta).",
-      "examples": [
-        "2026-11-10T14:30:00-03:00"
-      ]
-    },
-    "Erro": {
-      "type": "object",
-      "description": "Formato único de erro (Proposta; `01-backend.md` 4.5). O texto de `mensagem` é o que o\ncliente pode mostrar ao usuário; os valores de `codigo` estão no guia, seção 8. O erro nunca\ndevolve corpo de reclamação, avaliação ou voto (ADR-010).\n",
-      "required": [
-        "codigo",
-        "mensagem",
-        "request_id"
-      ],
-      "properties": {
-        "codigo": {
-          "type": "string",
-          "pattern": "^[A-Z][A-Z0-9_]*$",
-          "description": "Código estável em `SNAKE_MAIUSCULO`, definido em `shared-types`. O cliente decide por ele, não pela mensagem.",
-          "examples": [
-            "SESSAO_EXPIRADA"
-          ]
-        },
-        "mensagem": {
-          "type": "string",
-          "description": "Texto em português do Brasil, pronto para exibição."
-        },
-        "detalhes": {
-          "type": "array",
-          "description": "Detalhes por campo ou por regra, quando houver (entrada inválida, faixa de parâmetro).",
-          "items": {
-            "type": "object",
-            "required": [
-              "mensagem"
-            ],
-            "properties": {
-              "campo": {
-                "type": "string",
-                "description": "Nome do campo do corpo ou do parâmetro, em `snake_case`."
-              },
-              "mensagem": {
-                "type": "string"
-              },
-              "codigo": {
-                "type": "string",
-                "pattern": "^[A-Z][A-Z0-9_]*$"
-              }
-            }
-          }
-        },
-        "request_id": {
-          "type": "string",
-          "description": "Mesmo valor do cabeçalho `X-Request-Id` da resposta. Serve para suporte e para o Sentry.",
-          "examples": [
-            "req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC"
-          ]
-        }
-      }
-    },
     "SubstituicaoEntradaAdministradora": {
       "type": "object",
       "required": [
@@ -269,36 +469,6 @@ export const esquemaSindico = {
           ]
         }
       }
-    },
-    "Paginacao": {
-      "type": "object",
-      "description": "Bloco de paginação por cursor opaco devolvido em toda lista (Proposta).",
-      "required": [
-        "proximo_cursor",
-        "tem_mais"
-      ],
-      "properties": {
-        "proximo_cursor": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Cursor opaco para pedir a próxima página em `?cursor=`. Nulo quando `tem_mais` é falso.",
-          "examples": [
-            "eyJpZCI6IjNmNmMxYTUyIn0"
-          ]
-        },
-        "tem_mais": {
-          "type": "boolean",
-          "description": "Indica se há mais itens depois desta página."
-        }
-      },
-      "examples": [
-        {
-          "proximo_cursor": "eyJpZCI6IjNmNmMxYTUyIn0",
-          "tem_mais": true
-        }
-      ]
     },
     "BlocoEntradaAdministradora": {
       "type": "object",
@@ -1171,6 +1341,96 @@ export const esquemaSindico = {
           ]
         }
       }
+    },
+    "res_sindicoObterFranquiaSolicitacoes_200": {
+      "$ref": "#/$defs/FranquiaSolicitacoesSindico"
+    },
+    "res_sindicoObterFranquiaSolicitacoes_401": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoObterFranquiaSolicitacoes_403": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoObterFranquiaSolicitacoes_426": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoObterFranquiaSolicitacoes_429": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoObterFranquiaSolicitacoes_500": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoObterFranquiaSolicitacoes_503": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoListarSolicitacoes_200": {
+      "type": "object",
+      "required": [
+        "dados",
+        "paginacao"
+      ],
+      "properties": {
+        "dados": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SolicitacaoSindico"
+          }
+        },
+        "paginacao": {
+          "$ref": "#/$defs/Paginacao"
+        }
+      }
+    },
+    "res_sindicoListarSolicitacoes_400": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoListarSolicitacoes_401": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoListarSolicitacoes_403": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoListarSolicitacoes_426": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoListarSolicitacoes_429": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoListarSolicitacoes_500": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoListarSolicitacoes_503": {
+      "$ref": "#/$defs/Erro"
+    },
+    "req_sindicoCriarSolicitacao": {
+      "$ref": "#/$defs/CriarSolicitacaoSindico"
+    },
+    "res_sindicoCriarSolicitacao_201": {
+      "$ref": "#/$defs/SolicitacaoSindico"
+    },
+    "res_sindicoCriarSolicitacao_400": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoCriarSolicitacao_401": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoCriarSolicitacao_403": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoCriarSolicitacao_422": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoCriarSolicitacao_426": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoCriarSolicitacao_429": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoCriarSolicitacao_500": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_sindicoCriarSolicitacao_503": {
+      "$ref": "#/$defs/Erro"
     },
     "res_sindicoObterSubstituicao_200": {
       "$ref": "#/$defs/SubstituicaoAdministradora"

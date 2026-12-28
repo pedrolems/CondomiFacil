@@ -1,5 +1,49 @@
 // Gerado por scripts/gerar.mjs a partir dos contratos. Não editar.
 export interface paths {
+    "/v1/sindico/solicitacoes/franquia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta o contador da franquia de solicitações
+         * @description O síndico vê o contador antes de enviar; a franquia depende da faixa de unidades e não acumula (RN-PL-04, RN-PL-05). **Subsíndico:** só em substituição. Fora da substituição a resposta é `403` (RN-CD-27, RN-CD-28). `usadas_no_mes` conta só as atendidas, e só elas geram custo; as pendentes contam para o aviso e para exigir `confirmou_excedente`; `restantes` é incluídas menos usadas menos pendentes, no mínimo 0 (decisão de Pedro de 28/12/2026). Fora do Gestão + Suporte, inclusive na autogestão, `aplica_franquia` é `false` e os demais campos são nulos (decisão de Pedro de 28/12/2026).
+         */
+        get: operations["sindicoObterFranquiaSolicitacoes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sindico/solicitacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista as solicitações de cadastro, alteração ou remoção
+         * @description Fila com estado pendente, concluída ou recusada; o síndico acompanha o estado e o motivo nesta lista, sem notificação nesta fase (RF-AD-02, RF-AD-03). **Subsíndico:** só em substituição. Fora da substituição a resposta é `403` (RN-CD-27, RN-CD-28). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06, RN-PL-08).
+         */
+        get: operations["sindicoListarSolicitacoes"];
+        put?: never;
+        /**
+         * Envia uma solicitação de cadastro, alteração ou remoção
+         * @description O síndico nunca cadastra direto: a administradora ou o suporte atende ou recusa com motivo; só as atendidas contam na franquia (RN-CD-06, RN-PL-03). No Gestão + Suporte, quando atendidas e pendentes já somam a franquia, exige `confirmou_excedente` (RN-PL-05); o custo só incide sobre atendidas; nenhuma fatura é gerada nesta fase. Nesta fase só aceita `cadastro`, `alteracao` e `remocao`: `cobranca_extra` e os tipos de inquilino respondem `400`. `unidade_id` de fora do condomínio responde `400` no campo (decisão de Pedro de 28/12/2026). Repetir a `Idempotency-Key` não cria outra solicitação e devolve o estado atual (decisão de Pedro de 28/12/2026: a descrição não é guardada pela idempotência). **Subsíndico:** só em substituição. Fora da substituição a resposta é `403` (RN-CD-27, RN-CD-28). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06, RN-PL-08).
+         */
+        post: operations["sindicoCriarSolicitacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sindico/substituicao": {
         parameters: {
             query?: never;
@@ -446,6 +490,107 @@ export interface components {
          * @example 3f6c1a52-8b1e-4d3a-9a0e-5c1d2b7e9f10
          */
         Uuid: string;
+        FranquiaSolicitacoesSindico: {
+            /** @description Só no plano Gestão + Suporte (RN-PL-03). */
+            aplica_franquia: boolean;
+            incluidas_no_mes: number | null;
+            /** @description Só as atendidas no mês; recusadas não contam. */
+            usadas_no_mes: number | null;
+            /** @description Enviadas e ainda não decididas. */
+            pendentes: number | null;
+            /** @description Incluídas menos usadas menos pendentes, no mínimo 0. */
+            restantes: number | null;
+            /** @description R$ 15 por solicitação além da franquia (RN-PL-05), em centavos. */
+            valor_excedente_centavos: number | null;
+        };
+        /**
+         * @description Formato único de erro (Proposta; `01-backend.md` 4.5). O texto de `mensagem` é o que o
+         *     cliente pode mostrar ao usuário; os valores de `codigo` estão no guia, seção 8. O erro nunca
+         *     devolve corpo de reclamação, avaliação ou voto (ADR-010).
+         */
+        Erro: {
+            /**
+             * @description Código estável em `SNAKE_MAIUSCULO`, definido em `shared-types`. O cliente decide por ele, não pela mensagem.
+             * @example SESSAO_EXPIRADA
+             */
+            codigo: string;
+            /** @description Texto em português do Brasil, pronto para exibição. */
+            mensagem: string;
+            /** @description Detalhes por campo ou por regra, quando houver (entrada inválida, faixa de parâmetro). */
+            detalhes?: {
+                /** @description Nome do campo do corpo ou do parâmetro, em `snake_case`. */
+                campo?: string;
+                mensagem: string;
+                codigo?: string;
+            }[];
+            /**
+             * @description Mesmo valor do cabeçalho `X-Request-Id` da resposta. Serve para suporte e para o Sentry.
+             * @example req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+             */
+            request_id: string;
+        };
+        SolicitacaoSindico: {
+            id: components["schemas"]["Uuid"];
+            /** @description `cadastro`, `alteracao` ou `remocao` (UF 4.2) ou `cobranca_extra` (nome Proposto). */
+            tipo: components["schemas"]["TipoSolicitacao"];
+            unidade_id: components["schemas"]["Uuid"] | null;
+            descricao: string;
+            /**
+             * @description Fila de solicitações (RF-AD-02): pendente, concluída ou recusada.
+             * @enum {string}
+             */
+            estado: "pendente" | "concluida" | "recusada";
+            enviada_em: components["schemas"]["DataHora"];
+            atendida_em: components["schemas"]["DataHora"] | null;
+            motivo_recusa: string | null;
+        };
+        /**
+         * @description Tipo de solicitação da fila atendida pela administradora (RF-AD-02; RN-CD-23). Enum único
+         *     (15/11/2026), união dos valores antes espalhados por perfil, com sinônimos unificados.
+         *     O síndico envia `cadastro`, `alteracao`, `remocao` (e `cobranca_extra`, nome Proposto); o
+         *     proprietário não residente envia só `cadastro_inquilino`, `renovacao_inquilino` e
+         *     `encerramento_inquilino`; outro valor para o perfil responde `422`.
+         * @example cadastro
+         * @enum {string}
+         */
+        TipoSolicitacao: "cadastro" | "alteracao" | "remocao" | "cadastro_inquilino" | "renovacao_inquilino" | "encerramento_inquilino" | "cobranca_extra";
+        /**
+         * Format: date-time
+         * @description Data e hora em ISO 8601 com deslocamento de fuso (Proposta).
+         * @example 2026-11-10T14:30:00-03:00
+         */
+        DataHora: string;
+        /**
+         * @description Bloco de paginação por cursor opaco devolvido em toda lista (Proposta).
+         * @example {
+         *       "proximo_cursor": "eyJpZCI6IjNmNmMxYTUyIn0",
+         *       "tem_mais": true
+         *     }
+         */
+        Paginacao: {
+            /**
+             * @description Cursor opaco para pedir a próxima página em `?cursor=`. Nulo quando `tem_mais` é falso.
+             * @example eyJpZCI6IjNmNmMxYTUyIn0
+             */
+            proximo_cursor: string | null;
+            /** @description Indica se há mais itens depois desta página. */
+            tem_mais: boolean;
+        };
+        CriarSolicitacaoSindico: {
+            /**
+             * @description Recorte desta fase (decisão de Pedro de 28/12/2026); `cobranca_extra` e os tipos de inquilino não são aceitos aqui.
+             * @enum {string}
+             */
+            tipo: "cadastro" | "alteracao" | "remocao";
+            unidade_id?: components["schemas"]["Uuid"] | null;
+            /** @description Texto livre; não vai para auditoria nem log (limite decidido por Pedro em 28/12/2026). */
+            descricao: string;
+            /**
+             * @description Confirma que a solicitação além da franquia pode custar R$ 15 na fatura seguinte (RN-PL-05).
+             * @default false
+             */
+            confirmou_excedente: boolean;
+        };
         SubstituicaoAdministradora: {
             /**
              * @description Verdadeiro só quando há substituição `vigente` agora.
@@ -489,38 +634,6 @@ export interface components {
                 motivo?: "ferias" | "viagem" | "afastamento_temporario" | "outro" | null;
             } | null;
         };
-        /**
-         * Format: date-time
-         * @description Data e hora em ISO 8601 com deslocamento de fuso (Proposta).
-         * @example 2026-11-10T14:30:00-03:00
-         */
-        DataHora: string;
-        /**
-         * @description Formato único de erro (Proposta; `01-backend.md` 4.5). O texto de `mensagem` é o que o
-         *     cliente pode mostrar ao usuário; os valores de `codigo` estão no guia, seção 8. O erro nunca
-         *     devolve corpo de reclamação, avaliação ou voto (ADR-010).
-         */
-        Erro: {
-            /**
-             * @description Código estável em `SNAKE_MAIUSCULO`, definido em `shared-types`. O cliente decide por ele, não pela mensagem.
-             * @example SESSAO_EXPIRADA
-             */
-            codigo: string;
-            /** @description Texto em português do Brasil, pronto para exibição. */
-            mensagem: string;
-            /** @description Detalhes por campo ou por regra, quando houver (entrada inválida, faixa de parâmetro). */
-            detalhes?: {
-                /** @description Nome do campo do corpo ou do parâmetro, em `snake_case`. */
-                campo?: string;
-                mensagem: string;
-                codigo?: string;
-            }[];
-            /**
-             * @description Mesmo valor do cabeçalho `X-Request-Id` da resposta. Serve para suporte e para o Sentry.
-             * @example req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-             */
-            request_id: string;
-        };
         /** @description Ausência programada do síndico (RN-CD-12); emergência e vacância ficam para o RM-22. */
         SubstituicaoEntradaAdministradora: {
             /** @description Início da substituição; omitido, vale o instante do pedido. Aceita qualquer horário de hoje, no fuso do condomínio, ou data futura; dia anterior responde `400` neste campo (D33). */
@@ -540,22 +653,6 @@ export interface components {
             id: components["schemas"]["Uuid"];
             /** @example Torre A */
             nome: string;
-        };
-        /**
-         * @description Bloco de paginação por cursor opaco devolvido em toda lista (Proposta).
-         * @example {
-         *       "proximo_cursor": "eyJpZCI6IjNmNmMxYTUyIn0",
-         *       "tem_mais": true
-         *     }
-         */
-        Paginacao: {
-            /**
-             * @description Cursor opaco para pedir a próxima página em `?cursor=`. Nulo quando `tem_mais` é falso.
-             * @example eyJpZCI6IjNmNmMxYTUyIn0
-             */
-            proximo_cursor: string | null;
-            /** @description Indica se há mais itens depois desta página. */
-            tem_mais: boolean;
         };
         BlocoEntradaAdministradora: {
             /**
@@ -913,8 +1010,8 @@ export interface components {
                 "application/json": components["schemas"]["Erro"];
             };
         };
-        /** @description 403 das rotas de negócio (decisão de Pedro em 29/11/2026, C21-10). A ordem das checagens é autenticação, aceites pendentes, contexto e papel (guia, seção 3): há aceite de documento pendente (`ACEITES_PENDENTES`, RN-CD-03), ou o usuário não tem vínculo com o condomínio ou a unidade (`VINCULO_INVALIDO`, E8, corpo idêntico para existente e inexistente), ou não tem permissão para o papel efetivo (`SEM_PERMISSAO`). Ficam liberados do guard de aceites `/v1/acesso/*`, `/v1/eu` (perfil e tema), `/v1/eu/sessoes*`, `/v1/eu/senha` e a saúde. */
-        Erro403AceitesPendentes: {
+        /** @description Subsíndico fora da substituição (RN-CD-27, RN-CD-28). Outros `403` seguem o componente comum. */
+        Erro403ForaDaSubstituicao: {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];
                 [name: string]: unknown;
@@ -967,6 +1064,36 @@ export interface components {
         };
         /** @description Entrada inválida (validação pelo Ajv gerado do contrato). Corpo ou parâmetro fora do esquema. */
         Erro400: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
+        /** @description 403 das solicitações do síndico: autogestão, subsíndico fora da substituição, aceite pendente ou sem vínculo. */
+        Erro403Solicitacoes: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
+        /** @description Solicitação fora da regra. */
+        Erro422Solicitacao: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
+        /** @description 403 das rotas de negócio (decisão de Pedro em 29/11/2026, C21-10). A ordem das checagens é autenticação, aceites pendentes, contexto e papel (guia, seção 3): há aceite de documento pendente (`ACEITES_PENDENTES`, RN-CD-03), ou o usuário não tem vínculo com o condomínio ou a unidade (`VINCULO_INVALIDO`, E8, corpo idêntico para existente e inexistente), ou não tem permissão para o papel efetivo (`SEM_PERMISSAO`). Ficam liberados do guard de aceites `/v1/acesso/*`, `/v1/eu` (perfil e tema), `/v1/eu/sessoes*`, `/v1/eu/senha` e a saúde. */
+        Erro403AceitesPendentes: {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];
                 [name: string]: unknown;
@@ -1797,12 +1924,14 @@ export interface components {
          *     falta também (lacuna).
          */
         AppVersion: string;
-        /** @description Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave. */
-        IdempotencyKey: string;
         /** @description Itens por página. Padrão 20, máximo 100 (Proposta). */
         Limite: number;
         /** @description Cursor opaco devolvido em `paginacao.proximo_cursor`. Não interpretar nem montar. */
         Cursor: string;
+        /** @description Um ou mais estados, separados por vírgula. */
+        EstadoSolicitacaoFiltro: ("pendente" | "concluida" | "recusada")[];
+        /** @description Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave. */
+        IdempotencyKey: string;
         /** @description Identificador da portaria. */
         "parameters-2": components["schemas"]["Uuid"];
         /** @description Identificador da unidade. */
@@ -2017,6 +2146,200 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    sindicoObterFranquiaSolicitacoes: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
+                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
+                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
+                 */
+                "X-Condominio-Id": components["parameters"]["CondominioId"];
+                /**
+                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
+                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
+                 *     falta também (lacuna).
+                 */
+                "X-App-Version"?: components["parameters"]["AppVersion"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Franquia do mês. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "aplica_franquia": true,
+                     *       "incluidas_no_mes": 10,
+                     *       "usadas_no_mes": 8,
+                     *       "pendentes": 2,
+                     *       "restantes": 0,
+                     *       "valor_excedente_centavos": 1500
+                     *     }
+                     */
+                    "application/json": components["schemas"]["FranquiaSolicitacoesSindico"];
+                };
+            };
+            401: components["responses"]["Erro401"];
+            403: components["responses"]["Erro403ForaDaSubstituicao"];
+            426: components["responses"]["Erro426"];
+            429: components["responses"]["Erro429"];
+            500: components["responses"]["Erro500"];
+            503: components["responses"]["Erro503"];
+        };
+    };
+    sindicoListarSolicitacoes: {
+        parameters: {
+            query?: {
+                /** @description Itens por página. Padrão 20, máximo 100 (Proposta). */
+                limite?: components["parameters"]["Limite"];
+                /** @description Cursor opaco devolvido em `paginacao.proximo_cursor`. Não interpretar nem montar. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Um ou mais estados, separados por vírgula. */
+                estado?: components["parameters"]["EstadoSolicitacaoFiltro"];
+                /** @description Ordenação. Padrão `-enviada_em`. */
+                ordenar?: "enviada_em" | "-enviada_em";
+            };
+            header: {
+                /**
+                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
+                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
+                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
+                 */
+                "X-Condominio-Id": components["parameters"]["CondominioId"];
+                /**
+                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
+                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
+                 *     falta também (lacuna).
+                 */
+                "X-App-Version"?: components["parameters"]["AppVersion"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de solicitações. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "dados": [
+                     *         {
+                     *           "id": "0000038f-1111-4222-8333-00000000038f",
+                     *           "tipo": "cadastro",
+                     *           "unidade_id": "00000384-1111-4222-8333-000000000384",
+                     *           "descricao": "Incluir morador na unidade 302",
+                     *           "estado": "pendente",
+                     *           "enviada_em": "2026-11-09T10:00:00-03:00",
+                     *           "atendida_em": null,
+                     *           "motivo_recusa": null
+                     *         }
+                     *       ],
+                     *       "paginacao": {
+                     *         "proximo_cursor": null,
+                     *         "tem_mais": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        dados: components["schemas"]["SolicitacaoSindico"][];
+                        paginacao: components["schemas"]["Paginacao"];
+                    };
+                };
+            };
+            400: components["responses"]["Erro400"];
+            401: components["responses"]["Erro401"];
+            403: components["responses"]["Erro403Solicitacoes"];
+            426: components["responses"]["Erro426"];
+            429: components["responses"]["Erro429"];
+            500: components["responses"]["Erro500"];
+            503: components["responses"]["Erro503"];
+        };
+    };
+    sindicoCriarSolicitacao: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
+                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
+                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
+                 */
+                "X-Condominio-Id": components["parameters"]["CondominioId"];
+                /**
+                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
+                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
+                 *     falta também (lacuna).
+                 */
+                "X-App-Version"?: components["parameters"]["AppVersion"];
+                /** @description Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "tipo": "cadastro",
+                 *       "unidade_id": "00000384-1111-4222-8333-000000000384",
+                 *       "descricao": "Incluir morador na unidade 302",
+                 *       "confirmou_excedente": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["CriarSolicitacaoSindico"];
+            };
+        };
+        responses: {
+            /** @description Solicitação pendente. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0000038f-1111-4222-8333-00000000038f",
+                     *       "tipo": "cadastro",
+                     *       "unidade_id": "00000384-1111-4222-8333-000000000384",
+                     *       "descricao": "Incluir morador na unidade 302",
+                     *       "estado": "pendente",
+                     *       "enviada_em": "2026-11-09T10:00:00-03:00",
+                     *       "atendida_em": null,
+                     *       "motivo_recusa": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SolicitacaoSindico"];
+                };
+            };
+            400: components["responses"]["Erro400"];
+            401: components["responses"]["Erro401"];
+            403: components["responses"]["Erro403Solicitacoes"];
+            422: components["responses"]["Erro422Solicitacao"];
+            426: components["responses"]["Erro426"];
+            429: components["responses"]["Erro429"];
+            500: components["responses"]["Erro500"];
+            503: components["responses"]["Erro503"];
+        };
+    };
     sindicoObterSubstituicao: {
         parameters: {
             query?: never;

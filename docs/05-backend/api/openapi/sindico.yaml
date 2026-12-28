@@ -3410,7 +3410,7 @@ paths:
       summary: Consulta o contador da franquia de solicitações
       description: O síndico vê o contador antes de enviar; a franquia depende da faixa de unidades e não acumula
         (RN-PL-04, RN-PL-05). **Subsíndico:** só em substituição. Fora da substituição a resposta é `403` (RN-CD-27,
-        RN-CD-28).
+        RN-CD-28). `usadas_no_mes` conta só as atendidas, e só elas geram custo; as pendentes contam para o aviso e para exigir `confirmou_excedente`; `restantes` é incluídas menos usadas menos pendentes, no mínimo 0 (decisão de Pedro de 28/12/2026). Fora do Gestão + Suporte, inclusive na autogestão, `aplica_franquia` é `false` e os demais campos são nulos (decisão de Pedro de 28/12/2026).
       tags:
       - condominio
       security:
@@ -3431,7 +3431,8 @@ paths:
               example:
                 aplica_franquia: true
                 incluidas_no_mes: 10
-                usadas_no_mes: 10
+                usadas_no_mes: 8
+                pendentes: 2
                 restantes: 0
                 valor_excedente_centavos: 1500
         '401':
@@ -3456,8 +3457,7 @@ paths:
     get:
       operationId: sindicoListarSolicitacoes
       summary: Lista as solicitações de cadastro, alteração ou remoção
-      description: Fila com estado pendente, concluída ou recusada; o resultado notifica o síndico (RF-AD-02, RF-AD-03).
-        **Subsíndico:** só em substituição. Fora da substituição a resposta é `403` (RN-CD-27, RN-CD-28).
+      description: 'Fila com estado pendente, concluída ou recusada; o síndico acompanha o estado e o motivo nesta lista, sem notificação nesta fase (RF-AD-02, RF-AD-03). **Subsíndico:** só em substituição. Fora da substituição a resposta é `403` (RN-CD-27, RN-CD-28). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06, RN-PL-08).'
       tags:
       - condominio
       security:
@@ -3516,7 +3516,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: '#/components/responses/Erro403ForaDaSubstituicao'
+          $ref: '#/components/responses/Erro403Solicitacoes'
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -3533,9 +3533,7 @@ paths:
     post:
       operationId: sindicoCriarSolicitacao
       summary: Envia uma solicitação de cadastro, alteração ou remoção
-      description: 'O síndico nunca cadastra direto: a administradora atende ou recusa com motivo; só as atendidas
-        contam na franquia (RN-CD-06, RN-PL-03). Franquia esgotada exige `confirmou_excedente` (RN-PL-05). **Subsíndico:**
-        só em substituição. Fora da substituição a resposta é `403` (RN-CD-27, RN-CD-28).'
+      description: 'O síndico nunca cadastra direto: a administradora ou o suporte atende ou recusa com motivo; só as atendidas contam na franquia (RN-CD-06, RN-PL-03). No Gestão + Suporte, quando atendidas e pendentes já somam a franquia, exige `confirmou_excedente` (RN-PL-05); o custo só incide sobre atendidas; nenhuma fatura é gerada nesta fase. Nesta fase só aceita `cadastro`, `alteracao` e `remocao`: `cobranca_extra` e os tipos de inquilino respondem `400`. `unidade_id` de fora do condomínio responde `400` no campo (decisão de Pedro de 28/12/2026). Repetir a `Idempotency-Key` não cria outra solicitação e devolve o estado atual (decisão de Pedro de 28/12/2026: a descrição não é guardada pela idempotência). **Subsíndico:** só em substituição. Fora da substituição a resposta é `403` (RN-CD-27, RN-CD-28). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06, RN-PL-08).'
       tags:
       - condominio
       security:
@@ -3543,6 +3541,7 @@ paths:
       parameters:
       - $ref: ./componentes/comum.yaml#/components/parameters/CondominioId
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
+      - $ref: ./componentes/comum.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -3578,7 +3577,7 @@ paths:
         '401':
           $ref: ./componentes/comum.yaml#/components/responses/Erro401
         '403':
-          $ref: '#/components/responses/Erro403ForaDaSubstituicao'
+          $ref: '#/components/responses/Erro403Solicitacoes'
         '422':
           $ref: '#/components/responses/Erro422Solicitacao'
         '426':
@@ -7521,6 +7520,40 @@ components:
                 mensagem: Esta função é do síndico. Você passa a ter acesso quando a substituição pelo subsíndico
                   estiver ativa.
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+    Erro403Solicitacoes:
+      description: '403 das solicitações do síndico: autogestão, subsíndico fora da substituição, aceite pendente ou sem vínculo.'
+      headers:
+        X-Request-Id:
+          $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+      content:
+        application/json:
+          schema:
+            $ref: ./componentes/comum.yaml#/components/schemas/Erro
+          examples:
+            modalidadeNaoPermite:
+              summary: 'Autogestão: não há fila de solicitações (RN-CD-06, RN-PL-08; texto aprovado por Pedro em 28/12/2026, C21-09)'
+              value:
+                codigo: MODALIDADE_NAO_PERMITE_ACAO
+                mensagem: Esta ação não está disponível na forma de gestão do seu condomínio.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            foraDaSubstituicao:
+              summary: 'Subsíndico fora da substituição (UF 4.4)'
+              value:
+                codigo: SEM_PERMISSAO
+                mensagem: Esta função é do síndico. Você passa a ter acesso quando a substituição pelo subsíndico estiver ativa.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            aceitesPendentes:
+              summary: 'Aceites pendentes (aprovado por Pedro em 24/11/2026)'
+              value:
+                codigo: ACEITES_PENDENTES
+                mensagem: Aceite os documentos atualizados para continuar.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+            vinculoInvalido:
+              summary: 'Sem vínculo (E8; texto aprovado por Pedro em 29/11/2026)'
+              value:
+                codigo: VINCULO_INVALIDO
+                mensagem: Esta área não está disponível para o seu acesso.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
     Erro403SoSindico:
       description: 'Subsíndico, mesmo em substituição, ao ativar ou desativar a substituição (RN-CD-12, RN-CD-28: `SEM_PERMISSAO`); também `ACEITES_PENDENTES` (RN-CD-03) e `VINCULO_INVALIDO` (E8).'
       headers:
@@ -8053,10 +8086,10 @@ components:
             $ref: ./componentes/comum.yaml#/components/schemas/Erro
           examples:
             excedenteSemConfirmacao:
-              summary: Franquia esgotada sem confirmação (RN-PL-05, UF 4.2; código Proposta)
+              summary: 'Atendidas e pendentes somam a franquia, sem confirmação (RN-PL-05, UF 4.2; decisão de Pedro de 28/12/2026)'
               value:
                 codigo: SOLICITACAO_EXCEDE_FRANQUIA_SEM_CONFIRMACAO
-                mensagem: Você já usou as 10 solicitações do mês. Esta custará R$ 15 na próxima fatura.
+                mensagem: As 10 solicitações do mês já foram usadas ou estão pendentes. Esta pode custar R$ 15 na próxima fatura.
                 detalhes:
                 - campo: confirmou_excedente
                   mensagem: Confirme para enviar.
@@ -9863,6 +9896,7 @@ components:
       - aplica_franquia
       - incluidas_no_mes
       - usadas_no_mes
+      - pendentes
       - restantes
       - valor_excedente_centavos
       properties:
@@ -9877,10 +9911,17 @@ components:
           type:
           - integer
           - 'null'
+          description: Só as atendidas no mês; recusadas não contam.
+        pendentes:
+          type:
+          - integer
+          - 'null'
+          description: Enviadas e ainda não decididas.
         restantes:
           type:
           - integer
           - 'null'
+          description: Incluídas menos usadas menos pendentes, no mínimo 0.
         valor_excedente_centavos:
           type:
           - integer
@@ -9893,17 +9934,24 @@ components:
       - descricao
       properties:
         tipo:
-          $ref: ./componentes/enums.yaml#/components/schemas/TipoSolicitacao
-          description: Para o síndico, `cadastro`, `alteracao` ou `remocao` (antes `incluir`, `alterar`, `remover`).
+          type: string
+          enum:
+          - cadastro
+          - alteracao
+          - remocao
+          description: Recorte desta fase (decisão de Pedro de 28/12/2026); `cobranca_extra` e os tipos de inquilino não são aceitos aqui.
         unidade_id:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
           - type: 'null'
         descricao:
           type: string
+          minLength: 1
+          maxLength: 1000
+          description: Texto livre; não vai para auditoria nem log (limite decidido por Pedro em 28/12/2026).
         confirmou_excedente:
           type: boolean
-          description: Confirma que a solicitação além da franquia custa R$ 15 na fatura seguinte (RN-PL-05).
+          description: Confirma que a solicitação além da franquia pode custar R$ 15 na fatura seguinte (RN-PL-05).
           default: false
     EncomendaVencidaSindico:
       type: object

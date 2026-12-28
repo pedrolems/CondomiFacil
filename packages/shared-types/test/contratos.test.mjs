@@ -7,6 +7,7 @@ import * as administradora from '@condomifacil/shared-types/administradora';
 import * as morador from '@condomifacil/shared-types/morador';
 import * as proprietario from '@condomifacil/shared-types/proprietario-nao-residente';
 import * as sindico from '@condomifacil/shared-types/sindico';
+import * as plataforma from '@condomifacil/shared-types/plataforma';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormatsModulo from 'ajv-formats';
 import { gerarAsyncApi, gerarOpenApi, gerarValidadores, PERFIS } from '../scripts/gerar.mjs';
@@ -261,18 +262,26 @@ test('RM-21: só o recorte é gerado e o índice não carrega os perfis', () => 
     sindico: sindico.esquemaSindico,
     morador: morador.esquemaMorador,
     'proprietario-nao-residente': proprietario.esquemaProprietarioNaoResidente,
+    plataforma: plataforma.esquemaPlataforma,
   };
   for (const [perfil, esquema] of Object.entries(esquemas)) {
     const geradas = Object.keys(esquema.$defs).flatMap(
       (nome) => /^res_(.+)_2\d\d$/.exec(nome)?.[1] ?? [],
     );
-    assert.deepEqual(geradas.sort(), [...PERFIS[perfil]].sort(), perfil);
+    // O download do comprovante devolve o arquivo, sem JSON a validar.
+    const comJson = PERFIS[perfil].filter((op) => op !== 'plataformaBaixarComprovante');
+    assert.deepEqual(geradas.sort(), comJson.sort(), perfil);
   }
   assert.throws(
     () => administradora.validarAdministradora('res_administradoraPreCadastrarEmLote_200', {}),
     /Esquema inexistente/,
   );
-  for (const nome of ['validarAdministradora', 'validarSindico', 'validarMorador']) {
+  for (const nome of [
+    'validarAdministradora',
+    'validarSindico',
+    'validarMorador',
+    'validarPlataforma',
+  ]) {
     assert.equal(pacote[nome], undefined, nome);
   }
 });

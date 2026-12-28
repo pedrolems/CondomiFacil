@@ -296,6 +296,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/administradora/solicitacoes-de-cadastro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista as solicitações de cadastro
+         * @description Fila de pedidos (RN-CD-06, RN-CD-23); nesta fase só há pedidos do síndico. Atendida pela administradora ou, no Gestão + Suporte, pelo suporte. Pedido atendido conta como solicitação no Gestão + Suporte; recusado não conta (RN-PL-03). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).
+         */
+        get: operations["administradoraListarSolicitacoesDeCadastro"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/administradora/solicitacoes-de-cadastro/{solicitacao_id}/atendimento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Atende uma solicitação
+         * @description Marca o pedido como concluída depois do cadastro feito; sem corpo (decisão de Pedro de 28/12/2026); o síndico vê o resultado na lista, sem notificação nesta fase (RF-AD-03). Conta na franquia do Gestão + Suporte (RN-PL-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).
+         */
+        post: operations["administradoraAtenderSolicitacaoDeCadastro"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/administradora/solicitacoes-de-cadastro/{solicitacao_id}/recusa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recusa uma solicitação
+         * @description Recusa com motivo obrigatório; o síndico vê o motivo na lista, sem notificação nesta fase, e o pedido não conta na franquia (RF-AD-03, RN-PL-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).
+         */
+        post: operations["administradoraRecusarSolicitacaoDeCadastro"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/administradora/contratos-de-locacao": {
         parameters: {
             query?: never;
@@ -768,6 +828,51 @@ export interface components {
              */
             chamados_devolvidos_a_fila: number;
         };
+        SolicitacaoCadastroAdministradora: {
+            id: components["schemas"]["Uuid"];
+            /**
+             * @description Tipo do pedido (códigos Proposta; RF-AD-02 e RN-CD-23).
+             * @example cadastro
+             */
+            tipo: components["schemas"]["TipoSolicitacao"];
+            solicitante: {
+                /** @example Marta Rocha */
+                nome: string;
+                /** @example sindico */
+                papel: string;
+            };
+            unidade_id?: components["schemas"]["Uuid"] | null;
+            /** @example Cadastrar nova moradora do Apto 101. */
+            descricao: string;
+            /**
+             * @description Estado da fila (RF-AD-02).
+             * @example pendente
+             * @enum {string}
+             */
+            estado: "pendente" | "concluida" | "recusada";
+            enviada_em: components["schemas"]["DataHora"];
+            atendida_em?: components["schemas"]["DataHora"] | null;
+            motivo_recusa?: string | null;
+            /** @example false */
+            importacao_inicial?: boolean;
+        };
+        /**
+         * @description Tipo de solicitação da fila atendida pela administradora (RF-AD-02; RN-CD-23). Enum único
+         *     (15/11/2026), união dos valores antes espalhados por perfil, com sinônimos unificados.
+         *     O síndico envia `cadastro`, `alteracao`, `remocao` (e `cobranca_extra`, nome Proposto); o
+         *     proprietário não residente envia só `cadastro_inquilino`, `renovacao_inquilino` e
+         *     `encerramento_inquilino`; outro valor para o perfil responde `422`.
+         * @example cadastro
+         * @enum {string}
+         */
+        TipoSolicitacao: "cadastro" | "alteracao" | "remocao" | "cadastro_inquilino" | "renovacao_inquilino" | "encerramento_inquilino" | "cobranca_extra";
+        RecusarSolicitacaoEntradaAdministradora: {
+            /**
+             * @description Motivo obrigatório, visível ao síndico na lista (RF-AD-03; limite decidido por Pedro em 28/12/2026).
+             * @example Documento do contrato ilegível.
+             */
+            motivo: string;
+        };
         ContratoLocacaoAdministradora: {
             id: components["schemas"]["Uuid"];
             unidade_id: components["schemas"]["Uuid"];
@@ -1010,6 +1115,26 @@ export interface components {
          *     "não existe", nunca `403` que confirme a existência (arquitetura 4.11).
          */
         Erro404: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
+        /** @description 403 da fila: autogestão, papel sem permissão, aceite pendente ou sem vínculo. */
+        Erro403FilaDeSolicitacoes: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
+        /** @description 403 ao decidir: os da fila e o de quem enviou o pedido. */
+        Erro403Solicitacao: {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];
                 [name: string]: unknown;
@@ -2492,6 +2617,253 @@ export interface operations {
             };
             /** @description Regra de negócio violada. */
             422: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            426: components["responses"]["Erro426"];
+            429: components["responses"]["Erro429"];
+            500: components["responses"]["Erro500"];
+            503: components["responses"]["Erro503"];
+        };
+    };
+    administradoraListarSolicitacoesDeCadastro: {
+        parameters: {
+            query?: {
+                /** @description Itens por página. Padrão 20, máximo 100 (Proposta). */
+                limite?: components["parameters"]["Limite"];
+                /** @description Cursor opaco devolvido em `paginacao.proximo_cursor`. Não interpretar nem montar. */
+                cursor?: components["parameters"]["Cursor"];
+                /**
+                 * @description Um ou mais estados, separados por vírgula.
+                 * @example [
+                 *       "pendente"
+                 *     ]
+                 */
+                estado?: ("pendente" | "concluida" | "recusada")[];
+                /** @description Enviadas a partir desta data (aaaa-mm-dd). */
+                de?: components["schemas"]["Data"];
+                /** @description Enviadas até esta data (aaaa-mm-dd). */
+                ate?: components["schemas"]["Data"];
+                /** @description Ordenação. Padrão `enviada_em`. */
+                ordenar?: "enviada_em" | "-enviada_em";
+            };
+            header: {
+                /**
+                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
+                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
+                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
+                 */
+                "X-Condominio-Id": components["parameters"]["CondominioId"];
+                /**
+                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
+                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
+                 *     falta também (lacuna).
+                 */
+                "X-App-Version"?: components["parameters"]["AppVersion"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de resultados. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "dados": [
+                     *         {
+                     *           "id": "00000047-0000-4000-8000-000000000047",
+                     *           "tipo": "cadastro",
+                     *           "solicitante": {
+                     *             "nome": "Marta Rocha",
+                     *             "papel": "sindico"
+                     *           },
+                     *           "unidade_id": "0000001f-0000-4000-8000-00000000001f",
+                     *           "descricao": "Cadastrar nova moradora do Apto 101.",
+                     *           "estado": "pendente",
+                     *           "enviada_em": "2026-11-09T10:15:00-03:00",
+                     *           "atendida_em": null,
+                     *           "motivo_recusa": null,
+                     *           "importacao_inicial": false
+                     *         }
+                     *       ],
+                     *       "paginacao": {
+                     *         "proximo_cursor": null,
+                     *         "tem_mais": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        dados: components["schemas"]["SolicitacaoCadastroAdministradora"][];
+                        paginacao: components["schemas"]["Paginacao"];
+                    };
+                };
+            };
+            400: components["responses"]["Erro400"];
+            401: components["responses"]["Erro401"];
+            403: components["responses"]["Erro403FilaDeSolicitacoes"];
+            426: components["responses"]["Erro426"];
+            429: components["responses"]["Erro429"];
+            500: components["responses"]["Erro500"];
+            503: components["responses"]["Erro503"];
+        };
+    };
+    administradoraAtenderSolicitacaoDeCadastro: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
+                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
+                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
+                 */
+                "X-Condominio-Id": components["parameters"]["CondominioId"];
+                /**
+                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
+                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
+                 *     falta também (lacuna).
+                 */
+                "X-App-Version"?: components["parameters"]["AppVersion"];
+                /** @description Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador da solicitação. */
+                solicitacao_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Solicitação concluída. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "00000047-0000-4000-8000-000000000047",
+                     *       "tipo": "cadastro",
+                     *       "solicitante": {
+                     *         "nome": "Marta Rocha",
+                     *         "papel": "sindico"
+                     *       },
+                     *       "unidade_id": "0000001f-0000-4000-8000-00000000001f",
+                     *       "descricao": "Cadastrar nova moradora do Apto 101.",
+                     *       "estado": "concluida",
+                     *       "enviada_em": "2026-11-09T10:15:00-03:00",
+                     *       "atendida_em": "2026-11-10T09:00:00-03:00",
+                     *       "motivo_recusa": null,
+                     *       "importacao_inicial": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SolicitacaoCadastroAdministradora"];
+                };
+            };
+            400: components["responses"]["Erro400"];
+            401: components["responses"]["Erro401"];
+            403: components["responses"]["Erro403Solicitacao"];
+            404: components["responses"]["Erro404"];
+            /** @description Transição de estado não permitida (decisão de 16/11/2026, guia seção 8). */
+            409: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            426: components["responses"]["Erro426"];
+            429: components["responses"]["Erro429"];
+            500: components["responses"]["Erro500"];
+            503: components["responses"]["Erro503"];
+        };
+    };
+    administradoraRecusarSolicitacaoDeCadastro: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
+                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
+                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
+                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
+                 */
+                "X-Condominio-Id": components["parameters"]["CondominioId"];
+                /**
+                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
+                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
+                 *     falta também (lacuna).
+                 */
+                "X-App-Version"?: components["parameters"]["AppVersion"];
+                /** @description Chave de idempotência por requisição, opcional, nos POST que cobram, reservam ou alteram estado (E17, 20/11/2026; no recorte do RM-21, todo POST de cadastro e de estado, C21-14, 29/11/2026). Tabela por condomínio, usuário e chave, com hash do corpo e guarda de 24 h. Repetir a mesma chave com o mesmo corpo devolve a resposta original sem repetir o efeito; corpo diferente com a mesma chave responde `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`. Resposta de erro não é guardada. `PUT` é idempotente por natureza e não usa a chave. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Identificador da solicitação. */
+                solicitacao_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "motivo": "Documento do contrato ilegível."
+                 *     }
+                 */
+                "application/json": components["schemas"]["RecusarSolicitacaoEntradaAdministradora"];
+            };
+        };
+        responses: {
+            /** @description Solicitação recusada. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "00000047-0000-4000-8000-000000000047",
+                     *       "tipo": "cadastro",
+                     *       "solicitante": {
+                     *         "nome": "Marta Rocha",
+                     *         "papel": "sindico"
+                     *       },
+                     *       "unidade_id": "0000001f-0000-4000-8000-00000000001f",
+                     *       "descricao": "Cadastrar nova moradora do Apto 101.",
+                     *       "estado": "recusada",
+                     *       "enviada_em": "2026-11-09T10:15:00-03:00",
+                     *       "atendida_em": "2026-11-10T09:00:00-03:00",
+                     *       "motivo_recusa": "Documento do contrato ilegível.",
+                     *       "importacao_inicial": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SolicitacaoCadastroAdministradora"];
+                };
+            };
+            400: components["responses"]["Erro400"];
+            401: components["responses"]["Erro401"];
+            403: components["responses"]["Erro403Solicitacao"];
+            404: components["responses"]["Erro404"];
+            /** @description Transição de estado não permitida (decisão de 16/11/2026, guia seção 8). */
+            409: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];
                     [name: string]: unknown;

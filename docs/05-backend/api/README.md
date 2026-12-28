@@ -70,8 +70,8 @@ Gerada inicialmente em 10/11/2026 a partir do `x-rastreabilidade` de cada opera�
 | RF-AC-08 | Onboarding guiado no primeiro acesso, por perfil | sem operação | n/a | Requisito de interface: onboarding guiado é só de tela, sem dado no servidor. |
 | RF-AC-09 | Trocar a senha com a sessão aberta, sem o código do e-mail | `comumTrocarSenha` | `comum.yaml` | |
 | RF-AD-01 | Pré-cadastrar moradores, funcionários, síndico e subsíndico | `administradoraListarVinculos`, `sindicoAutogestaoListarVinculos`, `administradoraPreCadastrarEmLote`, `sindicoAutogestaoPreCadastrarEmLote`, `administradoraPreCadastrarPessoa`, `sindicoAutogestaoPreCadastrarPessoa` |`administradora.yaml`, `sindico.yaml` | |
-| RF-AD-02 | Solicitar cadastro, alteração ou remoção de moradores e funcionários | `administradoraListarSolicitacoesDeCadastro`, `proprietarioNaoResidenteListarSolicitacoesDeLocacao`, `sindicoCriarSolicitacao`, `sindicoListarSolicitacoes` | `administradora.yaml`, `proprietario-nao-residente.yaml`, `sindico.yaml` | |
-| RF-AD-03 | Atender ou recusar solicitação, com motivo | `administradoraAtenderSolicitacaoDeCadastro`, `administradoraListarSolicitacoesDeCadastro`, `administradoraRecusarSolicitacaoDeCadastro`, `sindicoListarSolicitacoes` | `administradora.yaml`, `sindico.yaml` | |
+| RF-AD-02 | Solicitar cadastro, alteração ou remoção de moradores e funcionários | `administradoraListarSolicitacoesDeCadastro`, `proprietarioNaoResidenteListarSolicitacoesDeLocacao`, `sindicoCriarSolicitacao`, `sindicoListarSolicitacoes` | `administradora.yaml`, `proprietario-nao-residente.yaml`, `sindico.yaml` | RM-22: só os pedidos do síndico; os do proprietário ficam para depois |
+| RF-AD-03 | Atender ou recusar solicitação, com motivo | `administradoraAtenderSolicitacaoDeCadastro`, `administradoraListarSolicitacoesDeCadastro`, `administradoraRecusarSolicitacaoDeCadastro`, `sindicoListarSolicitacoes` | `administradora.yaml`, `sindico.yaml` | RM-22: sem notificação do resultado; o síndico o vê na lista |
 | RF-AD-04 | Definir o morador habilitado de cada unidade | `administradoraDefinirMoradorHabilitado`, `sindicoAutogestaoDefinirMoradorHabilitado`, `administradoraListarUnidades`, `sindicoAutogestaoListarUnidades`, `administradoraObterUnidade`, `sindicoAutogestaoObterUnidade` |`administradora.yaml`, `sindico.yaml` | |
 | RF-AD-05 | Registrar mudança de morador | `administradoraRegistrarMudancaDeMorador`, `sindicoAutogestaoRegistrarMudancaDeMorador` |`administradora.yaml`, `sindico.yaml` | |
 | RF-AD-06 | Cadastrar e desligar funcionários, próprios ou terceirizados | `administradoraDesligarFuncionario`, `sindicoAutogestaoDesligarFuncionario`, `administradoraListarFuncionarios`, `sindicoAutogestaoListarFuncionarios` |`administradora.yaml`, `sindico.yaml` | |
@@ -90,6 +90,10 @@ Gerada inicialmente em 10/11/2026 a partir do `x-rastreabilidade` de cada opera�
 | RF-AD-19 | Pedir o cadastro, a renovação ou o encerramento do inquilino | `administradoraListarSolicitacoesDeCadastro`, `proprietarioNaoResidenteConsultarUnidade`, `proprietarioNaoResidenteListarSolicitacoesDeLocacao`, `proprietarioNaoResidenteSolicitarCadastroRenovacaoOuEncerramento` | `administradora.yaml`, `proprietario-nao-residente.yaml` | |
 | RF-AD-20 | Avisar o fim do contrato e desativar o inquilino sem renovação | `administradoraEncerrarContratoDeLocacao`, `sindicoAutogestaoEncerrarContratoDeLocacao`, `administradoraListarContratosDeLocacao`, `sindicoAutogestaoListarContratosDeLocacao`, `proprietarioNaoResidenteConsultarContratoDeLocacao` |`administradora.yaml`, `proprietario-nao-residente.yaml`, `sindico.yaml` | |
 | RF-AD-21 | Marcar a unidade como desocupada | `administradoraMarcarUnidadeDesocupada`, `sindicoAutogestaoMarcarUnidadeDesocupada` |`administradora.yaml`, `sindico.yaml` | |
+| RF-AD-22 | Cadastrar condomínios e administradoras, com plano e modalidade de gestão | `plataformaListarCondominios`, `plataformaCadastrarCondominio`, `plataformaObterCondominio`, `plataformaAtualizarCondominio`, `plataformaListarAdministradoras`, `plataformaCadastrarAdministradora`, `plataformaEncerrarAdministradora`, `plataformaListarEquipeDaAdministradora`, `plataformaAdicionarPessoaNaEquipe`, `plataformaEncerrarPessoaDaEquipe` | `plataforma.yaml` | RM-22 (28/12/2026) |
+| RF-AD-23 | Registrar a mudança de plano ou de modalidade com transição assistida | `plataformaTransicionarGestao`, `plataformaAlterarAssinatura` | `plataforma.yaml` | Acesso muda na efetivação; preço, no ciclo seguinte |
+| RF-AD-24 | Conceder e revogar acesso de suporte a um condomínio | `plataformaListarAutorizacoesDeSuporte`, `plataformaConcederAcessoDeSuporte`, `plataformaEncerrarAcessoDeSuporte`, `plataformaAbrirContextoDeSuporte`, `plataformaEncerrarContextoDeSuporte`, `plataformaListarAcessosDeSuporte` | `plataforma.yaml` |  |
+| RF-AD-25 | Verificar identidade, representação e documentos em capacidade restrita | `plataformaListarVerificacoes`, `plataformaRegistrarVerificacao`, `plataformaObterVerificacao`, `plataformaAnexarComprovante`, `plataformaBaixarComprovante`, `plataformaPedirComplemento`, `plataformaAprovarVerificacao`, `plataformaRecusarVerificacao`, `plataformaContestarVerificacao`, `plataformaRevisarVerificacao` | `plataforma.yaml` | RM-22; comprovantes em armazenamento local, só dados fictícios |
 | RF-RE-01 | Ver disponibilidade das áreas em calendário | `moradorConsultarDisponibilidadeArea`, `moradorListarAreas` | `morador.yaml` | |
 | RF-RE-02 | Fazer reserva gratuita | `moradorConsultarReserva`, `moradorCriarReserva`, `moradorListarReservas` | `morador.yaml` | |
 | RF-RE-03 | Fazer reserva paga | `moradorCriarReserva`, `moradorListarAreas`, `moradorListarReservas` | `morador.yaml` | |
@@ -210,15 +214,15 @@ Gerada inicialmente em 10/11/2026 a partir do `x-rastreabilidade` de cada opera�
 | `conselho-fiscal.yaml` | 13 |
 | `limpeza.yaml` | 10 |
 | `morador.yaml` | 61 |
-| `plataforma.yaml` | 20 |
+| `plataforma.yaml` | 36 |
 | `portaria.yaml` | 24 |
 | `proprietario-nao-residente.yaml` | 21 |
 | `sindico.yaml` | 136 |
 | `sync.yaml` | 2 |
 | `webhooks.yaml` | 2 |
-| **Total** | **432** |
+| **Total** | **448** |
 
-Os 432 já incluem as 82 operações de `/v1/sindico/gestao/` (contadas em `sindico.yaml`), as 6 operações de relatórios (contadas em `administradora.yaml`), a operação técnica de saúde `comumConsultarSaude` e a troca de senha `comumTrocarSenha` (24/11/2026, RF-AC-09), ambas contadas em `comum.yaml`; não há soma adicional. Conferido em 24/11/2026 contra os YAML.
+Os 448 (contados em 28/12/2026, com o contrato do RM-22) já incluem as 82 operações de `/v1/sindico/gestao/` (contadas em `sindico.yaml`), as 6 operações de relatórios (contadas em `administradora.yaml`), a operação técnica de saúde `comumConsultarSaude` e a troca de senha `comumTrocarSenha` (24/11/2026, RF-AC-09), ambas contadas em `comum.yaml`; não há soma adicional. Conferido em 28/12/2026 contra os YAML.
 
 As rotas de tempo real não são operações OpenAPI: estão em `asyncapi/tempo-real.yaml`. `webhooks.yaml` tem 2 operações (Asaas e Resend).
 
@@ -233,7 +237,7 @@ Colhidas dos `x-lacunas` dos arquivos YAML e agrupadas por tema (30 itens; os de
 | 1 | Cobrança em atraso como notificação obrigatória (proposta fora das RN e do US-NO-01) | `comum.yaml` (11), User Flows 17 |
 | 2 | Denúncia: revisão e resultados sem ação/ocultação com motivo/histórico definidos em 12/11/2026; projeção contra desanonimização e ciclo técnico completo ainda exigem revisão | `comum.yaml` (0, 2), `sindico.yaml` (5) |
 | 3 | Eleição: produto aprovado no registro 06, seção 2.1 (17/11/2026), incluindo provas/validadores, conselho por eleição e proprietário por até 30 dias, prorrogável somente mediante validação; desenho técnico/DTOs/revogação e evidências ainda pendentes | `sindico.yaml` (16, 24), `administradora.yaml` |
-| 4 | Cancelamento pelo condomínio: atores/motivo/auditoria resolvidos e contratados em 12/11/2026; cadastro de administradoras e lista de condomínios ainda pendentes | `administradora.yaml` (0, 10), `plataforma.yaml` (1) |
+| 4 | Cancelamento pelo condomínio: atores/motivo/auditoria resolvidos e contratados em 12/11/2026; cadastro de administradoras contratado em 28/12/2026 (RM-22); os condomínios da administradora vêm em `/v1/eu/contextos` | `administradora.yaml` (0, 10), `plataforma.yaml` (1) |
 | 5 | Ações sem RF ou RN: revogação de procuração, retirada por quem não mora na unidade, portaria acompanhar chamados que abriu, confirmação de leitura de comunicado por funcionários, editar e desativar empresa de manutenção | `morador.yaml` (14), `portaria.yaml` (3, 6, 7), `limpeza.yaml` (4), `sindico.yaml` (25) |
 | 6 | Voto presencial de unidade em atraso (RN-VO-16); formato de `quorum_regra`; ciclos de vida de reunião, eleição e candidatura | `sindico.yaml` (13, 14, 15) |
 | 7 | Débito oferecido pela fatura do Asaas frente a RN-PG-06 (só crédito); quais dados do morador seguem ao Asaas (LGPD) | `03-integracoes-externas.md` |
@@ -362,3 +366,17 @@ Pedro aprovou em 29/11/2026 o inventário de lacunas do contrato de condomínios
 - **Execução em 27/12/2026 do passo 2 (seção 6.1 do pacote da fase 2), pedida por Pedro:** `administradoraListarVinculos`, `administradoraPreCadastrarPessoa`, `sindicoAutogestaoListarVinculos` e `sindicoAutogestaoPreCadastrarPessoa` devolvem em cada pessoa `unidades` (`vinculo_unidade_id`, `unidade_id`, `identificacao`, `bloco_nome`, `tipo_vinculo`): os vínculos de unidade não encerrados, com ou sem acesso hoje, para registrar saída (RN-CD-07) e retorno do proprietário (RN-CD-25). Inquilino e dependentes além da carência não aparecem (D6, D24); sem unidade, lista vazia; o filtro por unidade escolhe as pessoas sem recortar as unidades delas.
 - A resposta do pré-cadastro traz o nome gravado na conta e não indica se ela já existia.
 - **Geração de tipos:** `packages/shared-types` precisa ser regenerado (E10) e cobre agora `administradora.yaml`, `sindico.yaml`, `morador.yaml` e `proprietario-nao-residente.yaml`; tarefa à parte.
+
+## Contrato do RM-22 fixado antes do código — 28/12/2026
+
+Plano em [`pacote-tecnico-fase-2.md`](../../09-infra/pacote-tecnico-fase-2.md), seção 6.3. Só contrato; nenhum código. Códigos, textos, limites e campos foram decididos por Pedro em 28/12/2026; segue como Proposta só o que os YAML marcam assim.
+
+- **Plataforma:** administradoras e equipe, documento obrigatório e único, verificação com comprovantes (binário, até 10 MB) e transição. Sem `Idempotency-Key`: a repetição responde `409`. Sem unidades cadastradas vale a primeira faixa.
+- **Transição (`plataformaTransicionarGestao`):** muda a modalidade ou troca a administradora; na troca só de administradora, plano e preço não mudam. `plataformaRegistrarContratacaoDeAdministradora` saiu do contrato; `plataformaAlterarAssinatura` ajusta só o valor e a franquia negociados.
+- **Suporte:** autorização por e-mail; o condomínio aparece em `/v1/eu/contextos` com autorização vigente, e só se opera com acesso aberto.
+- **Verificação:** `recuperacao` segue `posse`; `renuncia_ou_destituicao`, `vacancia` e `emergencia` só em autogestão (`422 VERIFICACAO_EVENTO_FORA_DA_MODALIDADE`); contestação só de `recusada`, uma vez.
+- **Solicitações:** na autogestão `403 MODALIDADE_NAO_PERMITE_ACAO`; quem pediu não decide (`403 SOLICITACAO_PROPRIA`); o síndico envia só `cadastro`, `alteracao` e `remocao`; atendimento sem corpo; sem notificação do resultado. Na franquia, pendentes contam para o aviso e a confirmação; consumo e custo, só as atendidas.
+- **Contexto sem vínculo:** `vinculo_condominio_id` aceita nulo (administradora e suporte); `ModalidadeGestao` passou a `componentes/enums.yaml`.
+- **Corrigido:** o suporte perde o acesso na efetivação, não no ciclo seguinte; há RF para administradora (RF-AD-22, US-PL-03).
+- **Fora do RM-22:** a validação, pela gestão competente, da entrega das pendências na transição (RN 11.1) não tem operação.
+- **Geração:** `packages/shared-types` passa a gerar `plataforma` e exporta `@condomifacil/shared-types/plataforma`.

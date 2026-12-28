@@ -1,3 +1,8 @@
+import { configure } from '@testing-library/react-native';
+
+// Sem cache do Jest, a primeira abertura de uma tela trava por segundos e estoura o prazo padrão, de 1 s.
+configure({ asyncUtilTimeout: 10000 });
+
 jest.mock('expo-router', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');

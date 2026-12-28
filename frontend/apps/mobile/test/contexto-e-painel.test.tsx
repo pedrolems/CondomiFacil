@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import Inicio from '../src/app/(autenticado)/inicio';
 import Condominios from '../src/app/(web)/condominios/index';
@@ -7,7 +8,7 @@ import Detalhe from '../src/app/(web)/condominios/[condominioId]/unidades/[unida
 import Editar from '../src/app/(web)/condominios/[condominioId]/unidades/[unidadeId]/editar';
 import PreCadastro from '../src/app/(web)/condominios/[condominioId]/pessoas/nova';
 import { erro, json, paginaDe, renderizar, type ChamadaFeita, type Rotas } from './apoio';
-import { mockParametros, mockRoteador } from './roteador';
+import { mockParametros, mockRoteador, TelaDaPilha } from './roteador';
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -380,6 +381,52 @@ describe('Painel: acesso pela URL', () => {
     expect(await screen.findByText('Apto 301')).toBeTruthy();
     expect(screen.getByText('Alugada')).toBeTruthy();
     expect(chamadas.some((c) => c.caminho.startsWith('/v1/administradora/'))).toBe(false);
+  });
+});
+
+describe('Painel: troca de condomínio', () => {
+  test('só a tela em foco sincroniza o contexto, na ida e na volta', async () => {
+    let empilhar!: (aberta: boolean) => void;
+    function Pilha() {
+      const [aberta, setAberta] = useState(false);
+      empilhar = setAberta;
+      return (
+        <>
+          <TelaDaPilha.Provider value={{ parametros: { condominioId: C1 }, emFoco: !aberta }}>
+            <Unidades />
+          </TelaDaPilha.Provider>
+          {aberta && (
+            <TelaDaPilha.Provider value={{ parametros: { condominioId: C2 }, emFoco: true }}>
+              <Unidades />
+            </TelaDaPilha.Provider>
+          )}
+        </>
+      );
+    }
+    const condominioDe = (init: RequestInit) =>
+      (init.headers as Record<string, string>)['X-Condominio-Id'];
+    const { chamadas } = await painel(Pilha, {
+      'GET /v1/eu/contextos': contextos(
+        administradora(),
+        administradora({ condominio_id: C2, condominio_nome: 'Edifício Dois' }),
+      ),
+      'GET /v1/administradora/unidades': (_corpo, _vez, init) =>
+        paginaDe([unidade({ identificacao: condominioDe(init) === C1 ? 'Apto 301' : 'Apto 902' })]),
+    });
+    await screen.findByText('Apto 301');
+
+    await act(async () => empilhar(true));
+    expect(await screen.findByText('Apto 902')).toBeTruthy();
+    expect(screen.getByText('Edifício Dois')).toBeTruthy();
+
+    const antesDaVolta = chamadas.length;
+    await act(async () => empilhar(false));
+    expect(await screen.findByText('Apto 301')).toBeTruthy();
+    expect(screen.queryByText('Apto 902')).toBeNull();
+    expect(screen.queryByText('Carregando...')).toBeNull();
+    for (const c of chamadas.slice(antesDaVolta).filter((c) => c.caminho.includes('unidades'))) {
+      expect(condominioDe(c.init)).toBe(C1);
+    }
   });
 });
 

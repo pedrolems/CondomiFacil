@@ -1,7 +1,8 @@
 jest.mock('expo-router', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  const { mockRoteador, mockParametros } =
+  const { useContext } = jest.requireActual<typeof import('react')>('react');
+  const { mockRoteador, mockParametros, TelaDaPilha } =
     jest.requireActual<typeof import('./roteador')>('./roteador');
   return {
     // `Stack.Screen` só registra as opções, para conferir o título da barra.
@@ -12,8 +13,15 @@ jest.mock('expo-router', () => {
       },
     },
     useRouter: () => mockRoteador,
-    useLocalSearchParams: () => mockParametros,
+    useLocalSearchParams: () => useContext(TelaDaPilha)?.parametros ?? mockParametros,
+    useIsFocused: () => useContext(TelaDaPilha)?.emFoco ?? true,
     // O redirecionamento vira um texto, para a guarda poder ser conferida.
     Redirect: ({ href }: { href: string }) => createElement(Text, null, `redirecionou:${href}`),
   };
 });
+
+// Sem o provedor nativo, as margens seguras são zero, como na web.
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);

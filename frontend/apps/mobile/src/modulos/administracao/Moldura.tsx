@@ -1,6 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Briefcase,
   Building2,
@@ -15,6 +23,7 @@ import {
 import { radius, space, touchTarget } from '@condomifacil/design-tokens';
 import { Dialog, Text, useTheme } from '@condomifacil/ui';
 import { Carregando, ErroAoCarregar, Indisponivel } from '../../compartilhado/componentes/Estados';
+import { useMargens } from '../../compartilhado/componentes/margens';
 import { useContexto } from '../contexto/ContextoProvider';
 import { acessoAoPainel, NOME_DO_PAPEL, type Contexto } from '../contexto/papeis';
 import type { Painel } from './consultas';
@@ -99,9 +108,12 @@ function Moldura({
   const { tema } = useTheme();
   const { width } = useWindowDimensions();
   const router = useRouter();
+  const emFoco = useIsFocused();
+  const margens = useMargens();
   const [menu, setMenu] = useState(false);
   const expandida = width >= LARGURA_EXPANDIDA;
   const compacta = width < LARGURA_MEDIA;
+  const respiro = expandida ? space[10] : compacta ? space[4] : space[6];
   const corDaBarra = tema.text.onBrand;
 
   const itens = SECOES.filter(
@@ -121,7 +133,14 @@ function Moldura({
   ));
 
   return (
-    <View style={{ flex: 1, backgroundColor: tema.bg }}>
+    // No Android de ponta a ponta a janela não encolhe com o teclado; no iOS quem resolve é o
+    // ScrollView, que também rola até o campo ativo.
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'android' ? 'padding' : undefined}
+      style={{ flex: 1, backgroundColor: tema.bg }}
+    >
+      {/* O azul da marca é escuro nos dois temas. Só a tela em foco manda na barra de status. */}
+      {emFoco && <StatusBar barStyle="light-content" />}
       <View
         role="banner"
         style={{
@@ -129,7 +148,8 @@ function Moldura({
           alignItems: 'center',
           gap: space[2],
           paddingHorizontal: space[4],
-          paddingVertical: space[2],
+          paddingTop: space[2] + margens.top,
+          paddingBottom: space[2],
           backgroundColor: tema.brand,
         }}
       >
@@ -176,6 +196,7 @@ function Moldura({
             style={{
               width: expandida ? 256 : 72,
               padding: space[3],
+              paddingBottom: space[3] + margens.bottom,
               gap: space[2],
               backgroundColor: tema.surface,
             }}
@@ -186,9 +207,8 @@ function Moldura({
         <ScrollView
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            padding: expandida ? space[10] : compacta ? space[4] : space[6],
-          }}
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={{ padding: respiro, paddingBottom: respiro + margens.bottom }}
         >
           <View role="main" style={{ maxWidth: LARGURA_DO_CONTEUDO, width: '100%', gap: space[5] }}>
             {children}
@@ -198,7 +218,7 @@ function Moldura({
       <Dialog titulo="Menu" visivel={menu} aoFechar={() => setMenu(false)} posicao="rodape">
         {itens}
       </Dialog>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -216,12 +236,15 @@ export function TelaDoPainel({
   const { condominioId } = useLocalSearchParams<{ condominioId: string }>();
   const { opcoes, contextos, ativa, erro, recarregar, selecionar } = useContexto();
   const { tema } = useTheme();
+  const emFoco = useIsFocused();
+  const margens = useMargens();
   const contexto = contextos?.find((c) => c.condominio_id === condominioId);
   const acesso = contexto && acessoAoPainel(contexto);
 
-  // O painel aberto é o contexto ativo: o que era de outro condomínio é descartado.
+  // O painel em foco é o contexto ativo: o que era de outro condomínio é descartado. Os painéis de
+  // baixo na pilha seguem montados e não podem disputar o contexto.
   const opcao = acesso ? opcoes?.find((o) => o.contexto === contexto) : undefined;
-  const trocar = opcao && ativa?.contexto.condominio_id !== condominioId;
+  const trocar = emFoco && opcao && ativa?.contexto.condominio_id !== condominioId;
   useEffect(() => {
     if (trocar) selecionar(opcao);
   }, [trocar, opcao, selecionar]);
@@ -230,7 +253,14 @@ export function TelaDoPainel({
   if (!contexto || !acesso || negada) {
     return (
       <View
-        style={{ flex: 1, justifyContent: 'center', padding: space[4], backgroundColor: tema.bg }}
+        style={{
+          flex: 1,
+          justifyContent: 'center',
+          paddingHorizontal: space[4],
+          paddingTop: space[4] + margens.top,
+          paddingBottom: space[4] + margens.bottom,
+          backgroundColor: tema.bg,
+        }}
       >
         {erro ? (
           <ErroAoCarregar erro={erro} aoTentar={recarregar} />

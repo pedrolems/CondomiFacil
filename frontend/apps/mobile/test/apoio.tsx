@@ -34,7 +34,10 @@ export const PERFIL = {
 export const paginaDe = (dados: unknown[], proximo: string | null = null) =>
   json(200, { dados, paginacao: { proximo_cursor: proximo, tem_mais: proximo !== null } });
 
-export type Rotas = Record<string, (corpo: unknown, vez: number) => Response | Promise<Response>>;
+export type Rotas = Record<
+  string,
+  (corpo: unknown, vez: number, init: RequestInit) => Response | Promise<Response>
+>;
 export type ChamadaFeita = { metodo: string; caminho: string; corpo: unknown; init: RequestInit };
 
 /**
@@ -80,7 +83,7 @@ export async function renderizar(
       vezes[chave] = (vezes[chave] ?? 0) + 1;
       const rota = rotas[chave];
       if (!rota) throw new Error(`rota não prevista: ${chave}`);
-      return rota(corpo, vezes[chave]);
+      return rota(corpo, vezes[chave], init);
     }) as unknown as typeof fetch,
   });
   const tela = await render(

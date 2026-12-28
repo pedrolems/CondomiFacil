@@ -2,8 +2,9 @@
 
 - **Estado:** Aceito quanto à organização e às fontes; versões Node 26.13.1 e pnpm 12.21.0 aprovadas em 18/11/2026 (D1); ferramenta de geração escolhida após a PoC P1 em 18/11/2026: openapi-typescript 7.13.0 + Ajv 8.20.0 + @asyncapi/parser 3.6.6 (com ressalva do peer de TypeScript)
 - **Data:** 14/11/2026
+- **Atualizado em:** 27/12/2026 (só o estado do projeto; Estado e Decisão sem mudança)
 - **Decisores:** Pedro Lemos
-- **Depende de:** prova de conceito do gerador antes da implementação dos contratos
+- **Depende de:** prova de conceito do gerador antes da implementação dos contratos (PoC P1, aprovada em 18/11/2026)
 
 ## Contexto
 
@@ -33,13 +34,13 @@ Turborepo será adotado quando houver tarefas executáveis de geração, compila
 - Apps dependem de pacotes; pacotes nunca dependem de apps. `shared-types` não importa NestJS ou React Native. `ui` pode depender de tokens e contratos públicos, sem acessar API ou sessão.
 - Uma alteração de contrato atualiza fonte e artefatos na mesma mudança. A compatibilidade com clientes mobile já distribuídos continua necessária; regeneração conjunta não autoriza quebra da API.
 - Geração não substitui validação em execução nem testes de conformidade. Regras dinâmicas não são duplicadas em esquemas estruturais.
-- A aceitação deste ADR não aceita os demais ADRs, contratos propostos ou decisões de produto pendentes. As estruturas continuam sem implementação funcional, dependências ou scripts.
+- A aceitação deste ADR não aceita os demais ADRs, contratos propostos ou decisões de produto pendentes. A implementação começou depois, na fase 1, com dependências, scripts e código (RM-10 a RM-15, [pacote técnico da fase 1](../../09-infra/pacote-tecnico-fase-1.md), seção 3).
 
 ## Critérios de validação antes da implementação
 
 1. Selecionar e fixar ferramenta após PoC de OpenAPI 3.1/JSON Schema, AsyncAPI 3.0, referências entre arquivos, enums, nulabilidade, campos obrigatórios/opcionais e composição efetivamente usados; falhar explicitamente em recurso não suportado. Validar esquemas em execução, entradas e respostas por perfil e eventos. Se houver adaptadores distintos para HTTP/eventos, ambos partem dos contratos canônicos.
 2. Demonstrar geração determinística, consumo Node/Expo e detecção no CI de artefatos desatualizados. Se o gerador gerar apenas tipos, complementar validação estrutural a partir da mesma fonte; não escrever esquemas equivalentes à mão. Definir build/exports dos pacotes e integração Metro/Nest antes de usá-los.
-3. Validar instalação limpa com lockfile congelado, ausência de nomes duplicados e imports proibidos, build dos consumidores e testes de conformidade. Estas verificações executáveis ainda não foram realizadas.
+3. Validar instalação limpa com lockfile congelado, ausência de nomes duplicados e imports proibidos, build dos consumidores e testes de conformidade. Segundo o [pacote técnico da fase 1](../../09-infra/pacote-tecnico-fase-1.md) (seção 3), instalação congelada, lint de fronteiras, build e testes de contrato foram executados (RM-10 a RM-15, inclusive a P1 no RM-12); ele não registra evidência de verificação da ausência de nomes duplicados.
 
 ## Referências
 

@@ -2,8 +2,16 @@ import type { ReactElement } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { dark, light } from '@condomifacil/design-tokens';
 import { WifiOff } from 'lucide-react-native';
-import { useColorScheme } from 'react-native';
-import { Button, StatusView, ThemeProvider, useTheme, type PreferenciaDeTema } from '../src';
+import { StyleSheet, Text as TextoNativo, useColorScheme } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import {
+  Button,
+  Dialog,
+  StatusView,
+  ThemeProvider,
+  useTheme,
+  type PreferenciaDeTema,
+} from '../src';
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   __esModule: true,
@@ -113,5 +121,25 @@ describe('ThemeProvider', () => {
   test('useTheme fora do provedor falha', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     await expect(render(<Sonda />)).rejects.toThrow('ThemeProvider');
+  });
+});
+
+describe('Dialog', () => {
+  test.each([
+    ['rodape', 16 + 34],
+    ['centro', 16],
+  ] as const)('%s: margem segura de baixo só na folha inferior', async (posicao, esperado) => {
+    await comTema(
+      <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: 34, left: 0 }}>
+        <Dialog titulo="Menu" visivel aoFechar={jest.fn()} posicao={posicao}>
+          <TextoNativo>item</TextoNativo>
+        </Dialog>
+      </SafeAreaInsetsContext.Provider>,
+    );
+    // Sobe do título até o cartão, o primeiro ancestral com respiro em baixo ou em volta.
+    let no = screen.getByRole('header', { name: 'Menu' }).parent!;
+    while (StyleSheet.flatten(no.props.style)?.padding === undefined) no = no.parent!;
+    const estilo = StyleSheet.flatten(no.props.style);
+    expect(estilo.paddingBottom ?? estilo.padding).toBe(esperado);
   });
 });

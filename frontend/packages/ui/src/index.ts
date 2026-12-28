@@ -27,3 +27,4 @@ export {
   type LinhaDaTabela,
 } from './components/DataTable';
 export { DateField, lerData, mascararData, type DateFieldProps } from './components/DateField';
+export { useMargens } from './components/margens';

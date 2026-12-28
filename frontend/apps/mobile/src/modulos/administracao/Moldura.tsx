@@ -12,6 +12,7 @@ import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Briefcase,
   Building2,
+  Check,
   Gavel,
   House,
   Menu,
@@ -48,6 +49,7 @@ function Item({
   rotulo,
   onPress,
   ativo,
+  marcado,
   soIcone,
   cor,
 }: {
@@ -55,6 +57,8 @@ function Item({
   rotulo: string;
   onPress: () => void;
   ativo?: boolean;
+  /** Mostra a marca à direita: na folha do Menu o fundo sozinho não distingue o item no escuro. */
+  marcado?: boolean;
   soIcone?: boolean;
   cor?: string;
 }) {
@@ -86,6 +90,11 @@ function Item({
         <Text variante="label" style={{ color: corNoAtivo }}>
           {rotulo}
         </Text>
+      )}
+      {marcado && (
+        <View aria-hidden testID="marca-do-ativo" style={{ marginLeft: 'auto' }}>
+          <Check size={24} color={corNoAtivo} />
+        </View>
       )}
     </Pressable>
   );
@@ -124,6 +133,7 @@ function Moldura({
       icone={s.icone}
       rotulo={s.rotulo}
       ativo={s.id === secao}
+      marcado={compacta && s.id === secao}
       soIcone={!expandida && !compacta}
       onPress={() => {
         setMenu(false);

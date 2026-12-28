@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import Inicio from '../src/app/(autenticado)/inicio';
 import Condominios from '../src/app/(web)/condominios/index';
 import Unidades from '../src/app/(web)/condominios/[condominioId]/unidades/index';
@@ -381,6 +382,22 @@ describe('Painel: acesso pela URL', () => {
     expect(await screen.findByText('Apto 301')).toBeTruthy();
     expect(screen.getByText('Alugada')).toBeTruthy();
     expect(chamadas.some((c) => c.caminho.startsWith('/v1/administradora/'))).toBe(false);
+  });
+});
+
+describe('Painel: Menu na faixa compacta', () => {
+  const janela = Dimensions.get('window');
+  afterEach(() => Dimensions.set({ window: janela }));
+
+  test('só o item ativo leva a marca', async () => {
+    Dimensions.set({ window: { ...janela, width: 390 } });
+    await painel(Unidades, {});
+    await screen.findByText('Apto 301');
+    await tocar('Menu');
+    const ativo = screen.getByRole('button', { name: 'Unidades e moradores' });
+    const oculto = { includeHiddenElements: true };
+    expect(within(ativo).getByTestId('marca-do-ativo', oculto)).toBeTruthy();
+    expect(screen.getAllByTestId('marca-do-ativo', oculto)).toHaveLength(1);
   });
 });
 

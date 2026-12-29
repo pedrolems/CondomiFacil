@@ -2,7 +2,7 @@
 
 **Estado:** Proposta para validação por Pedro Lemos.
 
-**Data:** 12/11/2026. **Atualizado em:** 28/12/2026 (RM-22: identidade `app_verificacao`, administradora e equipe, solicitação, suporte por acesso aberto e matriz 5.13); antes, 26/12/2026.
+**Data:** 12/11/2026. **Atualizado em:** 29/12/2026 (RM-22: privilégios do banco criado no commit `218099a`, projeções e prova da efetivação); antes, 28/12/2026 (RM-22: identidade `app_verificacao`, administradora e equipe, solicitação, suporte por acesso aberto e matriz 5.13); antes, 26/12/2026.
 
 **Natureza:** política documental baseada no MER/DER lógico; não contém SQL executável, migrações nem concessões de acesso implementadas.
 
@@ -115,6 +115,16 @@ RLS controla linhas; não substitui privilégios por operação/coluna, projeç�
 
 **Identidade `app_verificacao` (RM-22, plano aprovado por Pedro em 28/12/2026):** sexta identidade de banco ([pacote, seção 3.2](../09-infra/pacote-tecnico-fase-2.md#32-identidades-técnicas-de-banco-proposta-decisão-em-e6)), só para pedidos de verificação e comprovantes (Q-05). Não abre conteúdo de gestão, reclamações nem scores. O `app_user` não lê comprovantes. Como efetivar a aprovação sem dar a essa identidade leitura de gestão será provado antes de implementar.
 
+**Privilégios criados (29/12/2026, commit `218099a`; modelagem técnica):**
+
+- Só há linhas com um Admin vigente como titular da transação; a exceção é a leitura de `atribuicao_plataforma`, limitada às atribuições de Admin, que é o que permite essa conferência.
+- `condominio`: só `id`, `nome`, `fuso_horario` e `modalidade_gestao`, sem CNPJ. `usuario`: só `id`, `nome` e e-mail de quem tem ou teve atribuição de Admin.
+- `auditoria_plataforma`: inclui, com o titular como ator, e não lê.
+- `arquivo` e `pedido_verificacao`, `comprovante_verificacao` e `decisao_verificacao`: lê e inclui; altera só o andamento do pedido; nada se exclui. O `app_user` não tem privilégio nas quatro.
+- Para o `app_user`, as políticas do RM-22 no escopo `plataforma` só valem sem condomínio aberto.
+
+**Prova de 28/12/2026 (banco descartável):** aprovar e efetivar na mesma transação coube sem mudar tabela, mas exige que a identidade leia as linhas do caso durante a aprovação. A forma dessa leitura está **pendente de decisão de Pedro** ([pacote, etapa 2](../09-infra/pacote-tecnico-fase-2.md#etapa-2-resultado-e-pendências-29122026)); o banco criado não a concede.
+
 ## 4. Solicitantes humanos e processos que gravam
 
 | Origem da ação | Quem decide/solicita | Quem grava e limite |
@@ -166,6 +176,13 @@ Fonte: [MER §4.2](01-mer-e-der.md#42-unidades-locação-trabalho-e-gestão); PR
 | `empresa_manutencao` / condomínio | G acompanha/seleciona no fluxo de manutenção; A/S cadastra; avaliação agregada nos recortes previstos | A/S ou síndico; sub em substituição, por B (RF-AD-14) | Campos de cadastro: nome/serviço/telefone; alterações posteriores de cadastro/estado não detalhadas: NC para concessão adicional. Não alterar conclusões passadas | Exclusão física não especificada: NC; sem login/score |
 | `administradora`, `usuario_administradora`, `administracao_condominio` / global, global e condomínio | B resolve autorização; A acessa seus vínculos/condomínios no painel, só na modalidade com administradora e com administração vigente. Admin consulta no painel da plataforma (RM-22) | Admin cadastra administradora e equipe por B (RM-22, decisão de Pedro de 28/12/2026); a administração nasce no cadastro do condomínio ou pela transição. A administradora gerir a própria equipe fica para depois | Admin encerra administradora e equipe (encerrar a administradora encerra a equipe; recusado com administração vigente); a administração muda só pela transição; B considera a vigência | Não excluir fatos/contratos históricos; NC operacional |
 
+**Banco do RM-22 (29/12/2026, commit `218099a`):**
+
+- `condominio`: no escopo `plataforma`, o `app_user` cria, lê e altera só o cadastro (nome, CNPJ, fuso e modalidade), sem abrir gestão; CNPJ e modalidade são obrigatórios para linha nova ou alterada.
+- `apuracao_condominio` e `vigencia_sindico` (projeções técnicas, [MER §4.13](01-mer-e-der.md#413-verificação-e-transição-de-gestão-rm-22), fora da contagem de entidades): leitura pelo próprio condomínio aberto ou pela plataforma; só gatilhos gravam.
+- `administradora` e equipe: ninguém se põe na equipe; a pessoa lê a própria participação e, sem condomínio aberto, só as administrações vigentes da sua administradora.
+- `usuario`: no escopo `plataforma`, além da própria pessoa, só aparecem equipes de administradora, atribuições da plataforma e o e-mail exato informado.
+
 ### 5.3 Planos, solicitações e parâmetros — 12 entidades
 
 Fonte: [MER §4.3](01-mer-e-der.md#43-planos-da-plataforma-solicitações-e-parâmetros); PRD §2/§3; RN-PL-01 a RN-PL-07, RN-CD-06/16/23, RN-GE-01 a RN-GE-03 e RN §13.
@@ -181,6 +198,14 @@ Fonte: [MER §4.3](01-mer-e-der.md#43-planos-da-plataforma-solicitações-e-par�
 | `parametro_definicao` / global | B resolve catálogo; usuários só os parâmetros necessários à ação autorizada | Manutenção humana do catálogo técnico não especificada: NC; não há editor livre de regras | Alterar definição/tipo/faixa não é configurar valor; NC até definição | NC |
 | `parametro_padrao` / global | B resolve padrão; Admin configura padrões da plataforma | Admin publica valor por B conforme RN §13 | Nova vigência imutável, dentro do catálogo e limites | Preservar versões; NC |
 | `parametro_condominio`, `parametro_area` / condomínio | A/S configura; M/G/funcionários recebem regras resolvidas necessárias ao módulo, não segredos ou todas as configurações | A/S por B, no nível permitido | Nova vigência; área precede condomínio e padrão quando permitido; instantâneos antigos não mudam | Preservar versões; NC |
+
+**Banco do RM-22 (29/12/2026, commit `218099a`):**
+
+- `plano` e `preco_plano`: o `app_user` só lê; publicar preço está fora do RM-22.
+- `assinatura_condominio`: a plataforma inclui e fecha a aberta, sem efeito retroativo; o condomínio aberto lê a própria.
+- `solicitacao`: o banco garante decisão única, por quem não pediu, e recusa pedido na autogestão; o papel de quem atende é conferido pelo serviço. A plataforma vê só a contagem de pendentes.
+- `atribuicao_plataforma` (5.1): o `app_user` só lê; criar e encerrar não têm operação no RM-22.
+- `autorizacao_suporte`: autoconcessão barrada no banco (concedente diferente da pessoa); só em Gestão + Suporte e com atribuição vigente de Suporte. `acesso_suporte`: só a própria pessoa abre, e encerrar a autorização encerra o acesso.
 
 ### 5.4 Reservas, vistorias e visitantes — 15 entidades
 
@@ -387,6 +412,8 @@ Fonte: [MER §4.13](01-mer-e-der.md#413-verificação-e-transição-de-gestão-r
 | `transicao_gestao` / condomínio | Admin no painel de plataforma; sem conteúdo de gestão | Admin registra por B, com autoridade solicitante e representação em listas fechadas; ninguém concede poder a si mesmo | Imutável; nova mudança é nova transição | NC |
 
 A verificação e a transição não abrem conteúdo de gestão, reclamações nem scores, e não movimentam dinheiro (RN-PL-09). `arquivo` do comprovante herda a mesma barreira (5.12).
+
+**Banco (29/12/2026, commit `218099a`):** o banco barra o interessado na decisão, na revisão e no pedido de complemento, e exige revisor diferente de quem decidiu. A leitura **não** é barrada: um Admin que seja o interessado lê, no banco, o pedido e os metadados dos comprovantes; a recusa da leitura e do download cabe ao serviço (etapa 5). `transicao_gestao` é lida e incluída só pela plataforma, sem alteração nem exclusão.
 
 ### Complementação de acesso de 12/11/2026
 

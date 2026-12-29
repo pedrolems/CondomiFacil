@@ -1,6 +1,6 @@
 # Baseline de escopo do MVP — RM-08
 
-**Preparado em:** 17/11/2026. **Decisor:** Pedro Lemos. **Estado:** aceita por Pedro em 18/11/2026, incluindo o recorte da primeira entrega (seção 7); não encerra G0 e não aceita ADR, contrato ou MER.
+**Preparado em:** 17/11/2026. **Atualizado em:** 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte; contagens vigentes). **Decisor:** Pedro Lemos. **Estado:** aceita por Pedro em 18/11/2026, incluindo o recorte da primeira entrega (seção 7); não encerra G0 e não aceita ADR, contrato ou MER.
 
 Este documento entrega o RM-08 do [roadmap](roadmap.md) ("Reconciliar divergências de estado e preparar baseline de escopo"). Consolida quatro análises somente leitura (produto, documentação, arquitetura/API/banco e design/protótipo), revisadas pelo orquestrador com conferência por amostragem das evidências arquivo:linha.
 
@@ -35,12 +35,14 @@ Este documento entrega o RM-08 do [roadmap](roadmap.md) ("Reconciliar divergênc
 | Destino do RM-08 | Arquivo novo; no roadmap só a linha RM-08 aponta para ele | Este documento |
 | Divergências | Só listar, com correção proposta; corrigir depois por pacote aprovado | Seção 8, estado "Registrada — aguarda autorização" |
 | Parecer jurídico (SEG-16) | Adiado por falta de orçamento: **não bloqueia G0**, mas é **obrigatório antes do primeiro dado real (piloto)** e, portanto, antes do lançamento. Até lá, somente dados fictícios | Resolve o alcance do "Pulado — Inacessível" ([roadmap.md:166](roadmap.md)); ajuste do checklist pré-piloto/G2 fica pendente (BL-DV-04) |
-| Contagem do MVP | Contar só o MVP, sem a V2: a regra decidida resultou em **149 RF e 73 US** antes dos acréscimos da seção 2.1. Com eles, a contagem vigente é **153 RF e 76 US no MVP**, mais 1 RF e 1 US da V2 (RF-FI-14 e US-FI-06, acordos de parcelamento); total 154 RF e 77 US | Seção 6; G1 não cobra o parcelamento |
+| Contagem do MVP | Contar só o MVP, sem a V2: a regra decidida resultou em **149 RF e 73 US** antes dos acréscimos da seção 2.1. Com eles, a contagem vigente é **153 RF e 76 US no MVP**, mais 1 RF e 1 US da V2 (RF-FI-14 e US-FI-06, acordos de parcelamento); total 154 RF e 77 US (números de antes de 29/12/2026; vigentes na seção 6) | Seção 6; G1 não cobra o parcelamento |
 | RF/US da plataforma | Criar nesta rodada em PRD, RN e US; fluxos, Design System, protótipo e API ficam como pendência rastreável | Seção 2.1; BL-DV-05 tratado no produto |
 | RF-AC-07 ("Como funciona") | Mantido. Desenvolvimento usa texto provisório com dados fictícios; texto revisado pelo parecer é obrigatório antes do primeiro uso real | BL-DV-07 resolvido quanto à regra |
 | Saúde da API | `GET` de saúde em `comum.yaml`; recorte de geração da base = saúde + `comum.yaml` inteiro (só gerado, sem implementar) | BL-DV-03; **aplicado ao contrato em 18/11/2026** (`GET /v1/saude`, `comumConsultarSaude`; 430 → 431 operações, conforme o `api/README.md`) |
 
 ### 2.1 RF/US da plataforma criados nesta rodada
+
+> **29/12/2026 (decisão de Pedro, [registro 06, seção 2.2](01-produto/06-autogestao-e-conducao-eleitoral.md#22-retirada-do-plano-gestão--suporte-e-do-perfil-suporte--29122026)):** RF-AD-24, US-PL-04 e a modalidade Gestão + Suporte foram retirados; a tabela abaixo é o registro de 17/11/2026.
 
 Feito em 17/11/2026 em [02-prd.md](01-produto/02-prd.md), [03-regras-de-negocio.md](01-produto/03-regras-de-negocio.md) e [04-historias-de-usuario.md](01-produto/04-historias-de-usuario.md), revisado e aprovado pelo orquestrador.
 
@@ -137,11 +139,11 @@ Contagens conferidas por script antes dos acréscimos da seção 2.1: 150 RF, 18
 
 ## 6. Escopo funcional do MVP
 
-**Contagem vigente:** 153 RF e 76 US no MVP; 1 RF (RF-FI-14) e 1 US (US-FI-06) na V2; total 154 RF e 77 US. Antes dos acréscimos da seção 2.1 eram 149 RF e 73 US no MVP. A única RN da V2 é RN-FI-18. Todo RF tem ao menos uma US e toda US cita RF existente (cruzamento por script, feito antes dos acréscimos; os novos RF-AD-22 a 25 são citados por US-PL-01, 03, 04 e 05).
+**Contagem vigente (29/12/2026):** 152 RF e 75 US no MVP; 1 RF (RF-FI-14) e 1 US (US-FI-06) na V2; total vigente 153 RF e 76 US. RF-AD-16, RF-AD-24, US-PL-02 e US-PL-04 foram retirados em 29/12/2026 (decisão de Pedro) e os IDs não são reutilizados (155 IDs de RF). Antes dos acréscimos da seção 2.1 eram 149 RF e 73 US no MVP. A única RN da V2 é RN-FI-18. Todo RF vigente tem ao menos uma US e toda US vigente cita RF existente (conferência da tabela de cobertura das histórias).
 
 | # | Módulo / épico | RF do MVP | US | RN principais | Observação |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Acesso e conta | RF-AC-01 a 08 (8) | US-AC-01 a 06 | RN-CD-01 a 03 | RF-AC-07 com texto provisório até o parecer (seção 2) |
+| 1 | Acesso e conta | RF-AC-01 a 09 (9) | US-AC-01 a 07 | RN-CD-01 a 03 | RF-AC-07 com texto provisório até o parecer (seção 2) |
 | 2 | Administração | RF-AD-01 a 15, 17 a 21 (20) | US-AD-01 a 12 | RN-CD, RN §3.1, RN-PL-08, RN-PG-01 a 04 | Lotes 1–3 refletidos em RF-AD-08/09/13 |
 | 3 | Reservas e pagamentos | RF-RE-01 a 10, RF-PG-01 a 04 (14) | US-RE-01 a 06 | RN-RE, RN-CA, RN-PG | Portaria marca Em andamento, Cumprida, Não comparecimento |
 | 4 | Visitantes e portaria | RF-VI-01 a 15 (15) | US-VI-01 a 08 | RN-VI, RN-OF | Offline; fase 3 pelo IN-01 A |
@@ -151,11 +153,11 @@ Contagens conferidas por script antes dos acréscimos da seção 2.1: 150 RF, 18
 | 8 | Pesquisa mensal | RF-PE-01 a 04 (4) | US-PE-01, 02 | RN-PE | — |
 | 9 | Comunicação | RF-CO-01 a 04 (4) | US-CO-01 a 03 | RN-CO | — |
 | 10 | Votações e eleições | RF-VO-01 a 11 (11) | US-VO-01 a 03 | RN-VO, RN-VO-13 | Condução escalonada; designação até 30 dias (6A) |
-| 11 | Planos e suporte | RF-AD-16, RF-AD-22 a 25 (5) | US-PL-01 a 05 | RN-PL, RN-PL-09, RN §11.1 | Painel da plataforma com RF próprio desde 17/11/2026 (seção 2.1) |
+| 11 | Plano e plataforma | RF-AD-22, 23 e 25 (3) | US-PL-01, 03 e 05 | RN-PL, RN-PL-09, RN §11.1 | Painel da plataforma com RF próprio desde 17/11/2026 (seção 2.1); RF-AD-16, RF-AD-24, US-PL-02 e US-PL-04 retirados em 29/12/2026 |
 | 12 | Notificações e LGPD | RF-NO-01, RF-LG-01/02 (3) | US-NO-01, US-LG-01 | SEG-11 | Operador de LGPD "a definir" (02-prd.md:355) |
 | 13 | Cobrança e finanças | RF-FI-01 a 13, 15 a 24 (23) | US-FI-01 a 05, 07 a 10 | RN-FI, RN-FI-29, RN-PG-01 | Troca de conta 8B e baixas manuais 9A |
 | 14 | Relatórios | RF-RL-01 a 11 (11) | US-RL-01 a 03 | RN-RL-01 a 08 | No MVP por decisão de 14/11/2026 |
-| | **Total** | **153** | **76** | | |
+| | **Total** | **152** | **75** | | |
 
 **Fora do MVP:**
 

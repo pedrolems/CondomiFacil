@@ -1,6 +1,6 @@
 # CondomiFacil: diagramas de arquitetura (C4)
 
-08/11/2026 · Atualizado em 15/11/2026 · @Pedro Lemos
+08/11/2026 · Atualizado em 29/12/2026 · @Pedro Lemos
 
 **Resumo:** diagramas da arquitetura de referência do MVP em três níveis do modelo C4 (contexto, containers e componentes do backend), todos em Mermaid. Eles refinam os diagramas 2.1 e 2.2 de [`01-arquitetura.md`](01-arquitetura.md) e não mudam nenhuma decisão de lá. Tudo o que não foi decidido aparece como **(Proposta)**.
 
@@ -70,12 +70,12 @@ Os diagramas não usam cor para indicar estado. A borda tracejada é definida em
 
 ```mermaid
 flowchart LR
-    subgraph PESSOAS["Pessoas com login: 11 perfis do PRD em 5 grupos"]
+    subgraph PESSOAS["Pessoas com login: 10 perfis do PRD em 5 grupos"]
         MORADIA["Moradia<br/>Morador (proprietário, inquilino, dependente),<br/>síndico morador, subsíndico,<br/>proprietário não residente"]
         GESTAO["Gestão sem unidade e fiscalização<br/>Síndico profissional, conselho fiscal"]
         CAMPO["Funcionários de campo<br/>Portaria, limpeza"]
         ADMINIST["Administração<br/>Administradora (vários condomínios)"]
-        PLATAF["Equipe da plataforma<br/>Suporte da plataforma,<br/>admin da plataforma"]
+        PLATAF["Equipe da plataforma<br/>admin da plataforma"]
     end
 
     CF(("CondomiFacil<br/>app, web e backend único"))
@@ -112,7 +112,7 @@ flowchart LR
     class EAS,UPT proposta
 ```
 
-**Nota de agrupamento.** O PRD (seção 3) define 11 perfis. O diagrama os agrupa em 5 caixas para ficar legível: Moradia (morador, síndico morador, subsíndico, proprietário não residente), Gestão (síndico profissional, conselho fiscal), Campo (portaria, limpeza), Administração (administradora) e Plataforma (suporte, admin da plataforma). O subsíndico fica em Moradia porque é morador eleito. O diagrama 2.1 de `01-arquitetura.md` agrupa de outro jeito (7 nós); a informação é a mesma.
+**Nota de agrupamento.** O PRD (seção 3) define 10 perfis. O diagrama os agrupa em 5 caixas para ficar legível: Moradia (morador, síndico morador, subsíndico, proprietário não residente), Gestão (síndico profissional, conselho fiscal), Campo (portaria, limpeza), Administração (administradora) e Plataforma (admin da plataforma). O subsíndico fica em Moradia porque é morador eleito. O diagrama 2.1 de `01-arquitetura.md` agrupa de outro jeito (6 nós); a informação é a mesma.
 
 **Sem login.** Visitantes, hóspedes de temporada e empresas de manutenção são cadastros, não atores (RF-AD-14; RN 3). O perfil de acesso "Manutenção" foi retirado do protótipo em 17/11/2026; empresas/chamados pelo síndico permanecem. O condomínio é o controlador dos dados e a plataforma é a operadora (SEG-14).
 
@@ -128,7 +128,7 @@ Fontes: arq. 2.1, 2.4, 3.6 a 3.8, 5.1, 6.4, 6.8; PRD 3 e 10; RF-AC-06, RF-AD-14;
 | Gestão | Síndico profissional, conselho fiscal | Síndico profissional faz a gestão sem unidade. Conselho fiscal lê e comenta as finanças e julga reclamações contra o síndico nos casos de RN-RC-03 e RN-RC-07 | Síndico profissional: app (aba Gestão) e web. Conselho fiscal: app | Decidido |
 | Campo | Funcionário de portaria, funcionário de limpeza | Portaria: entradas e saídas, encomendas, abertura de chamados. Limpeza: chamados do setor. Os dois funcionam offline | App (offline) | Decidido |
 | Administração | Administradora | Cadastros, unidades, áreas, conta bancária, cobrança, finanças (edita), julgamentos previstos nas RN | Web | Decidido |
-| Plataforma | Suporte da plataforma, admin da plataforma | Suporte faz o papel da administradora no plano Gestão + Suporte, sem ver reclamações nem scores (RN-CD-16, SEG-13). Admin cadastra condomínios, planos e acessos de suporte, sem acessar dados de condomínio | Web | Decidido (detalhes do painel da plataforma não definidos nos docs) |
+| Plataforma | Admin da plataforma | Cadastra condomínios e administradoras e faz transições, sem acessar dados de condomínio | Web | Decidido (detalhes do painel da plataforma não definidos nos docs) |
 
 ### 2.3 Sistemas externos
 
@@ -224,7 +224,7 @@ Fontes: arq. 2.2, 2.3, 3.1 a 3.8, 4.5 a 4.8, 5.1 a 5.3, 6.5, 6.8; PRD 10; RNF-05
 | Container | Tecnologia | Responsabilidade | Status |
 | --- | --- | --- | --- |
 | App mobile | Expo / React Native + TypeScript | Perfis de campo e de moradia; offline; câmera e compressão de fotos; push; tokens no `expo-secure-store` | Decidido (PRD 10) |
-| Web | React Native Web, mesmo projeto Expo | Painéis da administradora, suporte, admin da plataforma e síndico | Decidido (PRD 10); CDN e sessão por cookie são Proposta |
+| Web | React Native Web, mesmo projeto Expo | Painéis da administradora, admin da plataforma e síndico | Decidido (PRD 10); CDN e sessão por cookie são Proposta |
 | Banco local offline | SQLite + SQLCipher com outbox (alternativa WatermelonDB) | Lista do dia da portaria e chamados do setor da limpeza. Um arquivo por usuário + condomínio, apagado ao sair, ao trocar de condomínio e ao fim do dia | "SQLite ou WatermelonDB" decidido no PRD 10; escolha Proposta (ADR-003) |
 | API HTTP | Node.js + NestJS, monólito modular | Regras de negócio, autenticação, autorização, pagamentos, auditoria; única porta de acesso aos dados | Decidido (PRD 10); monólito modular é Proposta |
 | Gateway WebSocket | Socket.IO no NestJS | Lista da portaria em até 5 s (RNF-05); edição de entrega esperada na hora (RN-EN-09) | WebSocket decidido; mesmo processo da API e Socket.IO são Proposta |
@@ -517,7 +517,7 @@ flowchart LR
         ACESSO["acesso<br/>pré-cadastro, primeiro acesso,<br/>login, recuperação, aceites, sessões"]
         COND["condominio<br/>plano, blocos, portarias, unidades,<br/>vínculos, mandatos, substituição, locação"]
         CONF["configuracao<br/>parâmetros em 3 níveis,<br/>histórico, vigência futura"]
-        PLAT["plataforma<br/>condomínios, planos,<br/>acessos de suporte"]
+        PLAT["plataforma<br/>condomínios, modalidades<br/>e transições"]
     end
 
     GUARD["Guards<br/>contexto, perfil e papel por mandato, unidade"]
@@ -540,12 +540,12 @@ flowchart LR
     NOT --> MAILER
 ```
 
-- Ninguém se cadastra sozinho: pré-cadastro pela administradora ou suporte (RN-CD-01). Senha com Argon2id; refresh token rotativo (ADR-007, aceito com ressalvas em 20/11/2026).
+- Ninguém se cadastra sozinho: pré-cadastro pela administradora (RN-CD-01). Senha com Argon2id; refresh token rotativo (ADR-007, aceito com ressalvas em 20/11/2026).
 - Uma unidade ocupada tem um único morador habilitado (RN-CD-19). Substituição do síndico é dado, não código (RN-CD-12, RN-CD-28).
 - `parametro_valor` nunca é atualizado, só versionado; a regra vigente é copiada como `regras_aplicadas` quando necessário (RN-GE-01 a 03).
 - O papel `plataforma` não tem acesso às tabelas de tenant (arq. 4.4).
 
-Fontes: arq. 3.3, 3.3.1, 4.2 a 4.4, 4.9; RF-AC, RF-AD; RN-CD-01, RN-CD-05, RN-CD-12, RN-CD-19, RN-CD-28, RN-PL, RN-GE-01 a 03, RN 13; SEG-03, SEG-04, SEG-13; ADR-001, ADR-007.
+Fontes: arq. 3.3, 3.3.1, 4.2 a 4.4, 4.9; RF-AC, RF-AD; RN-CD-01, RN-CD-05, RN-CD-12, RN-CD-19, RN-CD-28, RN-PL, RN-GE-01 a 03, RN 13; SEG-03, SEG-04, SEG-05; ADR-001, ADR-007.
 
 ### 4.3 Portaria, áreas comuns e convivência (D8)
 
@@ -596,7 +596,7 @@ flowchart LR
 
 - Portaria só vê os blocos que atende (RF-VI-03/04). Anonimização de visitantes pela rotina 14 (SEG-10).
 - `reservas` evita conflito de horário no banco com `EXCLUDE USING gist` (RN-RE-04).
-- `convivencia` guarda a identidade do reclamante em tabela separada, com RLS só para julgador e administradora; o alvo recebe DTO sem autor; score só por um endpoint; suporte sem acesso; pesquisa sem `avaliador_id` (HMAC) (SEG-07, ADR-010). Estas regras podem mudar com o parecer SEG-16.
+- `convivencia` guarda a identidade do reclamante em tabela separada, com RLS só para julgador e administradora; o alvo recebe DTO sem autor; score só por um endpoint; Admin da plataforma sem acesso; pesquisa sem `avaliador_id` (HMAC) (SEG-07, ADR-010). Estas regras podem mudar com o parecer SEG-16.
 - Agrupamento de avisos da portaria (RN-VI-17) fica em `notificacoes`, não no socket.
 
 Fontes: arq. 3.1.1, 3.3, 3.4, 3.9.2; RF-VI, RF-EN, RF-CH, RF-RE, RF-RC, RF-SC, RF-PE, RF-CO; RN-VI, RN-OF-01 a 06, RN-EN-09, RN-CH-04, RN-CH-14, RN-CH-19 a 21, RN-RE-04, RN-RC, RN-SC, RN-PE, RN-CO; RNF-05; SEG-07, SEG-10; ADR-003, ADR-010, ADR-014.
@@ -685,7 +685,7 @@ flowchart LR
 - `tempo-real` só distribui eventos mínimos em salas atribuídas pelo servidor; não decide regra de negócio.
 - Verificação de vírus em uploads e retenção da auditoria não estão definidas nos docs.
 
-Fontes: arq. 3.4, 3.7, 3.8, 3.9.1, 4.5, 4.6, 7; RF-NO-01, RF-LG-01, RF-LG-02; RN-RC-10, RN-VI-17, RN-CH-18; RNF-05, RNF-17; SEG-08, SEG-11, SEG-13; US-NO-01; DS 15.
+Fontes: arq. 3.4, 3.7, 3.8, 3.9.1, 4.5, 4.6, 7; RF-NO-01, RF-LG-01, RF-LG-02; RN-RC-10, RN-VI-17, RN-CH-18; RNF-05, RNF-17; SEG-08, SEG-11; US-NO-01; DS 15.
 
 ### 4.6 Tabela de módulos
 
@@ -696,7 +696,7 @@ Todos os módulos são Proposta (arq. 3.3). "Depende de" segue as setas de D7 a 
 | `acesso` | Pré-cadastro, primeiro acesso, login, recuperação, aceites, sessões | Porta Mailer, `auditoria` | RF-AC; RN-CD-01, RN-CD-02; SEG-03, SEG-04; ADR-007 |
 | `condominio` | Condomínio, plano, blocos, portarias, unidades, vínculos, mandatos, substituição, locação | `configuracao`, `pagamentos` (subconta), `auditoria` | RF-AD; RN-CD, RN-PL; RN-CD-05, RN-CD-12, RN-CD-19, RN-CD-28; ADR-001 |
 | `configuracao` | Parâmetros em 3 níveis, histórico, vigência futura | `auditoria` | RN 13; RN-GE-01 a 03 |
-| `plataforma` | Painel do admin: condomínios, planos, acessos de suporte | `condominio`, `auditoria` | PRD 3; arq. 4.4 |
+| `plataforma` | Painel do admin: condomínios, modalidades e transições | `condominio`, `auditoria` | PRD 3; arq. 4.4 |
 | `visitantes` | Avulsos, recorrentes, listas, bloqueio, registro de portaria, divergência | `tempo-real`, `notificacoes`, `arquivos` | RF-VI; RN-VI, RN-OF-01 a 06; SEG-10; ADR-003, ADR-014 |
 | `sync` (Proposta deste documento) | Aplicar a fila offline e entregar delta ao aparelho | `visitantes`, `chamados`, `arquivos` | RN-OF-01 a 06, RN-CH-04; RNF-06 a 08, RNF-16; ADR-003, ADR-014 |
 | `encomendas` | Encomendas e entregas esperadas | `notificacoes`, `arquivos`, `tempo-real` | RF-EN; RN-EN; RN-EN-09 |
@@ -712,7 +712,7 @@ Todos os módulos são Proposta (arq. 3.3). "Depende de" segue as setas de D7 a 
 | `notificacoes` | Preferências, push, e-mail, dispositivos | Expo Push / FCM, Porta Mailer, outbox | RF-NO-01; US-NO-01; RN-RC-10, RN-VI-17; DS 15 |
 | `arquivos` | Upload e download por URL assinada | Armazenamento de objetos, `auditoria` | PRD 10; RN-CH-14, RN-FI-24; arq. 3.8 |
 | `lgpd` | Cópia e exclusão de dados | `arquivos`, `notificacoes`, `auditoria` | RF-LG-01, RF-LG-02; SEG-11 |
-| `auditoria` | Trilha append-only | PostgreSQL | SEG-08, SEG-13 |
+| `auditoria` | Trilha append-only | PostgreSQL | SEG-08 |
 | `tempo-real` (mecanismo) | Gateway WebSocket, salas autorizadas pelo servidor | Outbox (via `NOTIFY`) | RNF-05, RNF-17; arq. 3.4, 4.6 |
 | `rotinas` (mecanismo) | Agendador e jobs no worker | Quase todos os módulos | RN 14; ADR-006, ADR-012 |
 
@@ -850,7 +850,7 @@ Todas são Proposta: valem para os diagramas e esperam validação do Pedro. Nen
 | Fila e outbox ficam no PostgreSQL, com pg-boss (Proposta, ADR-006) | Enfileiramento na mesma transação do outbox; um componente a menos no MVP | Se for BullMQ + Redis: D2 ganha o container Redis; o outbox continua no PostgreSQL; `NOTIFY` vira Redis pub/sub; o despacho do outbox passa a publicar no Redis |
 | `pagamentos` avisa `reservas`, `cobranca` e `financas` por evento de domínio (outbox), não por chamada direta | A tabela de módulos de `01-arquitetura.md` (3.3) dá a entender dependência nos dois sentidos entre `reservas` e `pagamentos`, o que seria um ciclo. Arq. 3.3 prevê comunicação "por serviços e por eventos de domínio" e cita `pagamento.confirmado` | Se forem chamadas diretas: há dependência circular entre módulos, o que exige interfaces invertidas no NestJS |
 | Guards, `TenantContext`, outbox, `ParametrosService` e as portas `Mailer` e `PaymentGateway` formam uma camada interna comum, fora da lista de módulos | São citados nos docs fora da tabela de módulos e servem a todos | Se virarem módulos: só muda o desenho de D6 |
-| Os 11 perfis aparecem em 5 grupos no nível 1; subsíndico fica em Moradia | Legibilidade; subsíndico é morador eleito (PRD 3) | Se cada perfil for um nó: D1 fica com 11 atores e as mesmas setas |
+| Os 10 perfis aparecem em 5 grupos no nível 1; subsíndico fica em Moradia | Legibilidade; subsíndico é morador eleito (PRD 3) | Se cada perfil for um nó: D1 fica com 10 atores e as mesmas setas |
 | Pagamento no cliente direto ao gateway aparece tracejado | Arq. 3.1.2 e 3.6 citam checkout hospedado ou tokenização, sem dizer qual | Definido o gateway, a seta vira contínua ou some (se o checkout for só pela API) |
 | Módulo responsável por cada rotina (tabela em 4.8) | Os docs dão a rotina e a regra, não o módulo | Se mudar, só muda a tabela; o fluxo D12 é o mesmo |
 | EAS e OTA, CDN, cofre de segredos e monitor externo aparecem tracejados e com "(Proposta)" | São propostas da arquitetura, fora do PRD 10 | Se forem aceitos, a borda vira contínua; se recusados, os nós saem |
@@ -890,7 +890,7 @@ Todas são Proposta: valem para os diagramas e esperam validação do Pedro. Nen
 - O diagrama 2.2 de `01-arquitetura.md` mostra WebSocket como caixa separada, enquanto o texto propõe o mesmo processo da API. D2 desenha os dois dentro do mesmo deploy.
 - O diagrama 2.2 não mostra fila nem outbox, embora a arquitetura dependa deles. D2 e D12 os mostram.
 - A seção 9.1 de `01-arquitetura.md` usa "Proposta, a decidir" para ADR-003 e ADR-006, e o índice dos ADRs usava "Proposto". Era a mesma situação; ADR-003 foi aceito com ressalvas em 20/11/2026 e o ADR-006 segue Proposto.
-- PRD 10 cita web para "administradora, suporte e síndico"; a arquitetura acrescenta o admin da plataforma. D1 segue a arquitetura (arq. 2.4).
+- PRD 10 cita web para "administradora e síndico"; a arquitetura acrescenta o admin da plataforma. D1 segue a arquitetura (arq. 2.4).
 
 ## 6. Rastreabilidade
 
@@ -898,16 +898,16 @@ Cada diagrama aponta para o que o originou. Ao mudar uma regra, revisar as linha
 
 | Diagrama | RF | RN | RNF | SEG | ADR | Seção de `01-arquitetura.md` |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 Contexto | RF-AC-06, RF-AD-14 | RN 3, RN-VO-01, RN-CD-16, RN-CD-19, RN-RC-03, RN-RC-07 | RNF-09 | SEG-13, SEG-14 | 002, 005, 011 | 2.1, 2.4, 3.6 a 3.8, 5.1, 6.4, 6.8 |
+| D1 Contexto | RF-AC-06, RF-AD-14 | RN 3, RN-VO-01, RN-CD-19, RN-RC-03, RN-RC-07 | RNF-09 | SEG-14 | 002, 005, 011 | 2.1, 2.4, 3.6 a 3.8, 5.1, 6.4, 6.8 |
 | D2 Containers | RF-AC-06 | RN 14, RN-EN-09 | RNF-03, RNF-05, RNF-06, RNF-07, RNF-09 | SEG-02, SEG-05, SEG-09, SEG-12 | 001, 002, 003, 004, 005, 006, 007 | 2.2, 2.3, 3.1 a 3.8, 4.5 a 4.8, 5.1 a 5.3, 6.5, 6.8 |
 | D3 Fluxo offline da portaria | RF-VI-05, RF-VI-06, RF-VI-11, RF-CH-03 | RN-OF-01 a 06, RN-CH-04, RN-CH-14, RN-CH-15 | RNF-05 a 08, RNF-16 | SEG-09 | 003, 014 | 3.1.1, 3.4, 3.8, 4.6, 4.8 |
 | D4 Pagamento e webhook | RF-PG-01 a 04, RF-FI-07, RF-FI-09, RF-FI-10, RF-AD-08 | RN-PG-01 a 07, RN-CA-01 a 06, RN-FI-01, RN-FI-13, RN-FI-23 | RNF-01 | SEG-12, SEG-15, SEG-17 | 002, 006 | 3.6, 3.11, 4.4 |
 | D5 Implantação | — | — | RNF-09, RNF-13, RNF-17, RNF-18 | SEG-01, SEG-02 | 004, 011, 013 | 6.1 a 6.9 |
 | D6 Visão geral dos módulos | RF-* por épico | RN 14 | — | — | 001, 006, 007 | 3.3, 3.4, 3.5, 5.3 |
-| D7 Acesso e tenant | RF-AC, RF-AD | RN-CD-01, RN-CD-05, RN-CD-12, RN-CD-19, RN-CD-28, RN-PL, RN-GE-01 a 03, RN 13 | — | SEG-03, SEG-04, SEG-13 | 001, 007 | 3.3, 3.3.1, 4.2 a 4.4, 4.9 |
+| D7 Acesso e tenant | RF-AC, RF-AD | RN-CD-01, RN-CD-05, RN-CD-12, RN-CD-19, RN-CD-28, RN-PL, RN-GE-01 a 03, RN 13 | — | SEG-03, SEG-04, SEG-05 | 001, 007 | 3.3, 3.3.1, 4.2 a 4.4, 4.9 |
 | D8 Portaria, áreas comuns e convivência | RF-VI, RF-EN, RF-CH, RF-RE, RF-RC, RF-SC, RF-PE, RF-CO | RN-VI, RN-OF-01 a 06, RN-EN-09, RN-CH, RN-RE-04, RN-RC, RN-SC, RN-PE, RN-CO | RNF-05 | SEG-07, SEG-10 | 003, 010, 014 | 3.1.1, 3.3, 3.4, 3.9.2 |
 | D9 Dinheiro e governança | RF-PG, RF-FI-01 a 24, RF-VO | RN-PG, RN-CA, RN-FI, RN-VO, RN-GE-03 | — | SEG-06, SEG-12, SEG-15, SEG-17, SEG-18 | 002, 009 | 3.3, 3.6, 3.10, 3.11 |
-| D10 Transversais e tempo real | RF-NO-01, RF-LG-01, RF-LG-02 | RN-RC-10, RN-VI-17, RN-CH-18 | RNF-05, RNF-17 | SEG-08, SEG-11, SEG-13 | 005 | 3.4, 3.7, 3.8, 3.9.1, 4.5, 4.6, 7 |
+| D10 Transversais e tempo real | RF-NO-01, RF-LG-01, RF-LG-02 | RN-RC-10, RN-VI-17, RN-CH-18 | RNF-05, RNF-17 | SEG-08, SEG-11 | 005 | 3.4, 3.7, 3.8, 3.9.1, 4.5, 4.6, 7 |
 | D11 Camadas de uma requisição | RF-AC-04 | RN-CD-05, RN-CD-12, RN-CD-28 | RNF-01, RNF-11 | SEG-05, SEG-07, SEG-08, SEG-17 | 001, 007, 008 | 3.3, 3.3.1, 3.9, 4.3, 4.4 |
 | D12 Fluxo de jobs | RF-FI-11 | RN 14 (22 rotinas) | RNF-09 | SEG-10 | 006, 012 | 3.5, 3.6, 3.7, 4.4, 4.7, 6.8 |
 | Tabela de módulos (4.6) | RF-* por épico | RN citadas por módulo | — | SEG citados por módulo | 001 a 016 conforme a linha | 3.3 a 3.11 |
@@ -920,9 +920,9 @@ Observação: listas de RF por épico estão resumidas. A cobertura completa RF 
 
 Regra de produto de 13/11/2026, atualizada em 15/11/2026: ver `docs/01-produto/06-autogestao-e-conducao-eleitoral.md` e RN-PL-08/RN-VO-13.
 
-Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano.
+**Nota de 29/12/2026 (decisão de Pedro):** o plano Gestão + Suporte e o perfil Suporte da plataforma foram retirados. Fica um plano só, o Essencial, e ninguém da plataforma opera dentro de um condomínio ([registro 06, seção 2.2](../01-produto/06-autogestao-e-conducao-eleitoral.md)).
 
-**Impacto técnico neste documento:** a distribuição de autogestão, a concessão eleitoral temporária e a condução em qualquer plano afetam apenas as políticas de autorização por ação dos módulos `condominio` e `governanca` (arq. 4.4); não criam novo módulo nem novo ator nos diagramas, e o suporte aparece apenas no plano Gestão + Suporte. Esta atualização não aceita ADRs ou contratos inteiros.
+**Impacto técnico neste documento:** a distribuição de autogestão, a concessão eleitoral temporária e a condução em qualquer plano afetam apenas as políticas de autorização por ação dos módulos `condominio` e `governanca` (arq. 4.4); não criam novo módulo nem novo ator nos diagramas. Esta atualização não aceita ADRs ou contratos inteiros.
 
 ## Relatórios gerenciais do MVP — 14/11/2026
 
@@ -939,4 +939,4 @@ flowchart LR
  A -->|Revalidar antes do download| S
 ```
 
-Sem novos acessos de suporte ou outros perfis. Exportação é trabalho sob demanda; limites e retenção continuam pendentes.
+Sem novos acessos para outros perfis. Exportação é trabalho sob demanda; limites e retenção continuam pendentes.

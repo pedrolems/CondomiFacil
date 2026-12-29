@@ -87,8 +87,8 @@ Selecione **Síndico** no painel lateral. A aba **Gestão** concentra as tarefas
 | Enviar comunicados | Publique para moradores, funcionários ou todos; acompanhe a leitura. Use comunicados individuais para conversas e revise as sugestões enviadas pelo subsíndico. |
 | Conduzir reuniões e eleições | Convoque reuniões, defina pautas e votações, registre votos presenciais e anexe ata e lista de presença. Conduza a eleição de síndico e subsíndico; o voto é secreto e o resultado só aparece após o encerramento. |
 | Acompanhar reservas | Consulte a ocupação das áreas e, quando necessário, cancele pelo condomínio com motivo. O tratamento do pagamento segue as regras de cancelamento. |
-| Solicitar cadastros | Com administradora ou Gestão + Suporte, envie pedidos de inclusão, alteração ou remoção de moradores e funcionários e acompanhe a resposta. |
-| Acompanhar cobranças e finanças | Consulte inadimplência, solicite cobranças extras e acompanhe receitas, despesas e saldo. Em **Gestão > Finanças**, filtre lançamentos, comente e solicite exportações financeiras em CSV/PDF. Com administradora ou Gestão + Suporte, a edição financeira cabe à administração. |
+| Solicitar cadastros | Com administradora, envie pedidos de inclusão, alteração ou remoção de moradores e funcionários e acompanhe a resposta. |
+| Acompanhar cobranças e finanças | Consulte inadimplência, solicite cobranças extras e acompanhe receitas, despesas e saldo. Em **Gestão > Finanças**, filtre lançamentos, comente e solicite exportações financeiras em CSV/PDF. Com administradora, a edição financeira cabe à administração. |
 | Tratar encomendas vencidas | Consulte encomendas cujo prazo de guarda terminou e registre a devolução. |
 | Organizar a substituição | Ative a substituição quando necessário. O subsíndico assume as funções previstas durante esse período. |
 

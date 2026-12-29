@@ -1,6 +1,6 @@
 # Pacote para validação jurídica — CondomiFacil
 
-**Preparado em:** 16/11/2026. **Responsável pelo produto:** Pedro Lemos. **Estado do pacote:** preparado para consulta futura. **Estado do parecer:** **Pulado — Inacessível (17/11/2026)**.
+**Preparado em:** 16/11/2026. **Atualizado em:** 29/12/2026 (plano e perfis). **Responsável pelo produto:** Pedro Lemos. **Estado do pacote:** preparado para consulta futura. **Estado do parecer:** **Pulado — Inacessível (17/11/2026)**.
 
 ## 1. Registro da pendência e finalidade
 
@@ -22,13 +22,13 @@ Este pacote reúne contexto, fontes e perguntas para uma futura análise profiss
 
 O CondomiFacil está em Design: há documentação, protótipo HTML com dados fictícios e estruturas preparatórias sem aplicação funcional. Não há API, banco, pagamentos, sincronização ou controles de segurança implementados. O protótipo simula percursos e não demonstra conformidade ou segurança real.
 
-O produto prevê gestão de condomínios brasileiros: acesso e vínculos com unidades, portaria offline, visitantes, encomendas, reservas gratuitas/pagas, chamados, reclamações e score, comunicação, pesquisa de funcionários, assembleias/eleições, cobrança, finanças gerenciais e nove relatórios. Há modalidades com administradora, Essencial com autogestão e Gestão + Suporte. A distribuição detalhada dos poderes locais ainda tem propostas em revisão.
+O produto prevê gestão de condomínios brasileiros: acesso e vínculos com unidades, portaria offline, visitantes, encomendas, reservas gratuitas/pagas, chamados, reclamações e score, comunicação, pesquisa de funcionários, assembleias/eleições, cobrança, finanças gerenciais e nove relatórios. Há um plano só, o Essencial, com duas formas de gestão: com administradora e autogestão. O plano Gestão + Suporte e o perfil Suporte da plataforma foram retirados em 29/12/2026. A distribuição detalhada dos poderes locais ainda tem propostas em revisão.
 
 Pontos que precisam de atenção na análise:
 
 - O score é pessoal por vínculo de moradia com a unidade; funcionários e síndico profissional sem unidade têm tratamento próprio. Reclamações podem produzir perda de pontos e restrições previstas nas regras. Identidade do reclamante não é mostrada ao alvo, mas pode ser acessível a funções autorizadas; não se promete anonimato absoluto.
 - Uma unidade ocupada tem um morador habilitado. O proprietário vota pela unidade, com exceções de locação descritas nas fontes. O desenho prevê voto secreto, substituição de voto e condução eleitoral quando faltam gestores.
-- Suporte da plataforma atua no Gestão + Suporte e não acessa reclamações nem scores. A ausência de gestores não autoriza conceder automaticamente esses acessos.
+- Ninguém da plataforma opera dentro de um condomínio, e o Admin da plataforma não acessa reclamações nem scores. A ausência de gestores não autoriza conceder automaticamente esses acessos.
 - Existem cópias offline, arquivos, anexos, registros financeiros, auditoria e relatórios. Prazos de retenção, responsabilidades e transferências com fornecedores têm hipóteses e pendências.
 
 As descrições acima são contexto de produto a analisar, não afirmações de validade jurídica. Se uma regra conflitar com outra fonte, registrar a divergência e pedir esclarecimento a Pedro antes de concluir.

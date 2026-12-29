@@ -2,9 +2,12 @@
 
 - **Estado:** Aceito, com ressalvas, para construir o MVP (desenvolvimento e staging). Decisão de Pedro em 16/11/2026. **Revisão obrigatória antes do piloto com dados reais**
 - **Data:** 15/11/2026 (proposta); 16/11/2026 (decisão)
+- **Atualizado em:** 29/12/2026
 - **Decisores:** Pedro Lemos
 - **Depende de:** revisão antes do piloto (hospedagem, custo, LGPD), junto com a revisão obrigatória do [ADR-004](004-nuvem-regiao-residencia-dados.md); confirmação dos limites do plano gratuito de site estático do Render
 - **Relacionado a:** [ADR-004](004-nuvem-regiao-residencia-dados.md), [ADR-011](011-ambientes-branches-eas-ota.md), [ADR-015](015-workspaces-e-contratos-compartilhados.md)
+
+**Nota de 29/12/2026 (decisão de Pedro):** o plano Gestão + Suporte e o perfil Suporte da plataforma foram retirados. Fica um plano só, o Essencial, e ninguém da plataforma opera dentro de um condomínio ([registro 06, seção 2.2](../../01-produto/06-autogestao-e-conducao-eleitoral.md)). Onde se lê "painel web da administradora e do suporte da plataforma", vale o painel da administradora, do síndico e do admin da plataforma; a decisão de hospedagem não muda.
 
 ## Contexto
 

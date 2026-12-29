@@ -1,7 +1,7 @@
 # Plano de testes — CondomiFacil
 
 **Data:** 14/11/2026  
-**Atualizado em:** 28/12/2026  
+**Atualizado em:** 29/12/2026  
 **Status:** Proposta para revisão de Pedro Lemos.  
 **Fase:** Implementação do MVP, fase 2. Já existem app, API, banco com migrações e suítes automatizadas de acesso, pessoas, unidades, locação e governança; os demais módulos seguem só no protótipo HTML, que simula comportamentos.
 
@@ -29,7 +29,7 @@ O grafo de conhecimento foi consultado como mapa de relações. Sua geração de
 
 ### 2.1 Escopo e prioridade
 
-O plano cobre os 11 perfis do PRD, os planos Essencial e Gestão + Suporte, condomínio com administradora e autogestão nas permissões já definidas, unidades ocupadas/alugadas/desocupadas e usuários com mais de um vínculo. O perfil de acesso Manutenção foi retirado do protótipo em 17/11/2026; o acompanhamento de empresas permanece com a gestão autorizada.
+O plano cobre os 10 perfis do PRD, o plano Essencial, condomínio com administradora e autogestão nas permissões já definidas, unidades ocupadas/alugadas/desocupadas e usuários com mais de um vínculo. O perfil de acesso Manutenção foi retirado do protótipo em 17/11/2026; o acompanhamento de empresas permanece com a gestão autorizada.
 
 | Prioridade proposta | Risco | Exemplos |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ O plano cobre os 11 perfis do PRD, os planos Essencial e Gestão + Suporte, cond
 | P1 — alta | Fluxo essencial interrompido ou regra aplicada à pessoa/unidade errada | Primeiro acesso; locação; vistoria; limites e cancelamento de reservas; demais fluxos essenciais |
 | P2 — complementar | Problemas de apresentação e caminhos secundários | Textos, filtros, estados vazios e ajustes visuais; elevar para P0/P1 se impedirem acesso ou expuserem dados |
 
-Todos os módulos do MVP entram na cobertura: acesso e conta, cadastros, reservas/pagamentos, visitantes/portaria, encomendas/entregas esperadas, chamados, reclamações/score, pesquisa, comunicação, reuniões/eleições, planos/suporte, notificações/LGPD, cobrança/finanças e os nove relatórios da administradora. Parcelamento da V2 e contabilidade oficial ficam fora. Pendência não vira comportamento aprovado por existir no protótipo.
+Todos os módulos do MVP entram na cobertura: acesso e conta, cadastros, reservas/pagamentos, visitantes/portaria, encomendas/entregas esperadas, chamados, reclamações/score, pesquisa, comunicação, reuniões/eleições, plano/plataforma, notificações/LGPD, cobrança/finanças e os nove relatórios da administradora. Parcelamento da V2 e contabilidade oficial ficam fora. Pendência não vira comportamento aprovado por existir no protótipo.
 
 ### 2.2 Etapas e entregáveis
 
@@ -93,7 +93,7 @@ Não fixar percentual de cobertura como substituto de critérios de aceite. Medi
 
 Testar autorização diretamente na API e no banco, além da interface. Esconder botão não comprova proteção. Incluir alteração de ID/cabeçalho, entrada em sala WebSocket, URL de arquivo, job de relatório e respostas atrasadas após troca de contexto. Executar o catálogo de isolamento da arquitetura 4.11 como suíte bloqueante proposta para o CI.
 
-Verificar SEG-01 a 18: transporte protegido, segredos ausentes dos clientes, códigos/limites de login, termos versionados, DTOs sem identidade protegida, auditoria, cartões nunca armazenados, direitos do titular, suporte limitado por plano e dados financeiros por responsável. No Asaas, validar o token de webhook `asaas-access-token`, conforme ressalva do ADR-002; não escrever teste que espere assinatura de corpo inexistente nesse contrato.
+Verificar SEG-01 a 18 (SEG-13 retirado em 29/12/2026): transporte protegido, segredos ausentes dos clientes, códigos/limites de login, termos versionados, DTOs sem identidade protegida, auditoria, cartões nunca armazenados, direitos do titular, Admin da plataforma sem acesso ao conteúdo dos condomínios e dados financeiros por responsável. No Asaas, validar o token de webhook `asaas-access-token`, conforme ressalva do ADR-002; não escrever teste que espere assinatura de corpo inexistente nesse contrato.
 
 Inspecionar resposta, exportação, logs, Sentry, notificações e metadados, não apenas a tela. Casos de pesquisa/avaliação incluem conjuntos abaixo/no/acima dos mínimos já definidos; privacidade de pequenos grupos nos novos relatórios permanece pendente (RN-RL-08), sem inventar limiar.
 
@@ -190,7 +190,7 @@ O mecanismo físico de exclusão de intervalos é proposta da arquitetura/MER. F
 
 **Verificações técnicas propostas da arquitetura 4.11:** catálogo completo de tabelas de tenant, RLS habilitada/forçada e política presente; inventário explícito de exceções globais; papel sem superusuário, propriedade das tabelas ou `BYPASSRLS`; `WITH CHECK` para escrita; contexto ausente bloqueia acesso; jobs/fan-out e conexões não herdam outro tenant. Repetir sempre que tabela/política/interface for adicionada. A forma física final depende de revisão dos ADRs, sem reduzir o resultado exigido por RNF-11.
 
-Dentro do mesmo condomínio, repetir por unidade, blocos da portaria e função. Suporte não lê reclamações/score; novo relatório não amplia acesso de síndico, conselho, suporte ou plataforma. Considerar RN-VO-13 e permissões específicas existentes: não copiar como regra geral a simplificação antiga de que conselho só lê finanças, pois há responsabilidades eleitorais e de julgamento previstas nas RN.
+Dentro do mesmo condomínio, repetir por unidade, blocos da portaria e função. Admin da plataforma não lê reclamações/score; novo relatório não amplia acesso de síndico, conselho ou plataforma. Considerar RN-VO-13 e permissões específicas existentes: não copiar como regra geral a simplificação antiga de que conselho só lê finanças, pois há responsabilidades eleitorais e de julgamento previstas nas RN.
 
 ### 4.4 Demais casos prioritários
 
@@ -204,7 +204,7 @@ Dentro do mesmo condomínio, repetir por unidade, blocos da portaria e função.
 | CT-RE-03/P1 — limites e cancelamento | Score 60/61, limite mensal, atraso ligado/desligado, cancelar em torno de 12h, lembrete em torno de 09:00 e confirmação após envio | Bloqueios por pessoa/unidade corretos, canceladas fora da contagem, regras de reembolso e único push com antecipação às 21:00 quando aplicável (RN-RE-06 a 08/11/14; RN-CA; US-RE-02/04/05) |
 | CT-PG-02/P0 — dinheiro e eventos | Webhook inválido, duplicado, fora de ordem, conta desconhecida, reembolso falha, conciliação diária (rotina 22) e baixa manual concorrentes | Validar token/correlação no servidor; não confiar em condomínio do corpo; dinheiro real preservado, sem baixa/receita/reembolso duplicados; falha não vira sucesso (SEG-12/17; US-RE-03/04; US-FI-03/04; eventos e webhooks 5 a 7) |
 | CT-CD-01/P1 — vínculos/locação | Trocar ocupante, pessoa com duas unidades, fim do contrato e alteração de mandato/substituição | Morador habilitado e responsável vigentes; score inicia em 100 por novo vínculo sem herança/cruzamento; dívidas anteriores não transferidas silenciosamente; permissões revogadas (RN-CD; RN-SC; US-AC-05; US-AD-03/07/10/11) |
-| CT-RC-01/P0 — reclamação e score | Alvo síndico, autor/alvo/julgador distintos, prazo, recurso, novos vínculos e consulta do suporte | Julgador autorizado sem conflito, defesa/recurso conforme RN, auditoria, identidade protegida e score restrito; não aplicar ao vínculo errado (RN-RC; RN-SC; SEG-07/08; US-RS-01 a 08) |
+| CT-RC-01/P0 — reclamação e score | Alvo síndico, autor/alvo/julgador distintos, prazo, recurso, novos vínculos e consulta do Admin da plataforma | Julgador autorizado sem conflito, defesa/recurso conforme RN, auditoria, identidade protegida e score restrito; não aplicar ao vínculo errado (RN-RC; RN-SC; SEG-07/08; US-RS-01 a 08) |
 | CT-VO-01/P0 — voto e eleição | Duas tentativas online/presencial, procurador, proprietário substitui inquilino em pauta permitida, atraso, encerramento e condutor substituto | Um voto vigente por unidade conforme regra, conteúdo secreto separado da participação, resultado só após encerramento, empate/inconclusivo sem vencedor automático; permissão temporária restrita (RN-VO; SEG-06; US-VO-02/03). Concessão técnica pendente não se presume aprovada |
 | CT-FI-01/P0 — finanças | Pagamento duplicado, lançamento avulso, fechamento, edição/exclusão posterior e estorno | Receita automática agregada sem unidade/responsável, sem dupla soma; mês fechado imutável, estorno e comentários auditados; folha só total (RN-FI-23 a 30; SEG-18; US-FI-07 a 10) |
 | CT-RL-01/P0 — relatórios privados | Nove tipos, filtros, várias páginas, formatos permitidos, operador diferente da mesma administradora e revogação durante geração/download | Só solicitante autorizado no condomínio; conjunto completo permitido, referência e totais coerentes, formatos com mesmo recorte, sem dado oculto/pessoal indevido, voto ou score individual; sem arquivo parcial (RN-RL-01 a 08; RF-RL-01 a 11; US-RL-01 a 03; UF 18) |

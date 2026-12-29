@@ -2,7 +2,7 @@
 
 **Autor do produto:** Pedro Lemos  
 **Data:** 14/11/2026  
-**Atualizado em:** 28/12/2026  
+**Atualizado em:** 29/12/2026  
 **Estado:** proposta técnica para revisão do Pedro; organização do workspace e fontes dos contratos aprovadas em 14/11/2026 (ADR-015); demais escolhas não aceitas. O projeto está em Design, sem aplicativo implementado.
 
 ## 1. Objetivo, escopo e fontes
@@ -130,7 +130,7 @@ A sessão identifica a pessoa; o contexto identifica condomínio, unidade quando
 
 ### 3.2 Mapa principal
 
-O mapa cobre os 11 perfis do PRD. Conselho e subsíndico reutilizam telas existentes com permissões específicas; não se tornam aplicativos separados. Os itens abaixo são sujeitos à matriz de permissões e às condições da unidade, vínculo e mandato.
+O mapa cobre os 10 perfis do PRD. Conselho e subsíndico reutilizam telas existentes com permissões específicas; não se tornam aplicativos separados. Os itens abaixo são sujeitos à matriz de permissões e às condições da unidade, vínculo e mandato.
 
 | Perfil | Navegação principal | Telas e percursos |
 | --- | --- | --- |
@@ -143,16 +143,15 @@ O mapa cobre os 11 perfis do PRD. Conselho e subsíndico reutilizam telas existe
 | Conselho fiscal | Abas do morador | Cartão Para julgar e Menu > Reclamações para atribuições de RN-RC-03/RN-RC-07/RN-RC-14; Menu > Finanças do condomínio para leitura, comentário e exportação; condução eleitoral quando couber, sem edição administrativa geral |
 | Proprietário não residente | Unidade · Cobranças · Assembleias · Menu | Unidade → contrato e solicitações de cadastro/renovação/encerramento do inquilino → multas e reclamações validadas contra a unidade; cobranças de sua responsabilidade → detalhe/pagamento; assembleias → pauta/voto/procuração; Menu com Comunicados, Solicitações e conta/ajuda. Sem rotina do inquilino, reservas, chamados, reclamação nova ou pesquisa |
 | Administradora | Painel web com navegação lateral | Cadastros, unidades/locação, funcionários, mandatos, áreas/regras, cobrança, finanças, solicitações, reclamações autorizadas e configurações; sem navegação mobile própria nesta proposta |
-| Suporte da plataforma | Painel web com navegação lateral | Atua somente no plano Gestão + Suporte, inclusive na condução eleitoral, conforme autorização; sem acesso ao Essencial; nunca vê reclamações nem scores e não julga reclamações/recursos; a condução eleitoral não amplia esses acessos |
-| Admin da plataforma | Painel web com navegação lateral | Condomínios, planos e acessos de suporte; sem funções residenciais ou acesso automático ao conteúdo dos condomínios |
+| Admin da plataforma | Painel web com navegação lateral | Condomínios, modalidades e transições; sem funções residenciais ou acesso automático ao conteúdo dos condomínios |
 
 **Telas comuns, quando autorizadas:** central de notificações e preferências, comunicados e respostas, Meu score/histórico e recurso próprio para quem tem score, Transparência, Como funciona, Como usar o app, Aparência, Privacidade e dados, solicitações de exportação/exclusão e Sair. Compartilhar a tela não significa conceder a função a todos os perfis.
 
-**Eleição:** condução segue síndico → subsíndico, se o síndico estiver ausente/cargo vago → conselho, sem ambos → proprietário designado, sem os demais. Administradora vinculada também pode conduzir quando presente; suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral, sem acesso ao Essencial. A permissão temporária do proprietário só cobre a eleição; não concede gestão nem acesso a votos individuais. Resultados somente após encerramento, com voto secreto (RN-VO-13). Esta revisão prevalece sobre restrições eleitorais antigas nas telas do subsíndico.
+**Eleição:** condução segue síndico → subsíndico, se o síndico estiver ausente/cargo vago → conselho, sem ambos → proprietário designado, sem os demais. Administradora vinculada também pode conduzir quando presente. A permissão temporária do proprietário só cobre a eleição; não concede gestão nem acesso a votos individuais. Resultados somente após encerramento, com voto secreto (RN-VO-13). Esta revisão prevalece sobre restrições eleitorais antigas nas telas do subsíndico.
 
 **Autogestão:** Gestão > Administração do condomínio contempla a modalidade Essencial sem administradora. A distribuição fina de execução local continua proposta no registro 06: síndico ou subsíndico em substituição executa; conselho fiscaliza. Não liberar esses poderes só por detectar ausência de administradora. API e permissões precisam refletir a decisão final antes da implementação.
 
-**Manutenção:** não consta dos 11 perfis aceitos no PRD. Empresas são acompanhadas pela gestão; o perfil experimental do protótipo não cria grupo de navegação em produção.
+**Manutenção:** não consta dos 10 perfis aceitos no PRD. Empresas são acompanhadas pela gestão; o perfil experimental do protótipo não cria grupo de navegação em produção.
 
 ## 4. Gerenciamento de estado e cache
 
@@ -363,7 +362,7 @@ Esta seção orienta a revisão e as PoCs; não afirma execução de testes de u
 
 | Cenário | Evidência esperada |
 | --- | --- |
-| Navegação por perfil | Cada um dos 11 perfis alcança só o mapa autorizado; administrativos permanecem no cliente web; papel de manutenção não aparece como aceito |
+| Navegação por perfil | Cada um dos 10 perfis alcança só o mapa autorizado; administrativos permanecem no cliente web; papel de manutenção não aparece como aceito |
 | Unidade e mandato | Trocar unidade não mistura dados; resposta atrasada não preenche outro contexto; substituição encerrada e mandato revogado bloqueiam detalhes e ações já abertos |
 | Portaria | Entrada em até 2 toques, Desfazer, acesso por bloco, lista do dia e bloqueio; queda no meio do envio/reenvio não duplica; divergência exige confirmação e não avisa síndico |
 | Limpeza | Conclusão anterior pelo horário do celular prevalece mesmo enviada depois; avaliação superada sai dos agregados; até 5 fotos persistem até envio; reabertura não reinicia |
@@ -436,6 +435,6 @@ Decisões de produto aprovadas e alinhadas: [registro de autogestão, seção 2.
 | Ausência/recuperação | Início/fim ou retorno registrado; emergência/vacância com prova e dois representantes independentes, sem acesso/composição suficiente usa verificação restrita. Recusa motivada/revisão independente; alegação isolada não suspende; sem SLA inventado |
 | Eleição/conselho | Designação documentada por eleição, representante/substituto; proprietário temporário com início/fim e até 30 dias, prorrogação somente validada; revogar em conclusivo/cancelamento/expiração/substituição validada; sem acesso a gestão geral |
 | Dinheiro | Executor solicita troca de conta; segundo representante local habilitado e independente aprova, inclusive capacidade específica sub/conselho sem execução geral. Sem segundo, aguarda e conta vigente permanece. Baixa/cancelamento/devolução manual exige executor, motivo, prova, reautenticação e auditoria; preservar devoluções devidas e estornos. Sem Admin financeiro |
-| Julgamento/transição/atendimento | Sem julgador aguarda elegível, sem punição automática. Transição assistida verifica destino, transfere pendências/arquivos/histórico e revoga acessos na efetivação, sem alterar vigência comercial. Admin só verifica documentação restrita. E-mail técnico/comercial tem pessoa/endereço antes de disponibilizar; sem acesso de suporte ao Essencial ou reclamações/scores |
+| Julgamento/transição/atendimento | Sem julgador aguarda elegível, sem punição automática. Transição assistida verifica destino, transfere pendências/arquivos/histórico e revoga acessos na efetivação, sem mudar plano nem preço. Admin só verifica documentação restrita. E-mail técnico/comercial tem pessoa/endereço antes de disponibilizar; sem acesso ao condomínio |
 
 Persistência, sessões/RLS, proteção/retenção dos comprovantes, representação dos pedidos/aprovações/revisões, concorrência e revogação precisam da revisão técnica do recorte antes de implementar; contratos não podem executar troca de conta unilateral. Lote 4 respondido em 17/11/2026 (IN-01 A, IN-02 A); pacote técnico, G0 e liberação da base executável ainda pendentes. Perfil Manutenção retirado; empresas e chamados pelo síndico preservados.

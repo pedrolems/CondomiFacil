@@ -1,6 +1,6 @@
 # User Flows — CondomiFacil
 
-04/11/2026 · Atualizado em 28/12/2026 (solicitação do síndico, fluxo 4.2, textos e franquia, RM-22); antes, 27/12/2026 (último dia da substituição, fluxo 4.4, decisão D41; posse marcada e início da substituição, fluxo 4.4, decisões D32 e D33; cancelamento de mandato que ainda não começou, fluxo 4.4, decisão D31; motivos em lista fechada, vacância do síndico, encerramento de mandato e limite do contrato, fluxos 4.3 a 4.5, decisões D28 a D30; convite de primeiro acesso, fluxo 4.1, e datas e limite do contrato de locação, fluxo 4.5, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, fluxo 4.1, e textos de erro aprovados, fluxos 4.1, 4.3 e 4.5, decisões de Pedro de 26/12/2026; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: fluxos 4.1, 4.3 e 4.5; fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
+04/11/2026 · Atualizado em 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte da plataforma, decisão de Pedro de 29/12/2026); antes, 28/12/2026 (solicitação do síndico, fluxo 4.2, textos e franquia, RM-22); antes, 27/12/2026 (último dia da substituição, fluxo 4.4, decisão D41; posse marcada e início da substituição, fluxo 4.4, decisões D32 e D33; cancelamento de mandato que ainda não começou, fluxo 4.4, decisão D31; motivos em lista fechada, vacância do síndico, encerramento de mandato e limite do contrato, fluxos 4.3 a 4.5, decisões D28 a D30; convite de primeiro acesso, fluxo 4.1, e datas e limite do contrato de locação, fluxo 4.5, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, fluxo 4.1, e textos de erro aprovados, fluxos 4.1, 4.3 e 4.5, decisões de Pedro de 26/12/2026; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: fluxos 4.1, 4.3 e 4.5; fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
 
 ## 1. Objetivo e como ler
 
@@ -40,9 +40,9 @@ Este documento mapeia, passo a passo, cada ação principal de cada perfil do Co
 | 3.2 | Login e recuperação de senha | Todos | Abrir o app sem sessão | US-AC-04 |
 | 3.3 | Novo aceite e troca de unidade | Todos | Nova versão de termos; ter várias unidades | US-AC-02, US-AC-05 |
 | 3.4 | Trocar senha | Todos | Menu > Minha conta > Trocar senha | US-AC-07 |
-| 4.1 | Implantação e pré-cadastro | Administradora, Suporte | Novo condomínio | US-AD-01, US-AD-04, US-AD-05, US-AD-08 |
+| 4.1 | Implantação e pré-cadastro | Administradora | Novo condomínio | US-AD-01, US-AD-04, US-AD-05, US-AD-08 |
 | 4.2 | Solicitação do síndico | Síndico | Mudança em cadastro | US-AD-02 |
-| 4.3 | Mudança de morador e desligamento | Administradora, Suporte | Saída de alguém | US-AD-03, US-AD-09 |
+| 4.3 | Mudança de morador e desligamento | Administradora | Saída de alguém | US-AD-03, US-AD-09 |
 | 4.4 | Mandatos e substituição | Administradora, Síndico | Eleição, ausência ou renúncia | US-AD-06, US-AD-07 |
 | 4.5 | Locação e unidade desocupada | Administradora, Proprietário não residente | Contrato de locação | US-AD-10, US-AD-11 |
 | 5.1 | Fazer reserva | Morador | Querer usar uma área | US-RE-01 a US-RE-03, US-RE-05 |
@@ -70,7 +70,7 @@ Este documento mapeia, passo a passo, cada ação principal de cada perfil do Co
 | 12.1 | Pesquisa mensal | Morador | Mês aberto | US-PE-01, US-PE-02 |
 | 13.1 | Pagar a taxa condominial | Responsável financeiro | Cobrança emitida | US-FI-02, US-FI-03 |
 | 13.2 | Configurar cobrança, extras e inadimplência | Administradora, Síndico | Implantação ou atraso | US-FI-01, US-FI-04, US-FI-05 |
-| 13.3 | Controlar receitas e despesas | Administradora, Suporte | Pagamento recebido ou conta a lançar | US-FI-07 a US-FI-09 |
+| 13.3 | Controlar receitas e despesas | Administradora | Pagamento recebido ou conta a lançar | US-FI-07 a US-FI-09 |
 | 13.4 | Acompanhar as finanças do condomínio | Síndico, Subsíndico, Conselho fiscal | Conferência do mês | US-FI-07, US-FI-10 |
 | 14.1 | Notificações e direitos do titular (LGPD) | Todos | Preferência ou pedido | US-NO-01, US-LG-01 |
 | 18.1 | Consultar e filtrar relatórios | Administradora | Escolher condomínio e relatório | US-RL-01 |
@@ -83,7 +83,7 @@ Este documento mapeia, passo a passo, cada ação principal de cada perfil do Co
 Ninguém cria conta sozinho: a pessoa já foi pré-cadastrada e só ativa o acesso com um código enviado ao e-mail (RN-CD-01, RN-CD-02).
 
 - **Perfil:** todos.
-- **Pré-condição:** pré-cadastro feito pela administradora ou pelo suporte.
+- **Pré-condição:** pré-cadastro feito pela administradora.
 - **Resultado:** conta ativa, termos aceitos e tela inicial do perfil.
 
 ```mermaid
@@ -226,13 +226,12 @@ A pausa é a mesma do login (3.2): os erros de senha atual e de login contam jun
 
 ## 4. Administração do condomínio
 
-Nesta seção, "administradora" inclui a equipe de suporte da plataforma nos condomínios do plano Gestão + Suporte, conforme a regra de leitura das Regras de Negócio (seção 1).
 
 ### 4.1 Implantação e pré-cadastro
 
 A implantação segue uma ordem fixa, porque cada etapa depende da anterior: estrutura, conta bancária, pessoas e, por fim, regras.
 
-**Variante Essencial com autogestão — direção aceita em 17/11/2026 (AG-02 A, RN-CD-01):** sem autoridade previamente habilitada, a primeira identidade e representação da gestão são verificadas pelo Admin da plataforma em capacidade restrita. Aplicam-se os comprovantes por evento, validação independente, recusa motivada e revisão de RN 3.1. Operador será nomeado antes do primeiro condomínio oficial; até lá, somente dados fictícios, sem Pedro como Admin. A verificação não concede acesso ao conteúdo de gestão, reclamações ou scores nem usa Suporte no Essencial. O diagrama abaixo mantém a variante com administradora; não demonstra o procedimento inicial da autogestão já concluído.
+**Variante Essencial com autogestão — direção aceita em 17/11/2026 (AG-02 A, RN-CD-01):** sem autoridade previamente habilitada, a primeira identidade e representação da gestão são verificadas pelo Admin da plataforma em capacidade restrita. Aplicam-se os comprovantes por evento, validação independente, recusa motivada e revisão de RN 3.1. Operador será nomeado antes do primeiro condomínio oficial; até lá, somente dados fictícios, sem Pedro como Admin. A verificação não concede acesso ao conteúdo de gestão, reclamações ou scores. O diagrama abaixo mantém a variante com administradora; não demonstra o procedimento inicial da autogestão já concluído.
 
 **Conta no pré-cadastro (decisões de Pedro de 26/12/2026, RN-CD-01, RN-CD-21):** o pré-cadastro procura a conta pelo e-mail exato (normalizado) e a cria se não existir; conta existente é reaproveitada sem alterar nome nem outro dado dela; durante a carência do inquilino, dá para pré-cadastrar o proprietário, tenha ou não conta no app, sem torná-lo morador responsável.
 
@@ -243,7 +242,7 @@ A implantação segue uma ordem fixa, porque cada etapa depende da anterior: est
 
 ```mermaid
 flowchart TD
-    A(["Admin da plataforma cadastra o condomínio e o plano"]) --> B["Administradora cadastra blocos, portarias e unidades"]
+    A(["Admin da plataforma cadastra o condomínio e a modalidade"]) --> B["Administradora cadastra blocos, portarias e unidades"]
     B --> C["Cadastra a conta bancária do condomínio"]
     C --> C1{"Titular é o CNPJ do condomínio?"}
     C1 -->|"Não, pessoa física"| C2{"Titular aceitou o termo de responsabilidade?"}
@@ -284,40 +283,29 @@ flowchart TD
 | Condomínio sem subsíndico nem conselho fiscal | Alerta pendente no painel até cadastrar um membro do conselho | Cadastra o conselho | RN-VO-09 |
 | Área paga sem conta bancária | "Cadastre a conta bancária do condomínio antes de criar áreas pagas." | Cadastra a conta | RN-PG-03 |
 | Parâmetro fora da faixa | "Informe um valor entre [mínimo] e [máximo]." | Ajusta | RN 13, DS 13.4 |
-| Importação inicial no plano Gestão + Suporte | — (não conta na franquia) | — | RN-PL-03 |
 
 ### 4.2 Solicitação do síndico
 
-Com administradora ou Gestão + Suporte, o síndico não cadastra diretamente; ele envia uma solicitação, que a administradora ou o suporte autorizado atende ou recusa com motivo (RN-CD-06). No Essencial com autogestão, o síndico executa e o sub executa em substituição formal (AG-01 A, RN-PL-08), sem fila de suporte pago.
+Com administradora, o síndico não cadastra diretamente; ele envia uma solicitação, que a administradora atende ou recusa com motivo (RN-CD-06). No Essencial com autogestão, o síndico executa e o sub executa em substituição formal (AG-01 A, RN-PL-08), sem fila. Não há limite nem custo por solicitação (RN-PL-03).
 
 ```mermaid
 flowchart TD
     A(["Síndico abre Gestão > Solicitações"]) --> B["Escolhe incluir, alterar ou remover e preenche"]
-    B --> C{"Plano Gestão + Suporte?"}
-    C -->|"Sim"| D["Mostra: Restam N solicitações na franquia deste mês."]
-    D --> D1{"Franquia esgotada?"}
-    D1 -->|"Sim"| D2["Diálogo: Enviar solicitação extra?"]
-    D2 --> D3{"Enviar por R$ 15,00?"}
-    D3 -->|"Esperar o próximo mês"| E1(["Solicitação não enviada"])
-    D3 -->|"Enviar por R$ 15,00"| F
-    D1 -->|"Não"| F
-    C -->|"Não"| F["Solicitação pendente"]
-    F --> G{"Administradora ou suporte atende?"}
+    B --> F["Solicitação pendente"]
+    F --> G{"Administradora atende?"}
     G -->|"Atende"| H(["Concluída; síndico vê na lista"])
-    G -->|"Recusa com motivo"| E2(["Recusada; síndico vê o motivo na lista; não conta na franquia"])
+    G -->|"Recusa com motivo"| E2(["Recusada; síndico vê o motivo na lista"])
     classDef ok fill:#E8F5E9,stroke:#2E7D32,color:#0B1A44
     classDef erro fill:#FDECEC,stroke:#C62828,color:#0B1A44
     class H ok
-    class E1,E2 erro
+    class E2 erro
 ```
 
 | Situação | O que o usuário vê | Como sai | Regra |
 | --- | --- | --- | --- |
-| Franquia com saldo | "Restam N solicitações na franquia deste mês."; com uma só, "Resta 1 solicitação na franquia deste mês." | Envia em "Enviar solicitação" | RN-PL-05 |
-| Franquia esgotada (atendidas e pendentes) | "As N solicitações do mês já foram usadas ou estão pendentes. Esta pode custar R$ 15 na próxima fatura." Diálogo "Enviar solicitação extra?" | "Enviar por R$ 15,00" ou "Esperar o próximo mês" | RN-PL-05 |
 | Solicitação enviada | Aviso "Solicitação enviada." | Acompanha na lista, com o estado Pendente, Concluída ou Recusada | RF-AD-02 |
 | Lista vazia | "Nenhuma solicitação por aqui." | Envia a primeira | RF-AD-02 |
-| Atendimento (administradora ou suporte) | "Marcar como concluída" e "Recusar", com o campo "Motivo da recusa" | Conclui ou recusa uma única vez | RF-AD-03 |
+| Atendimento (administradora) | "Marcar como concluída" e "Recusar", com o campo "Motivo da recusa" | Conclui ou recusa uma única vez | RF-AD-03 |
 | Solicitação recusada | Motivo na lista; a notificação vem com o módulo de notificações | Corrige e envia de novo | RN-CD-06 |
 | Dados incompletos | Campo obrigatório destacado | Preenche | RF-AD-02 |
 
@@ -330,7 +318,7 @@ flowchart TD
 | Mudança de morador | Venda do imóvel, Mudança de endereço, Fim da locação, Cadastro errado, Outro |
 | Desligamento de funcionário | Pedido do funcionário, Dispensa, Fim do contrato com a empresa, Cadastro errado, Outro |
 
-**Variação transversal — Essencial com autogestão (13/11/2026; distribuição aprovada em 17/11/2026, AG-01 A/RN-PL-08):** os fluxos 4.1–4.5, 13.2 e 13.3 precisam funcionar sem administradora e sem Gestão + Suporte. Entrada por Gestão → Administração do condomínio; indicar "Essencial · Autogestão". Síndico executa cadastro, configuração e administração financeira; subsíndico executa durante substituição formal; conselho fiscal acompanha e fiscaliza, sem edição financeira. Não há delegação por atividade aprovada. Ação administrativa exige internet, função vigente e auditoria. Solicitação destinada à administradora passa a fila local, sem cobrar franquia de Gestão + Suporte. A designação eleitoral não autoriza cadastros, finanças ou concessão de funções. Fluxos antigos abaixo descrevem a variante com administradora; a variante local deve preservar as mesmas validações e privacidade. Operações sensíveis seguem RN-PG-01/RN-FI-29 e RN 3.1, sem reabrir a distribuição aprovada.
+**Variação transversal — Essencial com autogestão (13/11/2026; distribuição aprovada em 17/11/2026, AG-01 A/RN-PL-08):** os fluxos 4.1–4.5, 13.2 e 13.3 precisam funcionar sem administradora. Entrada por Gestão → Administração do condomínio; indicar "Essencial · Autogestão". Síndico executa cadastro, configuração e administração financeira; subsíndico executa durante substituição formal; conselho fiscal acompanha e fiscaliza, sem edição financeira. Não há delegação por atividade aprovada. Ação administrativa exige internet, função vigente e auditoria. Solicitação destinada à administradora passa a fila local. A designação eleitoral não autoriza cadastros, finanças ou concessão de funções. Fluxos antigos abaixo descrevem a variante com administradora; a variante local deve preservar as mesmas validações e privacidade. Operações sensíveis seguem RN-PG-01/RN-FI-29 e RN 3.1, sem reabrir a distribuição aprovada.
 
 ```mermaid
 flowchart TD
@@ -486,11 +474,11 @@ Rodada aprovada por Pedro: **1C, 8B e demais A**. Complementa fluxos 3.1, 4.1–
 | Primeira habilitação/recuperação | Solicitante apresenta identidade, condomínio e ata/termo do evento; contratação profissional inclui contrato/autorização → Admin restrito verifica → pede complemento ou recusa com motivo, sem poder provisório, ou habilita após validação. Contestação → revisão independente; mera alegação não suspende. Sem revisor, nova concessão contestada aguarda |
 | Mandato e ausência | Condutor competente não interessado registra resultado/posse; conflito/exceção → representante local independente e habilitado → sem elegível, Admin verifica documentos. Titular registra ausência com início/fim; retorno ou fim encerra substituição. Emergência/vacância → prova + dois representantes independentes do beneficiário; sem composição/acesso → Admin restrito. Nenhuma autovalidação |
 | Conselho/proprietário eleitoral | Conselho documenta representante e substituto por eleição; impedimento registrado habilita substituto. Proprietário designado recebe eleição identificada + validade até 30 dias; prorrogação exige nova validação. Conclusão, cancelamento, vencimento ou substituição validada revogam acesso; segundo turno não renova prazo automaticamente |
-| Sem gestor ou julgador | Sem gestor até posse → indicar tarefas administrativas aguardando responsável; continuam rotinas automáticas e eleição. Caso/recurso sem julgador imparcial → Aguardando atribuição + aviso; sem punição ou decisão automática pela espera e sem conteúdo protegido ao Suporte/Admin |
+| Sem gestor ou julgador | Sem gestor até posse → indicar tarefas administrativas aguardando responsável; continuam rotinas automáticas e eleição. Caso/recurso sem julgador imparcial → Aguardando atribuição + aviso; sem punição ou decisão automática pela espera e sem conteúdo protegido ao Admin |
 | Troca de conta | Executor solicita → representante local habilitado e independente aprova → efetivar alteração. Sem segundo representante → aguardar, mantendo recebimentos na conta vigente. Sub/conselho pode somente aprovar esta operação, sem execução financeira geral |
 | Baixa/cancelamento/devolução | Executor vigente → justificativa + evidência pertinente → nova autenticação → executar e auditar. Preservar automações, deveres de devolução, mês fechado/estorno e correção na origem |
-| Transição | Verificar autoridade solicitante e representação do destino → registrar vigência e entrega de filas, arquivos e histórico → efetivar e revogar acessos antigos. Sem autoridade → recuperar antes. Admin coordena verificação restrita; gestão competente valida entrega. Vigência comercial segue RN-PL-06/07 |
-| Atendimento Essencial | E-mail técnico/comercial → responsável definido antes da operação oficial → resposta técnica/comercial ou encaminhamento à recuperação restrita; sem execução administrativa, franquia, preço avulso ou acesso de Suporte ao Essencial |
+| Transição | Verificar autoridade solicitante e representação do destino → registrar vigência e entrega de filas, arquivos e histórico → efetivar e revogar acessos antigos. Sem autoridade → recuperar antes. Admin coordena verificação restrita; gestão competente valida entrega. Não muda plano nem preço |
+| Atendimento Essencial | E-mail técnico/comercial → responsável definido antes da operação oficial → resposta técnica/comercial ou encaminhamento à recuperação restrita; sem execução administrativa, preço avulso ou acesso ao condomínio |
 
 Não há prazo de atendimento presumido. Ausência de verificador independente impede concessão nova dependente; as regras não criam uma equipe disponível. Perfil Manutenção foi retirado; empresas e chamados permanecem sob gestão do síndico. As simulações do protótipo não comprovam segurança, persistência ou integração.
 
@@ -605,7 +593,7 @@ flowchart TD
 | Reserva já começou | Sem botão de cancelar | — | RN-CA-01 |
 | Chegou pelo atalho do push de lembrete | Detalhe da reserva com "Cancelar reserva"; vale o mesmo aviso de reembolso (integral com 12h ou mais de antecedência, igualdade incluída; com menos de 12h, sem reembolso). Cancelar não tira pontos | Confirma ou mantém | RN-RE-14, RN-CA-02, RN-CA-03 |
 
-**Decisão de 12/11/2026:** cancelamento pelo condomínio é executado pelo síndico, subsíndico em substituição, administradora ou suporte autorizado, com motivo obrigatório, autoria e auditoria. Aguardando pagamento também vira Cancelada pelo condomínio; sem recebimento, não há devolução. Recebimento posterior à expiração/cancelamento é registrado e abre pendência assistida, sem recuperar horário, reativar reserva ou devolver automaticamente.
+**Decisão de 12/11/2026:** cancelamento pelo condomínio é executado pelo síndico, subsíndico em substituição ou administradora, com motivo obrigatório, autoria e auditoria. Aguardando pagamento também vira Cancelada pelo condomínio; sem recebimento, não há devolução. Recebimento posterior à expiração/cancelamento é registrado e abre pendência assistida, sem recuperar horário, reativar reserva ou devolver automaticamente.
 
 ### 5.3 Reservas do dia, vistoria e não comparecimento
 
@@ -1180,7 +1168,7 @@ flowchart TD
 | Subsíndico | Síndico; se o síndico for parte da reclamação ou estiver em substituição, administradora; sem ela, conselho fiscal |
 | Administradora ou conselho fiscal | Sem recurso no app |
 
-Quem é parte da reclamação (reclamante ou alvo) nunca julga o recurso; sem julgador elegível e imparcial, o recurso aguarda atribuição com aviso da pendência, sem julgamento ou punição automática pela espera. Avisos de composição não revelam conteúdo do caso a quem não tem acesso; Suporte e Admin não recebem acesso a reclamações ou scores (RN-RC-14).
+Quem é parte da reclamação (reclamante ou alvo) nunca julga o recurso; sem julgador elegível e imparcial, o recurso aguarda atribuição com aviso da pendência, sem julgamento ou punição automática pela espera. Avisos de composição não revelam conteúdo do caso a quem não tem acesso; Admin não recebe acesso a reclamações ou scores (RN-RC-14).
 
 **Reversão (12/11/2026):** devolver apenas perda efetiva registrada. Exemplo: saldo 3, penalidade nominal 10, saldo 0; recurso aceito devolve 3 ao mesmo perfil, com teto 100 e movimento vinculado.
 
@@ -1223,7 +1211,7 @@ flowchart TD
 
 Só o síndico, ou o subsíndico em substituição, envia comunicados (RN-CO-01). Fora da substituição, o subsíndico sugere, e a sugestão sai em nome do síndico quando ele a envia (RN-CO-05). A única exceção é a conversa com o alvo de uma reclamação, que qualquer julgador inicia de dentro da reclamação (RN-CO-04).
 
-**Denúncia (12/11/2026):** destinatário autorizado revisa projeção protegida e escolhe Encerrar sem ação ou Ocultar conteúdo, com motivo/histórico. A ocultação retira o texto da exibição normal, preservando evidência restrita; não cria penalidade de score nem revela reclamante/avaliador. Encaminhar não concede acesso irrestrito à origem; suporte permanece excluído de reclamações e scores.
+**Denúncia (12/11/2026):** destinatário autorizado revisa projeção protegida e escolhe Encerrar sem ação ou Ocultar conteúdo, com motivo/histórico. A ocultação retira o texto da exibição normal, preservando evidência restrita; não cria penalidade de score nem revela reclamante/avaliador. Encaminhar não concede acesso irrestrito à origem; Admin permanece excluído de reclamações e scores.
 
 ## 11. Reuniões, votações e eleições
 
@@ -1311,9 +1299,9 @@ flowchart TD
 | --- | --- | --- | --- |
 | Candidatura fora do prazo | Botão "Candidatar-se" desabilitado: "Candidaturas encerradas em [data]." | — | RN-VO-13 |
 | Reeleição desligada | "O regimento deste condomínio não permite reeleição." | — | RN-VO-05 |
-| Nenhum candidato elegível | Resultado inconclusivo; responsável local e condomínio recebem encaminhamento | Tratamento pelo condomínio; administradora/suporte autorizado quando presentes, sem vencedor automático | RN-VO-07/13 |
+| Nenhum candidato elegível | Resultado inconclusivo; responsável local e condomínio recebem encaminhamento | Tratamento pelo condomínio; administradora quando presente, sem vencedor automático | RN-VO-07/13 |
 
-**Eleição regular (13/11/2026):** vale em qualquer plano: síndico em exercício; ausente/vago, subsíndico; sem ambos, conselho fiscal; sem todos, proprietário designado pelo condomínio, inclusive não residente, com permissão temporária restrita à eleição. Administradora presente e suporte autorizado, somente no Gestão + Suporte, também podem conduzir. Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano. Ações auditadas, votos secretos e resultado apenas ao encerramento. Encerramento definitivo revoga a permissão temporária; segundo turno permanece na mesma eleição. Segundo empate ou falta de elegível produz resultado inconclusivo encaminhado ao condomínio, sem vencedor automático. Comprovação de ausência, composição do conselho e concessão inicial da designação continuam a revisar. Esta decisão substitui a restrição de 12/11/2026.
+**Eleição regular (13/11/2026):** vale em qualquer plano: síndico em exercício; ausente/vago, subsíndico; sem ambos, conselho fiscal; sem todos, proprietário designado pelo condomínio, inclusive não residente, com permissão temporária restrita à eleição. Administradora presente também pode conduzir. Ações auditadas, votos secretos e resultado apenas ao encerramento. Encerramento definitivo revoga a permissão temporária; segundo turno permanece na mesma eleição. Segundo empate ou falta de elegível produz resultado inconclusivo encaminhado ao condomínio, sem vencedor automático. Comprovação de ausência, composição do conselho e concessão inicial da designação continuam a revisar. Esta decisão substitui a restrição de 12/11/2026.
 
 ## 12. Pesquisa mensal
 
@@ -1389,7 +1377,7 @@ flowchart TD
 | Gateway fora do ar, cobrança no prazo | "Pagamento indisponível agora. Tente de novo mais tarde; o vencimento continua em [data]." | Tenta depois | RN-FI-04 |
 | Gateway fora do ar, cobrança vencida | "Pagamento indisponível agora. Quando você pagar, o valor será atualizado com multa e juros até o dia do pagamento." | Tenta depois | RN-FI-06, RN-FI-08 |
 
-**Recebimento excepcional (12/11/2026):** pagamento após vencimento é Paga com atraso pelo instante efetivo, mesmo antes da rotina de atraso. Cobrança Cancelada permanece Cancelada; registra recebimento e pendência para administradora/suporte autorizado, sem reativar dívida. A tela distingue estado da cobrança e recebimento em análise.
+**Recebimento excepcional (12/11/2026):** pagamento após vencimento é Paga com atraso pelo instante efetivo, mesmo antes da rotina de atraso. Cobrança Cancelada permanece Cancelada; registra recebimento e pendência para a administradora, sem reativar dívida. A tela distingue estado da cobrança e recebimento em análise.
 
 ### 13.2 Configurar cobrança, cobranças extras e inadimplência
 
@@ -1425,7 +1413,7 @@ flowchart TD
 
 ### 13.3 Controlar receitas e despesas
 
-- **Perfil:** administradora (e suporte, no plano Gestão + Suporte). A tela é Finanças, no painel web (Design System, 11.15).
+- **Perfil:** administradora. A tela é Finanças, no painel web (Design System, 11.15).
 - **Pré-condição:** nenhuma; sem o módulo de cobrança, só não há receitas automáticas de cobrança (RN-FI-24).
 
 ```mermaid
@@ -1536,7 +1524,7 @@ Notificações obrigatórias: decisão de reclamação contra a pessoa e diverg�
 
 Dentro de Reserva, o interruptor opcional "Lembrete de reserva" (ligado por padrão) controla o push enviado 24h antes do início de reserva confirmada, ou às 21:00 da noite anterior quando esse horário cair entre 00:00 e 08:59 (fluxo 5.1, RN-RE-14).
 
-**LGPD e sessão (12/11/2026):** automatizar só procedimento definido; exceções aguardam operador autorizado ainda sem função/permissão definida. Não presumir suporte/admin como operador. Refresh com tolerância controlada a retry legítimo, definida por Pedro em 20/11/2026: reuso único do refresh anterior por 30 s enquanto o sucessor não foi usado; fora disso é replay e encerra a sessão (ADR-007, aceito com ressalvas). Retenção é por finalidade; não há prazo novo aprovado.
+**LGPD e sessão (12/11/2026):** automatizar só procedimento definido; exceções aguardam operador autorizado ainda sem função/permissão definida. Não presumir o admin como operador. Refresh com tolerância controlada a retry legítimo, definida por Pedro em 20/11/2026: reuso único do refresh anterior por 30 s enquanto o sucessor não foi usado; fora disso é replay e encerra a sessão (ADR-007, aceito com ressalvas). Retenção é por finalidade; não há prazo novo aprovado.
 
 ## 15. Mensagens de erro transversais
 
@@ -1558,7 +1546,7 @@ Ao mapear os fluxos, surgiram contradições e lacunas entre os documentos de pr
 | # | Problema encontrado | Decisão | Onde foi ajustado |
 | --- | --- | --- | --- |
 | D-01 | O alvo de uma reclamação era "funcionário ou unidade", mas a tabela de julgadores trata o síndico e o subsíndico como alvos, e o síndico profissional não tem unidade | O alvo pode ser um funcionário, uma unidade, o síndico ou o subsíndico | RN glossário, RN-RC-02, RF-RS-01, US-RS-01 |
-| D-02 | O suporte "tem as permissões da administradora", o que o faria julgar reclamações e ver scores, contradizendo "sem administradora, conselho fiscal" | O suporte age como administradora em cadastros, configurações e cobrança, mas não julga nem consulta reclamações e scores | RN 1, PRD perfis e notas da matriz |
+| D-02 | O suporte "tem as permissões da administradora", o que o faria julgar reclamações e ver scores, contradizendo "sem administradora, conselho fiscal" | O suporte age como administradora em cadastros, configurações e cobrança, mas não julga nem consulta reclamações e scores. Substituído em 29/12/2026: perfil Suporte retirado | RN 1, PRD perfis e notas da matriz |
 | D-03 | O recurso de uma decisão do subsíndico ia ao síndico mesmo quando o síndico era o alvo | Quem é parte da reclamação nunca julga o recurso (nova RN-RC-14) | RN 5.3, US-RS-05 |
 | D-04 | A decisão só era liberada depois da conversa, mas nada dizia o que fazer se o alvo não respondesse; a administradora e o conselho fiscal não podiam enviar comunicados | Decisão liberada com a resposta do alvo ou após 5 dias sem resposta (novo parâmetro); qualquer julgador inicia a conversa | RN-RC-04, RN-CO-04, RN 13, RF-RS-05, US-RS-02 |
 | D-05 | Reclamação de vistoria negada como falsa não tinha a quem penalizar | Sem penalidade, porque o reclamante é o condomínio | RN-RC-12 |
@@ -1566,16 +1554,16 @@ Ao mapear os fluxos, surgiram contradições e lacunas entre os documentos de pr
 | D-07 | Não estava definido o que acontece com pagamento de reserva recusado | Pode tentar de novo dentro do prazo de pagamento | RN-RE-03 |
 | D-08 | A conta bancária era "de reservas" no PRD, mas recebe também a taxa condominial; o módulo de cobrança não exigia conta | Conta única para reservas e taxa; o módulo só ativa com a conta cadastrada | RN-PG-01, RN-FI-01, RF-AD-08, US-AD-05 |
 | D-09 | A história do primeiro acesso mandava "procurar a administradora" para e-mail não cadastrado, o que revela se o e-mail existe; faltavam regras de senha, reenvio e login | Mensagem igual para os dois casos; reenvio após 60 s invalida o anterior; senha com 8 ou mais caracteres; 5 senhas erradas pausam o login por 15 min | RN-CD-02, RF-AC-01, SEG-04, US-AC-01 |
-| D-10 | "Todo usuário tem score" incluía administradora, suporte e admin da plataforma | Têm score moradores, síndicos (inclusive profissional), subsíndico e funcionários | RN 4, RN-SC-01 |
+| D-10 | "Todo usuário tem score" incluía administradora, suporte e admin da plataforma | Têm score moradores, síndicos (inclusive profissional), subsíndico e funcionários. Desde 29/12/2026 não há perfil Suporte | RN 4, RN-SC-01 |
 | D-11 | Faltas em reservas: a história dizia "perde 5 pontos quando é registrada", e as rotinas diziam "rotina diária"; a terceira falta não tinha regra | −5 a cada 2 faltas no trimestre, aplicado pela rotina diária | RN-RE-10, US-RE-06 |
 | D-12 | Encomenda registrada na unidade errada não tinha correção | A portaria corrige antes da retirada (nova RN-EN-06) | RN 9.1 |
 | D-13 | Votação sem quórum e empate em pauta não tinham resultado definido; a regra do empate parecia valer para pautas; o procurador era indicado "antes da votação", que já está aberta desde a convocação | Nova RN-VO-17 para quórum e empate; RN-VO-07 só para eleições; procurador indicado antes de a unidade votar | RN 10.2, RN 10.3, RF-VO-03 |
 | D-14 | Pagamento em duplicidade da taxa não tinha tratamento | Alerta à administradora, que devolve ou abate na próxima cobrança (nova RN-FI-19) | RN 12.1 |
-| D-15 | O responsável financeiro podia ser o proprietário não residente, mas não havia perfil para ele entrar no app | Novo perfil "Proprietário não residente", só com as cobranças da unidade (nova RN-CD-19); o PRD passa a ter 11 perfis | PRD 3, RN glossário, RN-SC-01 |
+| D-15 | O responsável financeiro podia ser o proprietário não residente, mas não havia perfil para ele entrar no app | Novo perfil "Proprietário não residente", só com as cobranças da unidade (nova RN-CD-19); o PRD passa a ter 11 perfis. Desde 29/12/2026 são 10 perfis | PRD 3, RN glossário, RN-SC-01 |
 | D-16 | A exclusão de conta do morador habilitado deixaria a unidade sem habilitado, o que RN-CD-04 proíbe | A administradora é avisada para definir o substituto; até lá, a unidade não vota (nova RN-CD-18) | RN 3 |
 | D-17 | Fim antecipado do mandato do síndico sem subsíndico não tinha regra | Revisão de 13/11: conselho ou, sem conselho, proprietário designado conduz eleição; administradora pode quando presente; funções do síndico sem titular até posse | RN-CD-13; RN-VO-13 |
 | D-18 | A denúncia de conteúdo ia sempre ao síndico, mesmo se o conteúdo fosse dele | Vai a quem julgaria uma reclamação contra o síndico | RN-RC-13 |
-| D-19 | Não estava claro se solicitação recusada contava na franquia | Não conta | RN-PL-03 |
+| D-19 | Não estava claro se solicitação recusada contava na franquia | Não conta. Substituído em 29/12/2026: não há franquia | RN-PL-03 |
 | D-20 | Os diagramas de estados e o fluxo da reclamação estavam como conteúdo incorporado quebrado | Estados viraram tabelas nas Regras, com os mesmos nomes do Design System (4.5), que ganhou "Cancelada" (reserva) e "Não compareceu" (visita); o PRD aponta para este documento | RN 5.5, RN 7.4, PRD 6, DS 4.5 e 18 |
 | D-21 | Pequenas divergências de texto | "Autorizado por interfone" com a mesma grafia em todos os documentos; RN-CD-03 inclui "Como funciona"; aviso sobre IDs não reaproveitados; parâmetros de cobrança formatados como código; reclamação decidida sem recurso encerrada pela rotina (nova RN-RC-15); painel de reclamações aberto a todo julgador (RF-RS-03). O escopo do MVP sem acordos de parcelamento e a métrica de cobrança no PRD foram corrigidos junto com o Design System | PRD 1, 2 e 4, RN 1, RN-CD-03, RN-VI-04, RN 13, RN 14 |
 | D-22 | O estado "Em atendimento" da limpeza não tinha gatilho | Botão opcional "Iniciar atendimento" no detalhe; "Concluir" no cartão vai de "Aberto" direto para "Concluído" | DS 11.2 |
@@ -1632,7 +1620,7 @@ MVP por decisão do Pedro. Rastreabilidade: RN-RL-01 a 08 → RF-RL-01 a 11 → 
 
 ### 18.1 Consultar e filtrar
 
-Administradora seleciona condomínio → Relatórios → tipo autorizado → filtros do catálogo → consultar → tabela, totais e gráficos agregados permitidos. A tela identifica período/base de data/fuso e referência de cálculo; mudar contexto limpa a consulta anterior. Busca direta passa pela mesma autorização. Suporte e outros perfis mantêm recortes legados, sem herdar o novo módulo.
+Administradora seleciona condomínio → Relatórios → tipo autorizado → filtros do catálogo → consultar → tabela, totais e gráficos agregados permitidos. A tela identifica período/base de data/fuso e referência de cálculo; mudar contexto limpa a consulta anterior. Busca direta passa pela mesma autorização. Outros perfis mantêm recortes legados, sem herdar o novo módulo.
 
 ### 18.2 Gerar e acompanhar
 

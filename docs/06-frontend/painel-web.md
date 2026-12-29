@@ -2,7 +2,7 @@
 
 **Autor do produto:** Pedro Lemos  
 **Data:** 14/11/2026  
-**Atualizado em:** 15/11/2026  
+**Atualizado em:** 29/12/2026  
 **Estado:** proposta de documentação para revisão; painel ainda não implementado.
 
 ## 1. Objetivo e decisões de escopo
@@ -86,16 +86,15 @@ Na tabela, `/:base` abrevia `/condominios/:condominioId`; não é um segmento li
 | Perfil | Escopo no painel | Limites |
 | --- | --- | --- |
 | Administradora | Condomínios aos quais está vinculada; cadastros, regras, cobrança, finanças, solicitações e reclamações conforme PRD | Consultar reclamação não significa poder julgar todos os casos. Não ganha acesso à rotina de visitantes/encomendas ou voto individual |
-| Suporte da plataforma | Atua somente no plano Gestão + Suporte, inclusive na condução eleitoral | Nunca consulta reclamações nem scores; relatórios não podem contornar essa vedação. Ausência de administradora no Essencial não concede acesso ao suporte |
-| Síndico morador ou profissional | Painel web permitido por RF-AC-06, com funções próprias de gestão | Com administradora/Gestão + Suporte, finanças em leitura e comentários; sem editar, fechar ou estornar. Dados individuais de cobrança seguem SEG-17 |
+| Síndico morador ou profissional | Painel web permitido por RF-AC-06, com funções próprias de gestão | Com administradora, finanças em leitura e comentários; sem editar, fechar ou estornar. Dados individuais de cobrança seguem SEG-17 |
 | Subsíndico | Funções próprias e ampliação durante substituição formal | Fora da substituição, não herda todo o painel do síndico. Substituição não autoriza julgar contra si nem ativar/desativar a própria substituição |
 | Conselho fiscal | Projeções já permitidas: finanças em leitura, comentários/exportação e casos atribuídos de julgamento | Não recebe edição financeira, cobrança individual ou acesso geral ao painel da administradora. Não se cria novo portal próprio por esta proposta |
-| Admin da plataforma | Seu painel de condomínios, planos e acessos de suporte | Não herda conteúdo do condomínio, relatórios administrativos nem finanças individuais |
+| Admin da plataforma | Seu painel de condomínios, modalidades e transições | Não herda conteúdo do condomínio, relatórios administrativos nem finanças individuais |
 | Morador, proprietário não residente, portaria e limpeza | Seus percursos próprios do produto | Sem acesso ao painel administrativo por conhecer uma URL. Proprietário não residente continua sem acesso à rotina do inquilino |
 
 No Essencial com autogestão, a distribuição fina dos poderes locais continua em revisão no registro 06. O desenho atual propõe execução pelo síndico/subsíndico em substituição e fiscalização pelo conselho; não liberar automaticamente todas as permissões da administradora ao detectar essa modalidade.
 
-O catálogo de relatórios novos da seção 4 é dirigido à administradora. Outros perfis mantêm os recortes de consulta e exportação já autorizados pelo produto. Um novo formato não concede a um perfil o direito de exportar um conjunto que antes só podia consultar. O suporte mantém os recursos existentes autorizados, sem receber automaticamente os novos relatórios deste catálogo; sua habilitação, assim como a de outros perfis, precisa de definição explícita.
+O catálogo de relatórios novos da seção 4 é dirigido à administradora. Outros perfis mantêm os recortes de consulta e exportação já autorizados pelo produto. Um novo formato não concede a um perfil o direito de exportar um conjunto que antes só podia consultar. A habilitação de outros perfis precisa de definição explícita.
 
 ### 3.2 Validação em cada camada
 
@@ -133,7 +132,7 @@ Todos os relatórios permitem consulta na tela por tabela; gráficos complementa
 
 **Avaliações:** somente os agregados de RF-CH-10/RN-CH-19. Sem comentário, identidade de quem avaliou, unidade, chamado ou local. RN-CH-20 define a exibição das próprias avaliações ao funcionário, incluindo o mínimo de 3; sua extensão aos agregados da administradora aparece como proposta técnica no contrato atual e precisa de validação específica, sem ser aceita por esta documentação. Não definir novo limiar nem transformar essa ressalva em acesso a dados individuais. Conclusão superada offline não entra na média vigente.
 
-**Reclamações:** o relatório gerencial não é um dossiê. Não inclui nomes, unidades, score, relatos, conversas, fotos ou sequência que identifique pessoas. O detalhe autorizado continua no módulo de reclamações. Filtros que permitam reidentificação por grupos pequenos precisam de revisão de privacidade antes da implementação. O suporte não acessa esse relatório.
+**Reclamações:** o relatório gerencial não é um dossiê. Não inclui nomes, unidades, score, relatos, conversas, fotos ou sequência que identifique pessoas. O detalhe autorizado continua no módulo de reclamações. Filtros que permitam reidentificação por grupos pequenos precisam de revisão de privacidade antes da implementação.
 
 **Reservas:** relatório agregado, sem identificar quem reservou, unidade ou rotina pessoal; calendário continua mostrando apenas Ocupado conforme o Design System. Consultas de cancelamento do contrato atual não representam o histórico completo de reservas. Esse relatório precisa de projeção própria autorizada; não buscar dados usando credenciais de morador/portaria.
 
@@ -225,7 +224,7 @@ Todos os contratos atuais ainda são propostas. A tabela distingue uma operaçã
 | Cobrança/inadimplência | `/v1/administradora/cobrancas`, `/inadimplencia` e `/cobrancas/exportacao` | Exportação legada é CSV; novos formatos em /relatorios; consistência histórica depende de validação |
 | Finanças | `/v1/administradora/financas/painel`, `/lancamentos`, `/meses`, `/exportacoes` e `/exportacoes/{exportacao_id}` | Entrada atual de exportação cobre CSV/PDF; XLSX e gráficos no catálogo /relatorios; endpoints legados mantêm formatos/permissões anteriores |
 | Atendimento | `/v1/administradora/avaliacoes-atendimento/funcionarios` e `/empresas` | Consulta/exportação em /relatorios; período de cálculo segue pendência específica |
-| Reclamações | Lista/detalhe de `/v1/administradora/reclamacoes` | Projeção agregada no contrato de relatórios; proibição de suporte preservada |
+| Reclamações | Lista/detalhe de `/v1/administradora/reclamacoes` | Projeção agregada no contrato de relatórios; proibição ao Admin da plataforma preservada |
 | Reservas | Operações específicas de cancelamento, incluindo `/v1/administradora/reservas-cancelaveis` | Não representa o histórico completo; usar contrato agregado de relatórios, sem rotina pessoal |
 | Comunicados/reuniões | Interfaces por perfil, especialmente `sindico.yaml` e operações eleitorais autorizadas | Não usar rotas do síndico para conceder à administradora funções ausentes na matriz |
 | Catálogo e acompanhamento geral | Exportações financeiras específicas já escritas | Catálogo, consulta por tipo e jobs gerais constam de /v1/administradora/relatorios e /relatorios/exportacoes; validar limites pendentes |

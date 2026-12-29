@@ -1,6 +1,6 @@
 # Arquitetura — CondomiFacil
 
-06/11/2026 · Atualizado em 25/11/2026 · @Pedro Lemos
+06/11/2026 · Atualizado em 29/12/2026 · @Pedro Lemos
 
 **Resumo:** arquitetura de referência do MVP: um app Expo (Android, iOS e web) falando com uma API NestJS modular sobre PostgreSQL compartilhado com Row Level Security, com tempo real por WebSocket, rotinas agendadas por condomínio, pagamentos por gateway com webhooks idempotentes e um modo offline restrito à portaria e à limpeza.
 
@@ -43,7 +43,6 @@ flowchart LR
         LIM["Funcionário de limpeza"]
         SIP["Síndico profissional"]
         ADM["Administradora"]
-        SUP["Suporte da plataforma"]
         APL["Admin da plataforma"]
     end
 
@@ -60,7 +59,6 @@ flowchart LR
     LIM --> CF
     SIP --> CF
     ADM --> CF
-    SUP --> CF
     APL --> CF
     CF <--> GW
     CF --> PUSH
@@ -122,7 +120,7 @@ flowchart TB
 | Componente | Responsabilidade | Origem |
 | --- | --- | --- |
 | App mobile (Expo) | Interface dos perfis de campo e de moradia; offline da portaria e da limpeza; câmera e compressão de fotos; push; armazenamento seguro de tokens | PRD 10; RF-AC-06 |
-| Web (React Native Web) | Painel da administradora, do suporte, do admin da plataforma e do síndico; mesmo código do app | PRD 10; RF-AC-06; DS 11.9 |
+| Web (React Native Web) | Painel da administradora, do admin da plataforma e do síndico; mesmo código do app | PRD 10; RF-AC-06; DS 11.9 |
 | API (NestJS) | Regras de negócio, autenticação, autorização, orquestração de pagamentos, auditoria; única porta de acesso aos dados | PRD 10 |
 | WebSocket | Lista da portaria em até 5 s (RNF-05) e edição de entrega esperada na hora (RN-EN-09) | PRD 10; RNF-05 |
 | Worker / jobs agendados | As 22 rotinas da RN seção 14, processamento assíncrono de webhooks, envio de push e e-mail | PRD 10; RN 14 |
@@ -144,7 +142,6 @@ flowchart TB
 | Conselho fiscal | App (finanças em leitura; julgamento de reclamações) | DS 12; RN-RC-03 |
 | Proprietário não residente | App | DS 12; RN-CD-19 |
 | Administradora | Web | RF-AC-06 |
-| Suporte da plataforma | Web | RF-AC-06 |
 | Admin da plataforma | Web ("Painel da plataforma") | PRD 3 |
 
 ## 3. Componentes em detalhe
@@ -246,7 +243,7 @@ sequenceDiagram
 - **Mesmo projeto Expo**, exportado como site estático (`expo export -p web`) e servido por CDN (Proposta). Painel lateral por perfil (DS 11.9): Visão geral, Unidades e moradores, Funcionários, Áreas e regras, Reclamações, Cobrança, Finanças, Comunicados, Reuniões, Solicitações, Configurações; Relatórios e Exportações apenas para administradora (RN-RL-01).
 - **Telas densas:** tabelas com cabeçalhos marcados, formulários de uma coluna (máx. 640), importação por planilha com prévia de erros, navegação só por teclado com anel de foco e "Pular para o conteúdo" (DS 11.9, RNF-12). O componente `DataTable` precisa de implementação específica para web (arquivo `.web.tsx`, com HTML semântico `<table>`), porque React Native puro não gera tabela semântica. Risco: é o ponto em que React Native Web mais "briga" com acessibilidade; incluir axe no CI da web (DS 14).
 - **Sessão na web (Proposta):** o refresh token vai em cookie `httpOnly`, `Secure`, `SameSite=Lax`, e o access token fica só em memória, porque a web não tem armazenamento seguro equivalente ao do aparelho. Evita roubo de token por XSS.
-- **Painel da plataforma:** mesmo cliente web, acessível só ao admin da plataforma, que não acessa dados de condomínios (seção 4.4). Detalhes do painel além de "condomínios, planos, suporte" são lacuna.
+- **Painel da plataforma:** mesmo cliente web, acessível só ao admin da plataforma, que não acessa dados de condomínios (seção 4.4). Detalhes do painel além de "condomínios, plano e transições" são lacuna.
 - Navegadores suportados: Chrome, Safari e Edge atuais (RNF-03).
 
 ### 3.3 API (NestJS)
@@ -276,7 +273,7 @@ sequenceDiagram
 | `lgpd` | Cópia e exclusão de dados | RF-LG; SEG-11 |
 | `auditoria` | Trilha append-only | SEG-08 |
 | `sync` (proposta dos diagramas 5.1) | Aplicar a fila offline e entregar delta ao aparelho | RN-OF-01 a 06, RN-CH-04; ADR-003, ADR-014 |
-| `plataforma` | Painel do admin: condomínios, planos, acessos de suporte | PRD 3 |
+| `plataforma` | Painel do admin: condomínios, modalidades e transições | PRD 3 |
 | `tempo-real` (mecanismo) | Gateway WebSocket | RNF-05 |
 | `rotinas` (mecanismo) | Agendador e jobs | RN 14 |
 
@@ -294,7 +291,7 @@ Nomes dos módulos são proposta; a lista exata de prefixos RF por épico está 
 
 #### 3.3.1 Autenticação: e-mail + código + senha
 
-**Decidido:** ninguém se cadastra sozinho; pré-cadastro pela administradora ou suporte (RF-AD-01, RN-CD-01). Primeiro acesso por **código de 6 dígitos** enviado ao e-mail, válido 15 min, 5 tentativas, reenvio após 60 s (o novo invalida o anterior), mesma resposta para e-mail cadastrado ou não, senha com no mínimo 8 caracteres, login pausado por 15 min após 5 senhas erradas (RF-AC-01, RN-CD-02, SEG-04). Senha com Argon2 ou bcrypt (SEG-04).
+**Decidido:** ninguém se cadastra sozinho; pré-cadastro pela administradora (RF-AD-01, RN-CD-01). Primeiro acesso por **código de 6 dígitos** enviado ao e-mail, válido 15 min, 5 tentativas, reenvio após 60 s (o novo invalida o anterior), mesma resposta para e-mail cadastrado ou não, senha com no mínimo 8 caracteres, login pausado por 15 min após 5 senhas erradas (RF-AC-01, RN-CD-02, SEG-04). Senha com Argon2 ou bcrypt (SEG-04).
 
 ```mermaid
 sequenceDiagram
@@ -385,7 +382,7 @@ A ação sem permissão "nem aparece" no cliente (UF 15), mas a API valida sempr
 | 20 | Fim de contrato de locação (aviso 30 dias antes; desativa após carência) | Diária, duas etapas: desativação na madrugada (00:00 a 06:00 local), aviso às 09:00 local | Por condomínio | RN-CD-21 |
 | 21 | Lembrete de reserva (push 24 h antes do início de reserva confirmada, antecipado para as 21:00 da noite anterior se esse horário cair entre 00:00 e 08:59 locais; usa `reserva.lembrete_antecedencia_horas`) | A cada 5 min | Por condomínio (parâmetro por condomínio); idempotente por reserva | RN-RE-14 |
 
-Também são temporais e fora da tabela: contagem mensal de solicitações de suporte (RF-AD-16), alerta de conselho fiscal ausente (RN-VO-09), segundo turno em até 7 dias (RN-VO-07), reabertura de chamado em 48 h (RN-CH-07), janela de avaliação de 7 dias (RN-CH-17), prazo de recurso de 7 dias (RN-RC-07). Proposta: tratá-los como jobs com atraso programado (`delay`) criados no momento do evento, em vez de varreduras.
+Também são temporais e fora da tabela: alerta de conselho fiscal ausente (RN-VO-09), segundo turno em até 7 dias (RN-VO-07), reabertura de chamado em 48 h (RN-CH-07), janela de avaliação de 7 dias (RN-CH-17), prazo de recurso de 7 dias (RN-RC-07). Proposta: tratá-los como jobs com atraso programado (`delay`) criados no momento do evento, em vez de varreduras.
 
 ### 3.6 Pagamentos
 
@@ -457,7 +454,7 @@ flowchart LR
 
 #### 3.9.1 Auditoria (SEG-08)
 
-**Decidido:** registrar julgamentos, recursos, alterações de score, regras, mandatos, substituições, conta bancária, lançamentos financeiros (criação, edição, exclusão, estorno) e fechamentos de mês (SEG-08); também cada acesso do suporte (SEG-13), registro de votos presenciais (RN-VO-11), ajuste de urgência (RN-CH-11), troca de morador habilitado (RN-CD-04), mudanças de parâmetro com valor antigo e novo (RN-GE-01) e execução de rotinas (RN 14).
+**Decidido:** registrar julgamentos, recursos, alterações de score, regras, mandatos, substituições, conta bancária, lançamentos financeiros (criação, edição, exclusão, estorno) e fechamentos de mês (SEG-08); também registro de votos presenciais (RN-VO-11), ajuste de urgência (RN-CH-11), troca de morador habilitado (RN-CD-04), mudanças de parâmetro com valor antigo e novo (RN-GE-01) e execução de rotinas (RN 14).
 
 **Proposta.**
 
@@ -472,10 +469,10 @@ O requisito é que **a identidade não possa vazar nem por bug de tela**. A estr
 
 | Dado | Quem pode ver a identidade | Mecanismo (Proposta) | Origem |
 | --- | --- | --- | --- |
-| Reclamante de uma reclamação | Julgador e administradora (não o suporte da plataforma) | Identidade em tabela própria `reclamacao_identidade` com RLS restrita ao julgador da reclamação e à administradora; a tabela de reclamação lida pelo alvo **não tem** coluna de autor; a API do alvo usa um DTO sem o campo e a consulta do alvo nunca faz junção com a tabela de identidade | RN-RC-01, RN-RC-10, SEG-07 |
+| Reclamante de uma reclamação | Julgador e administradora | Identidade em tabela própria `reclamacao_identidade` com RLS restrita ao julgador da reclamação e à administradora; a tabela de reclamação lida pelo alvo **não tem** coluna de autor; a API do alvo usa um DTO sem o campo e a consulta do alvo nunca faz junção com a tabela de identidade | RN-RC-01, RN-RC-10, SEG-07 |
 | Proprietário não residente | Só categoria, data, decisão e multa | Visão (view) específica | RN-RC-16 |
 | Semáforo do prazo | Não é visto pelo alvo | Campo calculado só no DTO do julgador | RN-RC-19 |
-| Score individual | Só o dono, com exceções (síndico: todos; julgador e administradora dentro da reclamação; administradora sobre funcionários; síndico e subsíndico sobre funcionários, sem administradora) | Endpoint único de score com tabela de regras de visibilidade; nenhum outro endpoint devolve score; suporte da plataforma sem permissão de banco nas tabelas de score e reclamação | RN-SC-02, SEG-07, RN-CD-16 |
+| Score individual | Só o dono, com exceções (síndico: todos; julgador e administradora dentro da reclamação; administradora sobre funcionários; síndico e subsíndico sobre funcionários, sem administradora) | Endpoint único de score com tabela de regras de visibilidade; nenhum outro endpoint devolve score; Admin da plataforma sem acesso às tabelas de score e reclamação | RN-SC-02, SEG-07 |
 | Reclamação gerada por vistoria | Reclamante é o condomínio | Identidade da reclamação aponta para o condomínio, nunca para quem fez a vistoria | RN-RC-12 |
 | Pesquisa mensal | Notas e comentários individuais só ao próprio funcionário, sem autor | Tabela de respostas **sem** `avaliador_id`; a unicidade "um avaliador, uma resposta por funcionário e mês" é garantida por um **identificador derivado** (HMAC com chave só do servidor sobre avaliador + funcionário + mês), que impede duplicar sem revelar quem é | RN-PE-08, RN-PE-09, RF-PE-04 |
 | Nota do setor | Só publicada com 2 ou mais funcionários avaliados | Regra aplicada no cálculo do fechamento (rotina 6), antes de gravar o que será exibido | RN-PE-08 |
@@ -511,7 +508,7 @@ Limite assumido (seção 9): com a unidade votando em momento próximo ao de out
 
 ### 3.11 Finanças do condomínio
 
-**Decidido (RN 12.3 e 12.4, RF-FI-17 a 24, SEG-18).** Controle gerencial, não contabilidade formal; regime de caixa; receitas de cobrança e reservas entram sozinhas e não se editam; despesas e "Outras receitas" lançadas pela administradora ou suporte; mês fecha sozinho no dia configurado (padrão 10) ou antes pela administradora; **mês fechado não edita, não exclui e não reabre**: correção só por estorno (lançamento de valor oposto, mesma categoria, ligado ao original, data no mês corrente, motivo obrigatório; original vira "Estornado"; estorno não se estorna). Data não futura nem em mês fechado; despesa exige fornecedor; valor maior que zero.
+**Decidido (RN 12.3 e 12.4, RF-FI-17 a 24, SEG-18).** Controle gerencial, não contabilidade formal; regime de caixa; receitas de cobrança e reservas entram sozinhas e não se editam; despesas e "Outras receitas" lançadas pela administradora; mês fecha sozinho no dia configurado (padrão 10) ou antes pela administradora; **mês fechado não edita, não exclui e não reabre**: correção só por estorno (lançamento de valor oposto, mesma categoria, ligado ao original, data no mês corrente, motivo obrigatório; original vira "Estornado"; estorno não se estorna). Data não futura nem em mês fechado; despesa exige fornecedor; valor maior que zero.
 
 **Proposta.**
 
@@ -554,7 +551,7 @@ O tenant é o **condomínio**. Isolamento obrigatório: RNF-11 ("dados de um con
 - **Toda tabela de tenant** tem `condominio_id uuid not null` e índice começando por ele. Chaves primárias UUID (v7, ordenável, Proposta).
 - **Chaves estrangeiras compostas** incluindo `condominio_id` (ex.: `reserva(condominio_id, unidade_id)` referencia `unidade(condominio_id, id)`). Impede, no banco, que uma linha de um condomínio aponte para registro de outro, mesmo com bug de aplicação.
 - **Tabelas de plataforma** (sem tenant): `plano`, `condominio`, `administradora`, `usuario` (identidade), `sessao`, `parametro_definicao`, valores padrão de plataforma.
-- **Tabelas de vínculo** (ponte): `vinculo_usuario_unidade` (usuário, condomínio, unidade, tipo: proprietário, inquilino, dependente, representante), `mandato` (síndico, subsíndico, síndico profissional, conselho fiscal; início e fim), `substituicao`, `administradora_condominio`, `acesso_suporte` (condomínio, plano, motivo).
+- **Tabelas de vínculo** (ponte): `vinculo_usuario_unidade` (usuário, condomínio, unidade, tipo: proprietário, inquilino, dependente, representante), `mandato` (síndico, subsíndico, síndico profissional, conselho fiscal; início e fim), `substituicao`, `administradora_condominio`.
 - Nomes de tabela são ilustrativos; o esquema real vem em `docs/04-banco-de-dados`.
 
 ### 4.3 Como o `condominio_id` entra na sessão
@@ -601,8 +598,7 @@ CREATE POLICY tenant ON visita
 | --- | --- | --- |
 | **Usuário em vários condomínios e várias unidades** | Identidade única (`usuario`); vínculos em `vinculo_usuario_unidade`. O app mostra **uma unidade ativa** por vez (seletor no topo). O cliente envia condomínio e unidade ativos; a API valida o vínculo e abre a transação com **um** condomínio. Trocar de unidade ou condomínio troca o contexto; cada unidade tem painel e métricas próprios. O regimento é aceito por condomínio (RF-AC-02). Dados offline são por usuário + condomínio (seção 4.8) | RN-CD-05, RF-AC-04 |
 | **Administradora com vários condomínios** | A administradora entra num painel web que lista seus condomínios (`administradora_condominio`). Ao abrir um, o contexto é daquele condomínio, como qualquer usuário. Telas que **agregam** vários condomínios (ex.: visão geral) fazem uma consulta por condomínio ou usam uma **visão `SECURITY DEFINER`** que recebe a lista de condomínios autorizados e valida cada um contra `administradora_condominio`; sem `BYPASSRLS` geral | RN 3; PRD 3 |
-| **Suporte da plataforma** | Papel de banco/perfil distinto. Só abre contexto em condomínios do plano **Gestão + Suporte** (verificado na tabela `acesso_suporte`/plano **na hora de abrir o contexto**). **Cada acesso é registrado** (quem, condomínio, quando, tela). Sem permissão nas tabelas de **reclamação e score** (privilégio `SELECT` não concedido ao papel e política que nega): o suporte "não julga nem consulta reclamações e não vê scores". Perde acesso quando vigora Essencial, com administradora ou autogestão (RN-PL-06) | RN-CD-16, SEG-13 |
-| **Admin da plataforma** | Atua só no painel da plataforma: papel com acesso às tabelas de plataforma (condomínio, plano, vínculo de suporte, parâmetros-padrão) e **sem acesso às tabelas de tenant**. Para suporte ao cliente, quem acessa dados do condomínio é o suporte da plataforma, com registro | PRD 3 |
+| **Admin da plataforma** | Atua só no painel da plataforma: papel com acesso às tabelas de plataforma (condomínio, parâmetros-padrão) e **sem acesso às tabelas de tenant**. Ninguém da plataforma opera dentro de um condomínio | PRD 3 |
 | **Jobs** | Cada job abre o contexto de um condomínio (fan-out). Jobs globais (ex.: expirar reservas) usam o papel de job com políticas explícitas que só enxergam o necessário, ou enumeram condomínios e processam um a um | seção 3.5 |
 | **Webhooks** | Endpoint grava só `evento_gateway` (papel mínimo); o processamento resolve o condomínio pela cobrança | seção 3.6 |
 | **Migrações** | Papel dono, fora da aplicação | seção 6.6 |
@@ -683,7 +679,7 @@ Obrigatórios no CI, bloqueiam o merge (reforçam RNF-11 e SEG-05; detalhe em `0
 | **Vazamento de contexto no pool** | Duas requisições em sequência na mesma conexão: a segunda não herda o contexto da primeira |
 | **API ponta a ponta** | Usuário de A acessa ID de recurso de B: resposta indistinguível de "não existe" (404), nunca 403 que confirme existência |
 | **Vínculos** | Usuário com vínculo em dois condomínios: cada contexto vê só o seu; cabeçalho de condomínio sem vínculo é recusado |
-| **Papéis** | Suporte sem plano Gestão + Suporte não abre contexto; suporte nunca lê reclamação ou score; admin da plataforma não lê tabela de tenant; conselho fiscal só lê finanças |
+| **Papéis** | Admin da plataforma não abre contexto de condomínio; admin da plataforma não lê tabela de tenant; conselho fiscal só lê finanças |
 | **Anonimato** | Para cada DTO sensível e para cada perfil, ausência dos campos de identidade (seção 3.9.2); limites mínimos (2 e 3) |
 | **WebSocket** | Entrada em sala de outro condomínio ou portaria é recusada; evento de A não chega a B |
 | **Arquivos** | URL assinado só para arquivo do próprio tenant; chave de outro tenant é recusada |
@@ -701,7 +697,7 @@ Obrigatórios no CI, bloqueiam o merge (reforçam RNF-11 e SEG-05; detalhe em `0
 | Tecnologia | Papel | Por quê | Alternativas consideradas | Risco |
 | --- | --- | --- | --- | --- |
 | React Native + TypeScript + **Expo** | App Android e iOS | Um código para as lojas e a web; atualização OTA; EAS cuida de build; equipe pequena (PRD 10) | Flutter; nativo duplo; PWA | Módulos nativos exigem *dev build* (o Expo Go não basta para SQLCipher, por exemplo); dependência do ecossistema Expo |
-| **React Native Web** (mesmo projeto Expo) | Painel web (administradora, suporte, plataforma, síndico) | Mesmo código e componentes; tokens e regras compartilhados (PRD 10; RF-AC-06) | Painel separado em Next.js/React | UI densa (tabelas, formulários, teclado) pede componentes específicos para web; acessibilidade a vigiar (RNF-12) |
+| **React Native Web** (mesmo projeto Expo) | Painel web (administradora, plataforma, síndico) | Mesmo código e componentes; tokens e regras compartilhados (PRD 10; RF-AC-06) | Painel separado em Next.js/React | UI densa (tabelas, formulários, teclado) pede componentes específicos para web; acessibilidade a vigiar (RNF-12) |
 | **Node.js + TypeScript + NestJS** | API, jobs, WebSocket | Estrutura modular, injeção de dependência, ecossistema; TypeScript compartilha tipos com o app (PRD 10) | Fastify puro; Go; Django | Opinionado; boilerplate; é preciso disciplina de módulos |
 | **PostgreSQL com RLS** | Banco principal e isolamento | Relacional, transações fortes, RLS nativa, restrição de exclusão para reservas (PRD 10; SEG-05) | MySQL (sem RLS nativa); banco por tenant | RLS mal escrita vaza dados ou degrada desempenho; mitigado por testes (seção 4.11) |
 | **WebSockets** | Tempo real da portaria | Latência baixa, RNF-05 (PRD 10) | SSE; *polling* | Escala de conexões e reconexão em rede móvel instável |
@@ -939,13 +935,13 @@ flowchart LR
 | SEG-04 | Senhas e códigos | Argon2id; código de 6 dígitos, 15 min, 5 tentativas, reenvio após 60 s, resposta igual para e-mail existente ou não; pausa de 15 min após 5 erros; comparação em tempo constante; limites por IP e e-mail | 3.3.1 |
 | SEG-05 | Isolamento entre condomínios | RLS forçada, `app_user` sem `BYPASSRLS`, contexto por transação, chave estrangeira composta | 4 |
 | SEG-06 | Sigilo do voto | `voto_registro` separado de `voto_conteudo` | 3.10 |
-| SEG-07 | Sigilo do score e do reclamante | Identidade em tabela separada, DTOs sem autor, endpoint único de score com regras, suporte sem acesso | 3.9.2 |
+| SEG-07 | Sigilo do score e do reclamante | Identidade em tabela separada, DTOs sem autor, endpoint único de score com regras, Admin da plataforma sem acesso | 3.9.2 |
 | SEG-08 | Auditoria | Tabela append-only gravada na mesma transação; gatilhos contra alteração | 3.9.1 |
 | SEG-09 | Dados offline | SQLCipher, chave no armazenamento seguro; cache apagado ao sair/trocar contexto/fim do dia, fila pendente protegida separadamente (RN-OF-06) (rotina 13 + verificação local) | 3.1.1, 4.8 |
 | SEG-10 | Retenção de visitantes | Rotina 14 (anonimização) usando `visitante.retencao_meses` (padrão 6, faixa 1 a 12); anonimiza campos pessoais mantendo contagens | 3.5 |
 | SEG-11 | Direitos do titular | Módulo `lgpd`: cópia dos dados por e-mail em até 15 dias (job, entrega por link expirável); exclusão com confirmação por senha, anonimização do histórico, votos e reclamações mantidos sem identificação; aviso à administradora se o usuário é morador habilitado, proprietário ou responsável financeiro (RN-CD-18) | 3.3, 6.9 |
 | SEG-12 | Pagamentos | Gateway certificado; checkout hospedado ou tokenização; nenhum dado de cartão na API, no banco ou nos logs | 3.6 |
-| SEG-13 | Acesso do suporte | Verificação do plano ao abrir contexto; registro de cada acesso; sem acesso a reclamações e scores | 4.4 |
+| SEG-13 | Retirado em 29/12/2026 (decisão de Pedro) | — | — |
 | SEG-14 | Contrato padrão | Documento jurídico; arquitetura reflete: dados sempre sob o condomínio (tenant), exportação e exclusão por condomínio | 4 |
 | SEG-15 | Termo para conta de pessoa física | Aceite registrado (versão, data) no cadastro da conta; bloqueio de ativação do gateway sem o aceite | 3.6 |
 | SEG-16 | Parecer jurídico antes do lançamento | Não é mecanismo técnico: é portão (marco 2) Pulado — Inacessível (17/11/2026): não bloqueia G0; obrigatório antes do primeiro dado real (piloto) e, portanto, antes do lançamento. **Pode mudar** reclamações, score e eleições; manter regras em parâmetros e dados (seção 4.9) para ajustar sem reescrever | 9 |
@@ -1059,16 +1055,16 @@ Nuvem e região do piloto (o MVP usa Supabase e Render gratuitos, ADR-004); CI/C
 | 3.3 API e módulos | RF-* por épico | RN-GE-01 a 03 | RNF-01 | SEG-02, SEG-05 | PRD 10; `04-historias-de-usuario.md` |
 | 3.3.1 Autenticação e autorização | RF-AC-01, RF-AC-02, RF-AC-03, RF-AD-01, RF-AD-13 | RN-CD-01, RN-CD-02, RN-CD-10 a 13, RN-CD-27, RN-CD-28 | — | SEG-03, SEG-04, SEG-17 | PRD 3; UF 3.1 a 3.3, 15 |
 | 3.4 Tempo real | RF-VI-01, RF-VI-03, RF-VI-04, RF-VI-10 | RN-VI-01, RN-VI-17, RN-EN-09 | RNF-05, RNF-10, RNF-17 | — | DS 14 |
-| 3.5 Rotinas | RF-RS-10, RF-VI-08, RF-EN-08, RF-AD-16, RF-AD-20, RF-FI-05, RF-FI-11, RF-FI-20, RF-FI-23 | RN seção 14 (22 rotinas) e as RN citadas na tabela | RNF-09 | SEG-10 | PRD 10 |
+| 3.5 Rotinas | RF-RS-10, RF-VI-08, RF-EN-08, RF-AD-20, RF-FI-05, RF-FI-11, RF-FI-20, RF-FI-23 | RN seção 14 (22 rotinas) e as RN citadas na tabela | RNF-09 | SEG-10 | PRD 10 |
 | 3.6 Pagamentos | RF-PG-01 a 04, RF-FI-07, RF-FI-09, RF-FI-10, RF-AD-08 | RN-PG-01 a 07, RN-CA-01 a 06, RN-RE-03, RN-RE-04, RN-FI-01, RN-FI-02, RN-FI-13, RN-FI-17, RN-FI-19, RN-FI-23 | RNF-01 | SEG-12, SEG-15, SEG-17 | UF 5.1, 5.2, 13.1, 13.2, 17 |
 | 3.7 Notificações | RF-NO-01, RF-EN-02, RF-EN-04, RF-FI-11 | RN-VI-17, RN-RC-10, RN-CH-18 | — | — | US-NO-01; DS 15 |
 | 3.8 Arquivos | RF-RE-08, RF-VO-09, RF-FI-10 | RN-CH-14, RN-FI-24, RN 8.4 | RNF-04 | SEG-01 | PRD 10; DS 16 |
-| 3.9.1 Auditoria | RF-AD-13 | RN-GE-01, RN-FI-15, RN-FI-19, RN-FI-27, RN-FI-28, RN-VO-11, RN-CH-11, RN-CD-04, RN-CD-12, RN-CD-16 | — | SEG-08, SEG-13 | RN 14 |
+| 3.9.1 Auditoria | RF-AD-13 | RN-GE-01, RN-FI-15, RN-FI-19, RN-FI-27, RN-FI-28, RN-VO-11, RN-CH-11, RN-CD-04, RN-CD-12 | — | SEG-08 | RN 14 |
 | 3.9.2 Anonimato | RF-PE-04 | RN-RC-01, RN-RC-10, RN-RC-12, RN-RC-16, RN-RC-19, RN-SC-02, RN-SC-12, RN-PE-08, RN-PE-09, RN-CH-19 a 21, RN-RE-05, RN-FI-30 | — | SEG-07, SEG-18 | DS 15 |
 | 3.10 Votações | RF-VO-01 a 11 | RN-VO-01 a 19, RN-FI-11, RN-GE-03 | — | SEG-06 | — |
 | 3.11 Finanças | RF-FI-17 a 24 | RN-FI-21 a 32 (12.3 e 12.4) | — | SEG-08, SEG-18 | UF 13.3, 13.4 |
 | Relatórios gerenciais no MVP (revisão 14/11/2026) | RF-RL-01 a 11 | RN-RL-01 a 08 | RNF-01 | SEG-05, SEG-08, SEG-17, SEG-18 | US-RL-01 a 03; UF 18; DS 11.18; painel-web.md |
-| 4 Multi-tenant (4.1 a 4.11) | RF-AD-07, RF-AD-17, RF-AC-04 | RN-CD-05, RN-CD-16, RN-CD-17, RN-PL-06, RN-GE-01 a 03, RN 13 | RNF-01, RNF-10, RNF-11, RNF-17 | SEG-05, SEG-09, SEG-13, SEG-14, SEG-17, SEG-18 | AGENTS.md (RLS por condomínio e unidade) |
+| 4 Multi-tenant (4.1 a 4.11) | RF-AD-07, RF-AD-17, RF-AC-04 | RN-CD-05, RN-CD-17, RN-GE-01 a 03, RN 13 | RNF-01, RNF-10, RNF-11, RNF-17 | SEG-05, SEG-09, SEG-14, SEG-17, SEG-18 | AGENTS.md (RLS por condomínio e unidade) |
 | 5 Stacks | RF-AC-06 | — | RNF-02, RNF-04, RNF-16, RNF-18 | SEG-12 | PRD 10; UF 17 |
 | 6 Ambientes | — | — | RNF-09, RNF-13, RNF-16, RNF-17, RNF-18 | SEG-01, SEG-02 | AGENTS.md (branches, regra de commit); UF 15 |
 | 7 Segurança e LGPD | RF-LG-01, RF-LG-02 | RN 8.4, RN-CD-18, RN-OF-06 | — | SEG-01 a SEG-18 | PRD 8 |
@@ -1086,13 +1082,13 @@ Observação: as listas de RF por épico são resumidas aqui; a cobertura comple
 
 Regra de produto de 13/11/2026, atualizada em 15/11/2026: ver `docs/01-produto/06-autogestao-e-conducao-eleitoral.md` e RN-PL-08/RN-VO-13.
 
-Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano.
+**Nota de 29/12/2026 (decisão de Pedro):** o plano Gestão + Suporte e o perfil Suporte da plataforma foram retirados. Fica um plano só, o Essencial, e ninguém da plataforma opera dentro de um condomínio ([registro 06, seção 2.2](../01-produto/06-autogestao-e-conducao-eleitoral.md)).
 
 **Impacto técnico neste documento (proposta a revisar):** separar modalidade de gestão do plano comercial e manter histórico de vigência; políticas de autorização por ação (Strategy), reutilizando serviços de domínio (Information Expert, baixo acoplamento) nas interfaces de síndico, conselho e comum; não atribuir o papel Administradora ao síndico para reutilizar DTOs. Persistir a concessão eleitoral com condomínio, eleição, proprietário, início/fim, origem da designação e revogação, sem prazo arbitrário, revalidando em cada leitura e ação; auditoria registra ações, nunca voto individual. As 82 operações propostas de `/v1/sindico/gestao/` cobrem cadastros/configurações, cobrança, conciliação e finanças, sem login de administradora. Modelo físico e campos dependem de validação; não há banco, migrações ou backend implementados. Esta atualização não aceita ADRs ou contratos inteiros.
 
 ## Relatórios gerenciais no MVP — 14/11/2026
 
-Escopo decidido: RN-RL-01 a 08 e RF-RL-01 a 11. Desenho técnico continua proposta. Interface HTTP da administradora consome módulo de relatórios com projeções mínimas por domínio e coordenador de exportação, sem copiar regras de cobrança/finanças. Novos relatórios não são herdados pelo suporte ou autogestão.
+Escopo decidido: RN-RL-01 a 08 e RF-RL-01 a 11. Desenho técnico continua proposta. Interface HTTP da administradora consome módulo de relatórios com projeções mínimas por domínio e coordenador de exportação, sem copiar regras de cobrança/finanças. Novos relatórios não são herdados pela autogestão.
 
 A consulta usa contexto autorizado e paginação; geração assíncrona é job sob demanda (não nova rotina diária), com solicitante, tenant, filtros normalizados, formato e referência consistente. Revalidar acesso no processamento e na entrega; gravar arquivo privado e auditar pedido/download. Objetos não ficam públicos. Retenção, concorrência, limites, consistência temporal e pequenos grupos dependem de validação.
 
@@ -1108,6 +1104,6 @@ Decisões de produto aprovadas e alinhadas: [registro de autogestão, seção 2.
 | Ausência/recuperação | Início/fim ou retorno registrado; emergência/vacância com prova e dois representantes independentes, sem acesso/composição suficiente usa verificação restrita. Recusa motivada/revisão independente; alegação isolada não suspende; sem SLA inventado |
 | Eleição/conselho | Designação documentada por eleição, representante/substituto; proprietário temporário com início/fim e até 30 dias, prorrogação somente validada; revogar em conclusivo/cancelamento/expiração/substituição validada; sem acesso a gestão geral |
 | Dinheiro | Executor solicita troca de conta; segundo representante local habilitado e independente aprova, inclusive capacidade específica sub/conselho sem execução geral. Sem segundo, aguarda e conta vigente permanece. Baixa/cancelamento/devolução manual exige executor, motivo, prova, reautenticação e auditoria; preservar devoluções devidas e estornos. Sem Admin financeiro |
-| Julgamento/transição/atendimento | Sem julgador aguarda elegível, sem punição automática. Transição assistida verifica destino, transfere pendências/arquivos/histórico e revoga acessos na efetivação, sem alterar vigência comercial. Admin só verifica documentação restrita. E-mail técnico/comercial tem pessoa/endereço antes de disponibilizar; sem acesso de suporte ao Essencial ou reclamações/scores |
+| Julgamento/transição/atendimento | Sem julgador aguarda elegível, sem punição automática. Transição assistida verifica destino, transfere pendências/arquivos/histórico e revoga acessos na efetivação, sem mudar plano nem preço. Admin só verifica documentação restrita. E-mail técnico/comercial tem pessoa/endereço antes de disponibilizar; sem acesso ao condomínio |
 
 Persistência, sessões/RLS, proteção/retenção dos comprovantes, representação dos pedidos/aprovações/revisões, concorrência e revogação precisam da revisão técnica do recorte antes de implementar; contratos não podem executar troca de conta unilateral. Lote 4 e liberação da base executável ainda pendentes. Perfil Manutenção retirado; empresas e chamados pelo síndico preservados.

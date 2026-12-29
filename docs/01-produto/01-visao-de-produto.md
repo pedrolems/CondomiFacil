@@ -29,9 +29,8 @@ O CondomiFacil atende condomínios de qualquer porte, verticais ou horizontais, 
 | --- | --- | --- |
 | Condomínio com administradora | A administradora cuida de cadastros e da parte administrativa; o síndico quer menos trabalho operacional | Essencial |
 | Condomínio sem administradora, em autogestão | Gestão local assume administração pelo app, sem contratar serviço administrativo da plataforma | Essencial (autogestão) |
-| Condomínio sem administradora que deseja serviço administrativo | Gestão local opta por apoio operacional da plataforma | Gestão + Suporte |
 | Administradoras | Atendem vários condomínios e querem padronizar a operação | Essencial, em volume |
-| Condomínio grande | Centenas ou milhares de unidades, várias torres e portarias, alto volume de visitantes e encomendas | Essencial ou Gestão + Suporte, na faixa de unidades correspondente |
+| Condomínio grande | Centenas ou milhares de unidades, várias torres e portarias, alto volume de visitantes e encomendas | Essencial, na faixa de unidades correspondente |
 
 **Personas**
 
@@ -64,14 +63,14 @@ O produto se diferencia por tratar convivência como parte da gestão, não só 
 1. **Score de conduta com recuperação.** Reclamações validadas e avaliações custam pontos; regularidade devolve. Score baixo tira o acesso a reservas gratuitas, o que dá consequência real à boa convivência.
 2. **Reclamações com processo justo.** O alvo não sabe quem reclamou, o julgador precisa conversar com ele antes de decidir, reclamações falsas punem quem reclamou e toda decisão tem recurso.
 3. **Transparência do síndico.** O score do síndico e a nota de cada setor são públicos para todos os moradores.
-4. **Escolha para quem não tem administradora.** O Essencial admite autogestão, com funções locais concentradas no síndico, subsíndico e conselho, quando existirem (RN-PL-08). No Gestão + Suporte, a equipe da plataforma faz cadastros e configurações, o que atende o condomínio, de qualquer porte, que hoje fica sem apoio.
+4. **Escolha para quem não tem administradora.** O Essencial admite autogestão, com funções locais concentradas no síndico, subsíndico e conselho, quando existirem (RN-PL-08).
 5. **Portaria que funciona sem internet.** Consulta e registro de visitantes offline, com sincronização e aviso de divergência.
 6. **Regras do jeito de cada condomínio.** Prazos, limites, pontos e valores configuráveis por condomínio e por área, sem desenvolvimento sob medida.
 7. **Dinheiro direto para o condomínio.** Pagamentos de reservas caem na conta do condomínio, com reembolso automático no prazo.
 
 ## Mercado e concorrência
 
-O mercado já tem apps consolidados para reservas, portaria e comunicação; nas descrições consultadas, nenhum destaca score de conduta, julgamento estruturado de reclamações ou um plano com suporte para condomínios sem administradora.
+O mercado já tem apps consolidados para reservas, portaria e comunicação; nas descrições consultadas, nenhum destaca score de conduta ou julgamento estruturado de reclamações.
 
 | App | Destaques publicados | Porte publicado |
 | --- | --- | --- |
@@ -90,16 +89,16 @@ Fontes: [QuintoAndar Guias, atualizado em 25/04/2026](https://www.quintoandar.co
 
 A receita é uma assinatura mensal por condomínio, cobrada por faixa de unidades; a infraestrutura custa cerca de R$ 17 a R$ 28 por condomínio por mês com 100 clientes.
 
-| Faixa de unidades | Essencial | Gestão + Suporte | Solicitações incluídas por mês (Gestão + Suporte) |
-| --- | --- | --- | --- |
-| Até 30 | R$ 99/mês | R$ 249/mês | 10 |
-| 31 a 80 | R$ 179/mês | R$ 329/mês | 10 |
-| 81 a 150 | R$ 299/mês | R$ 449/mês | 10 |
-| 151 a 300 | R$ 499/mês | R$ 649/mês | 25 |
-| 301 a 600 | R$ 799/mês | R$ 949/mês | 50 |
-| Acima de 600 | Sob consulta | Sob consulta | Sob consulta |
+| Faixa de unidades | Essencial |
+| --- | --- |
+| Até 30 | R$ 99/mês |
+| 31 a 80 | R$ 179/mês |
+| 81 a 150 | R$ 299/mês |
+| 151 a 300 | R$ 499/mês |
+| 301 a 600 | R$ 799/mês |
+| Acima de 600 | Sob consulta |
 
-Unidade é cada imóvel privativo do condomínio: apartamento, casa ou sala comercial; áreas comuns, vagas de garagem e depósitos não contam. No Gestão + Suporte, cada solicitação além da franquia da faixa custa R$ 15. Taxas de boleto, Pix e cartão das reservas e da cobrança condominial são pagas pelo condomínio, descontadas do valor recebido.
+Unidade é cada imóvel privativo do condomínio: apartamento, casa ou sala comercial; áreas comuns, vagas de garagem e depósitos não contam. O preço é o mesmo com administradora e em autogestão. Taxas de boleto, Pix e cartão das reservas e da cobrança condominial são pagas pelo condomínio, descontadas do valor recebido.
 
 **Custo de infraestrutura estimado**
 
@@ -147,7 +146,6 @@ O maior risco é jurídico: score e reclamações nominais expõem pessoas, e pr
 | Score e reclamações vistos como exposição ou assédio | Processos contra o condomínio e rejeição do produto | Parecer jurídico antes do lançamento; regras publicadas no app; score individual privado | SEG-16, RF-AC-07, RN-SC-02 |
 | Baixa adesão de moradores e porteiros | O app vira mais um canal, e o WhatsApp continua | Onboarding guiado, modo de treinamento da portaria e tarefas em até 3 toques | RF-AC-08, RF-VI-12, RNF-15 |
 | Síndico usar penalidades para retaliar | Perda de confiança no processo | Conversa obrigatória com o alvo, motivo obrigatório na negativa, recurso e visibilidade da administradora | RN-RC-04, RN-RC-05, RN-RC-07, RN-RC-08 |
-| Custo do plano Gestão + Suporte maior que a receita | Plano deficitário | Contador de solicitações, franquia mensal por faixa de unidades e cobrança do excedente | RF-AD-16, RN-PL-03 a RN-PL-05 |
 | Concorrentes copiarem o score | Diferencial perde força | Ganhar escala no segmento sem administradora e evoluir com dados do piloto | Estratégia comercial, fora do produto |
 | Falha de sincronização na portaria | Entradas indevidas ou registros perdidos | Aviso de divergência ao porteiro, confirmação por interfone e testes automatizados do modo offline | RF-VI-11, RN-OF-04, RNF-16 |
 | Dólar alto encarecer a infraestrutura | Margem menor | Limites de gasto com alertas e revisão anual de preços | RNF-18, RN-PL-07 |

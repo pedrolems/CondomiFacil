@@ -1,6 +1,6 @@
 # Segurança — CondomiFacil
 
-**Data:** 14/11/2026. **Atualizado em:** 28/12/2026. **Estado:** proposta para revisão de Pedro Lemos.
+**Data:** 14/11/2026. **Atualizado em:** 29/12/2026. **Estado:** proposta para revisão de Pedro Lemos.
 
 O projeto está na fase de Design: ainda não há backend, aplicativo, banco ou controles de produção implementados. Este documento consolida os requisitos existentes e propõe sua aplicação na autenticação, autorização, isolamento entre condomínios, criptografia, gestão de segredos, limitação de requisições e resposta a incidentes. Não comprova conformidade, não aceita ADRs nem altera permissões de produto.
 
@@ -43,7 +43,7 @@ Fronteiras a verificar: cliente → API; API → banco; API/worker → Storage e
 
 ### 3.1 Regras vigentes de acesso e recuperação
 
-Ninguém se cadastra sozinho. RN-CD-01 prevê pré-cadastro pela administradora, equipe autorizada no Gestão + Suporte ou responsável administrativo local no Essencial com autogestão; o procedimento para habilitar a primeira gestão ainda depende de definição. Não conceder autoatribuição de função para preencher essa lacuna.
+Ninguém se cadastra sozinho. RN-CD-01 prevê pré-cadastro pela administradora ou responsável administrativo local no Essencial com autogestão; o procedimento para habilitar a primeira gestão ainda depende de definição. Não conceder autoatribuição de função para preencher essa lacuna.
 
 | Controle | Regra vigente |
 | --- | --- |
@@ -86,11 +86,10 @@ A sequência proposta segue o guia da API: autenticar sessão; validar condomín
 | Morador com várias unidades | Exigir unidade ativa nas ações dependentes dela; score pertence ao vínculo/episódio de moradia, sem somar imóveis |
 | Subsíndico | Poderes próprios fora da substituição; função ampliada somente durante substituição formal, sem poder ativar/desativar a própria substituição |
 | Administradora | Usuário da organização e vínculo contratual vigentes por condomínio; sem acesso geral por pertencer à carteira |
-| Suporte | Só Gestão + Suporte, com acesso registrado; sem reclamações/scores; troca para Essencial retira o acesso |
 | Admin da plataforma | Operações de plataforma e verificação documental restrita de implantação/recuperação/exceções/transição conforme registro 06, seção 2.1; sem superusuário operacional ou Admin financeiro. Quarentena do gateway é exceção delimitada |
 | Proprietário não residente | Projeções próprias da unidade; sem rotina nem score do inquilino |
 | Autogestão | Não atribuir perfil Administradora à gestão local; distribuição e procedimentos de produto aprovados no registro 06, seção 2.1; desenho técnico e evidências pendentes |
-| Condução eleitoral | RN-VO-13: síndico; ausente/vago, subsíndico; sem ambos, conselho fiscal; sem todos, proprietário designado (temporário, restrito à eleição); administradora vinculada também pode. Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano |
+| Condução eleitoral | RN-VO-13: síndico; ausente/vago, subsíndico; sem ambos, conselho fiscal; sem todos, proprietário designado (temporário, restrito à eleição); administradora vinculada também pode. |
 
 Revalidar concessões temporárias e condições eleitorais em cada leitura/ação; nenhuma pessoa se autoconcede acesso. A condução não dá gestão geral, reclamações ou finanças. Resultados só após encerramento. Designação, representação do conselho, ausência/vacância e revogação permanecem dependências antes do código.
 
@@ -141,7 +140,7 @@ A criptografia não amplia leitura: DTOs e papéis continuam restritos mesmo qua
 
 Voto tem registro de participação separado do conteúdo (SEG-06). O ADR-009 reconhece limites de correlação por quem acesse banco/horários; a proposta não prova sigilo criptográfico contra administrador do banco. A revisão jurídica/técnica continua necessária. Não copiar opção individual para auditoria, exportação ou “meus dados”.
 
-Score segue RN-SC-02 e exceções específicas, sem julgamento público; identidade do reclamante nunca é enviada ao alvo. Suporte não acessa reclamações/scores. Hash, HMAC ou troca de nome não comprovam anonimização irreversível: revisar relações, texto livre, anexos e metadados conforme a política de acesso.
+Score segue RN-SC-02 e exceções específicas, sem julgamento público; identidade do reclamante nunca é enviada ao alvo. Admin da plataforma não acessa reclamações/scores. Hash, HMAC ou troca de nome não comprovam anonimização irreversível: revisar relações, texto livre, anexos e metadados conforme a política de acesso.
 
 SEG-10 fixa anonimização de visitantes após seis meses, com parametrização prevista nas RN e seus limites legais a validar. SEG-11 prevê pedidos de acesso/exclusão pelo app: aplicar procedimento por finalidade e preservar dados protegidos de terceiros. Retenção de arquivos, logs, auditoria, exportações e quarentena não tem prazo universal definido. Não adotar guarda eterna nem eliminar evidência indiscriminadamente; registrar decisão jurídica e operacional antes de produção.
 
@@ -201,7 +200,7 @@ Complementar com validação estrita de entrada, limites de corpo, CORS restrito
 
 ## 8. Auditoria, detecção e evidências
 
-SEG-08 exige auditoria de julgamentos, recursos, score, regras, mandatos, substituições, conta bancária, lançamentos e fechamentos. RN-RL-06/07 acrescentam solicitação e acesso a relatórios; SEG-13 exige registro de acesso do suporte.
+SEG-08 exige auditoria de julgamentos, recursos, score, regras, mandatos, substituições, conta bancária, lançamentos e fechamentos. RN-RL-06/07 acrescentam solicitação e acesso a relatórios.
 
 A arquitetura propõe trilha append-only gravada com o efeito de negócio, com mecanismos contra alteração. Registrar ator humano/sistema, função efetiva, contexto, ação, recurso, instante e correlação; antes/depois somente dos campos permitidos. Não copiar senha, token, voto, identidade protegida, salário individual ou conteúdo completo do relatório. Identificadores de correlação também recebem acesso e retenção restritos.
 
@@ -289,7 +288,7 @@ Estes cenários orientam a futura estratégia de qualidade; nenhum teste de apli
 | Usuário altera condomínio/unidade/ID por URL, cabeçalho ou corpo | Sem leitura, escrita ou confirmação de recurso de outro escopo |
 | Conexão de pool passa do tenant A para B; contexto ausente | Nenhum resíduo de A; ausência de contexto falha fechada |
 | Criação/atualização tenta referenciar unidade de outro tenant | Recusa por aplicação e integridade/política do banco |
-| Consulta com mesmo tenant, função errada ou mandato encerrado | Sem dados nem capacidade antiga; suporte sem reclamação/score e sem acesso no Essencial |
+| Consulta com mesmo tenant, função errada ou mandato encerrado | Sem dados nem capacidade antiga; Admin da plataforma sem conteúdo de gestão, reclamação ou score |
 | Substituição/concessão eleitoral muda durante sessão/job | Revalidação vigente; proprietário temporário sem gestão geral e sem resultado parcial |
 | Exportação fica pronta e vínculo é revogado; outro solicitante conhece job | Sem acesso a metadados/arquivo; endpoint comum não contorna a restrição |
 | Revisão de arquivos gerados e notificações | Ausência de campos ocultos/proibidos e autoria protegida; fórmulas/texto/SVG tratados com segurança |
@@ -332,7 +331,7 @@ Pendências bloqueiam a parte correspondente do desenho/implementação; não si
 | SEG-10 | Seção 5.2: anonimização de visitantes | RN de visitantes; MER/política de retenção |
 | SEG-11 | Seções 5.2 e 9.5: direitos, terceiros e restauração | RF-LG-01/02; política de acesso 7; operador excepcional pendente |
 | SEG-12 | Seções 2 e 6: dados de cartão fora da API/banco/logs, integração pelo gateway | PRD 8; ADR-002 e integrações; fluxo hospedado/tokenizado a validar |
-| SEG-13 | Seções 4.1 e 8: plano, escopo e registro do suporte | RN-PL-06/08; política de acesso; sem reclamações/scores |
+| SEG-13 | Retirado em 29/12/2026 (decisão de Pedro) | — |
 | SEG-14 | Seções 9.1/9.4 e 11: controlador, operadora e coordenação | Contrato e validação jurídica pendentes |
 | SEG-15 | Seções 6 e 11: conta recebedora e termos | PRD 8; termo versionado de responsabilidade de pessoa física e KYC dependem de revisão jurídica e gateway |
 | SEG-16 | Seções 5.2, 9.4 e 11: parecer e limites do documento | Pulado — Inacessível (17/11/2026): não bloqueia G0; obrigatório antes do primeiro dado real (piloto), conforme roadmap. Pacote preparado em 16/11/2026 |
@@ -358,6 +357,6 @@ Decisões de produto aprovadas e alinhadas: [registro de autogestão, seção 2.
 | Ausência/recuperação | Início/fim ou retorno registrado; emergência/vacância com prova e dois representantes independentes, sem acesso/composição suficiente usa verificação restrita. Recusa motivada/revisão independente; alegação isolada não suspende; sem SLA inventado |
 | Eleição/conselho | Designação documentada por eleição, representante/substituto; proprietário temporário com início/fim e até 30 dias, prorrogação somente validada; revogar em conclusivo/cancelamento/expiração/substituição validada; sem acesso a gestão geral |
 | Dinheiro | Executor solicita troca de conta; segundo representante local habilitado e independente aprova, inclusive capacidade específica sub/conselho sem execução geral. Sem segundo, aguarda e conta vigente permanece. Baixa/cancelamento/devolução manual exige executor, motivo, prova, reautenticação e auditoria; preservar devoluções devidas e estornos. Sem Admin financeiro |
-| Julgamento/transição/atendimento | Sem julgador aguarda elegível, sem punição automática. Transição assistida verifica destino, transfere pendências/arquivos/histórico e revoga acessos na efetivação, sem alterar vigência comercial. Admin só verifica documentação restrita. E-mail técnico/comercial tem pessoa/endereço antes de disponibilizar; sem acesso de suporte ao Essencial ou reclamações/scores |
+| Julgamento/transição/atendimento | Sem julgador aguarda elegível, sem punição automática. Transição assistida verifica destino, transfere pendências/arquivos/histórico e revoga acessos na efetivação, sem mudar plano nem preço. Admin só verifica documentação restrita. E-mail técnico/comercial tem pessoa/endereço antes de disponibilizar; sem acesso ao condomínio |
 
 Persistência, sessões/RLS, proteção/retenção dos comprovantes, representação dos pedidos/aprovações/revisões, concorrência e revogação precisam da revisão técnica do recorte antes de implementar; contratos não podem executar troca de conta unilateral. Lote 4 e liberação da base executável ainda pendentes. Perfil Manutenção retirado; empresas e chamados pelo síndico preservados.

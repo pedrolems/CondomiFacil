@@ -2,7 +2,7 @@
 
 **Estado:** Proposta para validação por Pedro Lemos.
 
-**Data:** 12/11/2026. **Atualizado em:** 20/11/2026.
+**Data:** 12/11/2026. **Atualizado em:** 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte: S05, S33, E11 e textos ligados); antes, 20/11/2026.
 
 **Escopo:** comportamento do MVP, documentado antes do código. Não existe backend, banco ou integração implementada. Este documento não aceita ADRs, altera regras ou transforma simulações do protótipo em operações reais.
 
@@ -28,9 +28,9 @@
 <a id="leitura"></a>
 ## 1. Leitura e fontes
 
-**Regra de produto de 13/11/2026, atualizada em 15/11/2026:** ver `docs/01-produto/06-autogestao-e-conducao-eleitoral.md` e RN-PL-08/RN-VO-13. Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano.
+**Regra de produto de 13/11/2026, atualizada em 15/11/2026:** ver `docs/01-produto/06-autogestao-e-conducao-eleitoral.md` e RN-PL-08/RN-VO-13. Em 29/12/2026 o plano Gestão + Suporte e o perfil Suporte foram retirados (seção 2.2 do registro): ninguém da plataforma opera dentro de condomínio.
 
-**Impacto nestes diagramas (13/11/2026):** nas sequências de cadastro, configuração, cobrança, conciliação e finanças, executor administrativo autorizado significa administradora vinculada, suporte no Gestão + Suporte, ou gestão local no Essencial autogestão (RN-PL-08/RN-FI-29). A distribuição síndico executor/substituto/conselho fiscalizador é proposta a revisar, sem poder irrestrito do conselho. O caminho por solicitações S05 continua para condomínio com administradora/Gestão + Suporte; na autogestão a gestão local executa em interface própria, sem franquia administrativa. A primeira habilitação, mudança de mandato/substituição e concessão eleitoral permanecem lacunas de autorização; não se concedem por analogia.
+**Impacto nestes diagramas (13/11/2026):** nas sequências de cadastro, configuração, cobrança, conciliação e finanças, executor administrativo autorizado significa administradora vinculada ou gestão local no Essencial autogestão (RN-PL-08/RN-FI-29). A distribuição síndico executor/substituto/conselho fiscalizador é proposta a revisar, sem poder irrestrito do conselho. O caminho por solicitações S05 continua para condomínio com administradora; na autogestão a gestão local executa em interface própria, sem fila. A primeira habilitação, mudança de mandato/substituição e concessão eleitoral permanecem lacunas de autorização; não se concedem por analogia.
 
 ### 1.1 Classificação
 
@@ -123,7 +123,7 @@ sequenceDiagram
     end
 ```
 
-**Falhas e privacidade:** sessão inválida não abre tenant; falta de contexto falha fechada. A verificação de estado/concorrência é repetida dentro da transação. Auditoria é append-only e não copia identidade protegida, voto, senha ou cartão para logs. Suporte exige plano e autorização local vigentes e registro de acesso; nunca lê reclamações ou scores. Admin da plataforma não é superusuário operacional. Repetição HTTP com mesma chave/carga devolve resultado estável, conforme o contrato; retenção das chaves ainda pendente.
+**Falhas e privacidade:** sessão inválida não abre tenant; falta de contexto falha fechada. A verificação de estado/concorrência é repetida dentro da transação. Auditoria é append-only e não copia identidade protegida, voto, senha ou cartão para logs. Admin da plataforma não é superusuário operacional. Repetição HTTP com mesma chave/carga devolve resultado estável, conforme o contrato; retenção das chaves ainda pendente.
 
 <a id="acesso"></a>
 ## 4. Acesso e administração
@@ -131,7 +131,7 @@ sequenceDiagram
 <a id="s02"></a>
 ### S02 — Pré-cadastro individual ou importado e convite
 
-**Objetivo:** preparar pessoas e vínculos antes do primeiro acesso. **Pré:** condomínio/plano cadastrados e executor administrativo legitimado; estrutura de blocos, portarias e unidades disponível. **Pós:** pré-cadastro consistente e convite encaminhado; importação inicial não consome franquia. **Fontes:** RN-CD-01/04/17/20/24, RN-PL-03; RF-AD-01/04/17; US-AD-01/08/10; UF 4.1; [API administradora][oa-adm] (`administradoraPreCadastrarPessoa`, `administradoraPreCadastrarEmLote`); [tela admin][p-admin].
+**Objetivo:** preparar pessoas e vínculos antes do primeiro acesso. **Pré:** condomínio/plano cadastrados e executor administrativo legitimado; estrutura de blocos, portarias e unidades disponível. **Pós:** pré-cadastro consistente e convite encaminhado. **Fontes:** RN-CD-01/04/17/20/24, RN-PL-03; RF-AD-01/04/17; US-AD-01/08/10; UF 4.1; [API administradora][oa-adm] (`administradoraPreCadastrarPessoa`, `administradoraPreCadastrarEmLote`); [tela admin][p-admin].
 
 ```mermaid
 sequenceDiagram
@@ -238,36 +238,33 @@ sequenceDiagram
 <a id="s05"></a>
 ### S05 — Solicitação administrativa e configuração
 
-**Objetivo:** encaminhar mudanças quando existe administradora ou Gestão + Suporte; autogestão executa diretamente com capacidade administrativa específica (RN-PL-08). **Pré:** solicitante elegível; suporte só no Gestão + Suporte. **Pós:** ação executada e contabilizada quando atendida, ou recusa motivada. **Fontes:** RN-CD-06/23/27/28, RN-PL-03/04/05, RN-GE-01 a RN-GE-03; RF-AD-02/03/07/16; US-AD-02/04, US-PL-02; UF 4.2; [síndico][oa-sind], [administradora][oa-adm], [proprietário][oa-prop]; [telas síndico][p-sind] e [admin][p-admin].
+**Objetivo:** encaminhar mudanças quando existe administradora; autogestão executa diretamente com capacidade administrativa específica (RN-PL-08). **Pré:** solicitante elegível. **Pós:** ação executada quando atendida, ou recusa motivada, sem limite nem custo. **Fontes:** RN-CD-06/23/27/28, RN-PL-03, RN-GE-01 a RN-GE-03; RF-AD-02/03/07; US-AD-02/04; UF 4.2; [síndico][oa-sind], [administradora][oa-adm], [proprietário][oa-prop]; [telas síndico][p-sind] e [admin][p-admin].
 
 ```mermaid
 sequenceDiagram
     actor S as Síndico ou proprietário no pedido permitido
     participant A as API solicitações
-    actor G as Administradora ou suporte autorizado
+    actor G as Administradora
     participant D as Domínio responsável
     participant B as DB
-    S->>A: Consultar franquia e enviar pedido
-    A-->>S: Aviso de custo extra quando aplicável
-    S->>A: Confirmar envio
+    S->>A: Enviar pedido
     A->>B: Registrar solicitação
     G->>A: Atender ou recusar com motivo
     A->>B: Revalidar pedido pendente sob concorrência
     alt Nova decisão sobre pedido já concluído ou recusado
-        A-->>G: Conflito, sem novo efeito nem consumo
+        A-->>G: Conflito, sem novo efeito
     else Pedido pendente
         alt Atendimento
             A->>D: Executar ação autorizada e validar parâmetros
             D->>B: TX local do efeito e conclusão do pedido
-            B->>B: Contar efeito único na franquia
         else Recusa
-            A->>B: Registrar motivo sem consumir franquia
+            A->>B: Registrar motivo
         end
         A-->>S: Resultado por notificação e consulta
     end
 ```
 
-**Falhas/efeitos:** solicitante não marca o próprio pedido como atendido; sub fora da substituição não solicita como síndico. Valores configuráveis respeitam catálogo/faixas e precedência permitida; versões futuras não reescrevem instantâneos antigos. Pedido recusado e importação inicial não contam; atendimento repetido não cobra duas vezes. Reenvio HTTP com a mesma chave/carga recupera o resultado de S01; o conflito na figura é uma nova decisão incompatível com pedido já encerrado. O [E11](#e11) explicita o enum já proposto no contrato, sem acrescentar cancelamento ou reabertura. A atomicidade entre efeito e conclusão é proposta técnica: o contrato descreve concluir depois do cadastro feito, sem fechar a vinculação transacional; conferir esse alinhamento antes da implementação, em alteração própria se necessária. Formato de fatura não é definido aqui.
+**Falhas/efeitos:** solicitante não marca o próprio pedido como atendido; sub fora da substituição não solicita como síndico. Valores configuráveis respeitam catálogo/faixas e precedência permitida; versões futuras não reescrevem instantâneos antigos. Atendimento repetido não repete o efeito. Reenvio HTTP com a mesma chave/carga recupera o resultado de S01; o conflito na figura é uma nova decisão incompatível com pedido já encerrado. O [E11](#e11) explicita o enum já proposto no contrato, sem acrescentar cancelamento ou reabertura. A atomicidade entre efeito e conclusão é proposta técnica: o contrato descreve concluir depois do cadastro feito, sem fechar a vinculação transacional; conferir esse alinhamento antes da implementação, em alteração própria se necessária. Formato de fatura não é definido aqui.
 
 <a id="s06"></a>
 ### S06 — Moradia, locação e desligamento
@@ -460,7 +457,7 @@ sequenceDiagram
     end
 ```
 
-**Falhas/efeitos:** Cancelada com reembolso expressa o direito/origem do cancelamento, não prova que o dinheiro voltou. Devolução usa os rótulos propostos solicitado/em processamento/concluído/falhou, sem enum completo aprovado. Falha avisa morador e administradora; retry não duplica devolução. Paga fora do prazo de reembolso continua cancelável antes do início, com aviso de ausência de devolução; gratuita/sem valor pago fica Cancelada. Condomínio cancela com motivo e devolução integral quando houve pagamento; executor é síndico, sub em substituição, administradora ou suporte autorizado, com motivo e auditoria (12/11/2026). **Igualdade em 12 h:** Pedro confirmou em 12/11/2026 antecedência maior ou igual ao prazo configurado, inclusive igualdade exata. Quem já entrou na lista permanece no histórico.
+**Falhas/efeitos:** Cancelada com reembolso expressa o direito/origem do cancelamento, não prova que o dinheiro voltou. Devolução usa os rótulos propostos solicitado/em processamento/concluído/falhou, sem enum completo aprovado. Falha avisa morador e administradora; retry não duplica devolução. Paga fora do prazo de reembolso continua cancelável antes do início, com aviso de ausência de devolução; gratuita/sem valor pago fica Cancelada. Condomínio cancela com motivo e devolução integral quando houve pagamento; executor é síndico, sub em substituição, administradora, com motivo e auditoria (12/11/2026). **Igualdade em 12 h:** Pedro confirmou em 12/11/2026 antecedência maior ou igual ao prazo configurado, inclusive igualdade exata. Quem já entrou na lista permanece no histórico.
 
 <a id="s12"></a>
 ### S12 — Expirar reserva e enviar lembrete
@@ -1003,7 +1000,7 @@ sequenceDiagram
     A-->>T: Decisão sem identidade do reclamante
 ```
 
-**Falhas/privacidade:** tabela RN §5.1 resolve alvo síndico/sub e ausência; autor que seria julgador é encaminhado a quem julgaria contra ele. Sem julgador fica Pendente, sem contagem de decisão. Conversa libera decisão após resposta ou cinco dias configuráveis. Prazo de decisão padrão 15 dias; lembretes e semáforo não decidem automaticamente. Gravidade alterada exige justificativa; negativa penalizante também. Suporte/admin não acessam identidade ou score. Proprietário não residente recebe apenas projeção de caso validado contra unidade: categoria/data/decisão/multa, sem conversa. Unidade desocupada não penaliza pessoa. Troca de habilitado mantém caso/score no episódio original, sem transferir ao novo ocupante; a pessoa original mantém defesa/recurso próprios restritos ao caso, com projeção sujeita à revisão de privacidade.
+**Falhas/privacidade:** tabela RN §5.1 resolve alvo síndico/sub e ausência; autor que seria julgador é encaminhado a quem julgaria contra ele. Sem julgador fica Pendente, sem contagem de decisão. Conversa libera decisão após resposta ou cinco dias configuráveis. Prazo de decisão padrão 15 dias; lembretes e semáforo não decidem automaticamente. Gravidade alterada exige justificativa; negativa penalizante também. O Admin da plataforma não acessa identidade ou score. Proprietário não residente recebe apenas projeção de caso validado contra unidade: categoria/data/decisão/multa, sem conversa. Unidade desocupada não penaliza pessoa. Troca de habilitado mantém caso/score no episódio original, sem transferir ao novo ocupante; a pessoa original mantém defesa/recurso próprios restritos ao caso, com projeção sujeita à revisão de privacidade.
 
 <a id="s25"></a>
 ### S25 — Recurso, reversão e recuperação de score
@@ -1034,7 +1031,7 @@ sequenceDiagram
     end
 ```
 
-**Falhas/efeitos:** decisão de administradora/conselho não tem recurso no app. Se partes impedem julgamento e não há administradora/conselho, aguarda atribuição e alerta cadastro de conselho sem revelar caso ao suporte. Sem recurso em sete dias, rotina 12 encerra. Score limita 0–100; ≤60 bloqueia gratuitas só da pessoa/unidade, volta ao passar de 60. Regularidade é de cada perfil, com reinício apenas nos eventos definidos. Recurso após saída reverte perfil original, nunca novo episódio 100; reversão devolve somente a perda efetivamente aplicada, vinculada à penalidade original: 3→0 por penalidade nominal 10 devolve 3, com teto 100 (12/11/2026). Score é referência, não julgamento público; não usar verde/vermelho.
+**Falhas/efeitos:** decisão de administradora/conselho não tem recurso no app. Se partes impedem julgamento e não há administradora/conselho, aguarda atribuição e alerta cadastro de conselho sem revelar o caso ao Admin da plataforma. Sem recurso em sete dias, rotina 12 encerra. Score limita 0–100; ≤60 bloqueia gratuitas só da pessoa/unidade, volta ao passar de 60. Regularidade é de cada perfil, com reinício apenas nos eventos definidos. Recurso após saída reverte perfil original, nunca novo episódio 100; reversão devolve somente a perda efetivamente aplicada, vinculada à penalidade original: 3→0 por penalidade nominal 10 devolve 3, com teto 100 (12/11/2026). Score é referência, não julgamento público; não usar verde/vermelho.
 
 <a id="e07"></a>
 ### E07 — Reclamação
@@ -1195,7 +1192,7 @@ sequenceDiagram
     end
 ```
 
-**Falhas/pendências:** inquilino pode se candidatar salvo convenção, mas não ganha voto eleitoral próprio por isso. Profissional é contratado/recontratado fora da eleição. A ausência factual de sub/conselho mantém alerta de composição a revisar, sem bloquear a condução eleitoral aprovada pelo proprietário designado quando não há nenhum órgão. Abertura/encerramento seguem RN-VO-13 de 13/11/2026 em qualquer plano; administradora vinculada também pode; suporte autorizado também pode somente no Gestão + Suporte. Prova de ausência, designação inicial e concessão temporária ainda dependem de revisão. Segundo empate ou ausência de elegível é inconclusivo e encaminhado sem vencedor automático; ciclo completo de candidatura ainda não definido. Não expor voto individual em histórico ou auditoria.
+**Falhas/pendências:** inquilino pode se candidatar salvo convenção, mas não ganha voto eleitoral próprio por isso. Profissional é contratado/recontratado fora da eleição. A ausência factual de sub/conselho mantém alerta de composição a revisar, sem bloquear a condução eleitoral aprovada pelo proprietário designado quando não há nenhum órgão. Abertura/encerramento seguem RN-VO-13 de 13/11/2026 em qualquer plano; administradora vinculada também pode. Prova de ausência, designação inicial e concessão temporária ainda dependem de revisão. Segundo empate ou ausência de elegível é inconclusivo e encaminhado sem vencedor automático; ciclo completo de candidatura ainda não definido. Não expor voto individual em histórico ou auditoria.
 
 <a id="financas"></a>
 ## 11. Cobrança e finanças
@@ -1355,26 +1352,24 @@ Sem seta de reabertura. Comentários posteriores são permitidos; correções us
 ## 12. Plataforma, LGPD e serviços transversais
 
 <a id="s33"></a>
-### S33 — Planos, acesso de suporte e parâmetros
+### S33 — Planos e parâmetros
 
-**Objetivo:** aplicar faixa/ciclo comercial sem acesso operacional global. **Pré:** admin da plataforma autorizado; contratos e unidades cadastrados. **Pós:** plano/preço vigente correto e suporte condicionado à autorização local. **Fontes:** RN-PL-01 a RN-PL-07, RN-CD-16, RN §13; US-PL-01/02; RF-AD-16, SEG-13; [plataforma][oa-plat], [administradora][oa-adm]; política de acesso §5.3; [admin][p-admin] como simulação parcial.
+**Objetivo:** aplicar faixa/ciclo comercial sem acesso operacional global. **Pré:** admin da plataforma autorizado; contratos e unidades cadastrados. **Pós:** plano/preço vigente correto; a transição de gestão só muda o acesso. **Fontes:** RN-PL-01, 03, 07 a 09, RN 11.1, RN §13; US-PL-01; [plataforma][oa-plat], [administradora][oa-adm]; política de acesso §5.3; [admin][p-admin] como simulação parcial.
 
 ```mermaid
 sequenceDiagram
     actor P as Admin da plataforma
     participant A as API plataforma
     participant B as DB
-    actor S as Suporte
-    P->>A: Cadastrar condomínio, plano ou autorização de suporte
+    P->>A: Cadastrar condomínio, administradora ou assinatura
     A->>B: Validar atribuição e vigências
     A->>B: Registrar alterações comerciais e auditoria
-    S->>A: Acessar operação de condomínio
-    A->>B: Verificar Gestão + Suporte, atribuição global e autorização local
-    A->>B: Registrar cada acesso autorizado
-    A-->>S: Apenas ação/projeção permitida, nunca reclamação ou score
-    opt Mudança de faixa ou contratação de administradora
+    opt Mudança de faixa
         A->>B: Programar vigência no ciclo seguinte
-        A->>B: Ao vigorar Essencial, retirar acesso do suporte
+    end
+    opt Transição de gestão
+        P->>A: Registrar transição verificada
+        A->>B: Mudar o acesso na hora, sem mudar plano, faixa, ciclo ou valor
     end
     opt Revisão anual de preço
         P->>A: Registrar novo preço e aviso com 30 dias
@@ -1382,7 +1377,7 @@ sequenceDiagram
     end
 ```
 
-**Falhas/efeitos:** franquia não acumula, só pedidos atendidos contam, excedente R$ 15 na fatura seguinte. Acima de 600 unidades é sob consulta, sem inventar preço. Cobrança da assinatura é assistida/manual no MVP e separada do dinheiro condominial; canal do aviso de preço ainda não definido; não reutilizar automaticamente pagamento condominial para a plataforma. Parâmetro padrão não concede edição livre do catálogo nem altera fatos antigos. Tela parcial não comprova contrato completo de plataforma.
+**Falhas/efeitos:** não há franquia nem custo por solicitação. Acima de 600 unidades é sob consulta, sem inventar preço. Cobrança da assinatura é assistida/manual no MVP e separada do dinheiro condominial; canal do aviso de preço ainda não definido; não reutilizar automaticamente pagamento condominial para a plataforma. Parâmetro padrão não concede edição livre do catálogo nem altera fatos antigos. Tela parcial não comprova contrato completo de plataforma.
 
 <a id="s34"></a>
 ### S34 — Direitos do titular e retenção
@@ -1507,7 +1502,7 @@ Fonte de numeração/frequência: [RN §14][rn] e [backend §5.2][back]. Todas p
 <a id="rastreabilidade"></a>
 ## 14. Rastreabilidade e cobertura dos 14 épicos
 
-A matriz cobre os **14 épicos** por comportamento; não afirma que cada RF ganhou uma figura exclusiva nem que as operações propostas do contrato atual foram implementadas. Os IDs RN/RF/US remetem às fontes vinculadas. Intervalos não incluem IDs ausentes: para score, RN-SC-06/07 não são criados. Para operações exatas de cada RF, consultar a [tabela do contrato][api]. A política de acesso limita todos os perfis citados, inclusive suporte.
+A matriz cobre os **14 épicos** por comportamento; não afirma que cada RF ganhou uma figura exclusiva nem que as operações propostas do contrato atual foram implementadas. Os IDs RN/RF/US remetem às fontes vinculadas. Intervalos não incluem IDs ausentes: para score, RN-SC-06/07 não são criados. Para operações exatas de cada RF, consultar a [tabela do contrato][api]. A política de acesso limita todos os perfis citados, inclusive o Admin da plataforma.
 
 | Épico das [histórias][us] | Sequências e estados | Regras e requisitos de referência | Fluxos e contrato | Protótipo / limite |
 | --- | --- | --- | --- | --- |
@@ -1517,11 +1512,11 @@ A matriz cobre os **14 épicos** por comportamento; não afirma que cada RF ganh
 | 4 — Visitantes e portaria | S14–S17; E02 | RN-VI-01 a RN-VI-17, RN-OF-01 a RN-OF-06; RF-VI-01 a RF-VI-15; US-VI-01 a US-VI-08 | [UF 6][uf]; [morador][oa-mor], [portaria][oa-port], [sync][oa-sync], [AsyncAPI][async], [proprietário][oa-prop] | [Morador][p-mor], [funcionários][p-func]; treinamento sem efeitos reais |
 | 5 — Encomendas | S18/S19; E03/E04 | RN-EN-01 a RN-EN-13; RF-EN-01 a RF-EN-08; US-EN-01 a US-EN-04 | [UF 7][uf]; [morador][oa-mor], [portaria][oa-port], [síndico][oa-sind] | [Morador][p-mor], [funcionários][p-func] |
 | 6 — Chamados | S20–S23; E05/E06 | RN-CH-01 a RN-CH-21; RF-CH-01 a RF-CH-11; US-CH-01 a US-CH-05 | [UF 8][uf]; [morador][oa-mor], [síndico][oa-sind], [limpeza][oa-limp], [sync][oa-sync] | [Morador][p-mor], [funcionários][p-func], [síndico][p-sind]; Manutenção não é perfil aprovado |
-| 7 — Reclamações e score | S24/S25; E07 | RN-RC-01 a RN-RC-19, RN-SC-01 a RN-SC-05 e RN-SC-08 a RN-SC-14; RF-RS-01 a RF-RS-16; US-RS-01 a US-RS-08 | [UF 9][uf]; [comum][oa-comum], [morador][oa-mor], [síndico][oa-sind], [conselho][oa-conselho], [administradora][oa-adm] | [Morador][p-mor], [síndico][p-sind]; suporte excluído |
+| 7 — Reclamações e score | S24/S25; E07 | RN-RC-01 a RN-RC-19, RN-SC-01 a RN-SC-05 e RN-SC-08 a RN-SC-14; RF-RS-01 a RF-RS-16; US-RS-01 a US-RS-08 | [UF 9][uf]; [comum][oa-comum], [morador][oa-mor], [síndico][oa-sind], [conselho][oa-conselho], [administradora][oa-adm] | [Morador][p-mor], [síndico][p-sind]; Admin da plataforma sem acesso |
 | 8 — Pesquisa mensal | S26 | RN-PE-01 a RN-PE-09; RF-PE-01 a RF-PE-04; US-PE-01/02 | [UF 12][uf]; [morador][oa-mor], [comum][oa-comum] | [Morador][p-mor]; apuração de exemplo, anonimato técnico pendente |
 | 9 — Comunicação | S27 | RN-CO-01 a RN-CO-05; RF-CO-01 a RF-CO-04; US-CO-01 a US-CO-03 | [UF 10][uf]; [síndico][oa-sind], [morador][oa-mor], [portaria][oa-port], [limpeza][oa-limp], [proprietário][oa-prop] | [Síndico][p-sind], [morador][p-mor] |
 | 10 — Reuniões, votações e eleições | S28/S29 | RN-VO-01 a RN-VO-08 e RN-VO-10 a RN-VO-19; RF-VO-01 a RF-VO-11; US-VO-01 a US-VO-03 | [UF 11][uf]; [síndico][oa-sind], [morador][oa-mor], [proprietário][oa-prop] | [Síndico][p-sind], [morador][p-mor]; sigilo/substituição não implementados |
-| 11 — Planos e suporte | S05/S33 | RN-PL-01 a RN-PL-07, RN-CD-16; RF-AD-16; US-PL-01/02 | [UF 4.2][uf]; [plataforma][oa-plat], [administradora][oa-adm] | [Admin][p-admin], [síndico][p-sind]; cobertura comercial parcial |
+| 11 — Plano e plataforma | S05/S33 | RN-PL-01, 03, 07 a 09; RF-AD-22, 23 e 25; US-PL-01, 03 e 05 | [UF 4.2][uf]; [plataforma][oa-plat], [administradora][oa-adm] | [Admin][p-admin], [síndico][p-sind]; cobertura comercial parcial |
 | 12 — Notificações e LGPD | S01/S34/S35/S36 | RF-NO-01, RF-LG-01/02, RN-CD-18, SEG-08 a SEG-11; US-NO-01, US-LG-01 | [UF 14/15][uf]; [comum][oa-comum], [eventos][eventos] | [Morador][p-mor]; e-mail/expurgo/arquivo reais ausentes |
 | 13 — Cobrança e finanças | S09/S10/S30/S31/S32/S35; E08/E09/E10 | RN-FI-01 a RN-FI-17 e RN-FI-19 a RN-FI-32; RF-FI-01 a RF-FI-13 e RF-FI-15 a RF-FI-24; US-FI-01 a US-FI-05 e US-FI-07 a US-FI-10 | [UF 13][uf]; [administradora][oa-adm], [morador][oa-mor], [proprietário][oa-prop], [síndico][oa-sind], [conselho][oa-conselho] | [Finanças][p-fin], [admin][p-admin], [morador][p-mor]; CSV/PDF e recebimentos simulados |
 
@@ -1539,7 +1534,7 @@ Os identificadores abaixo são locais desta seção. Complementam, sem substitui
 | Tema | Limite mantido e impacto |
 | --- | --- |
 | Igualdade em 12 h — resolvida | Antecedência maior ou igual ao prazo configurado, inclusive 12 h exatas (RN-CA-02, Pedro, 12/11/2026) |
-| Cancelamento pelo condomínio — resolvido | Síndico/sub em substituição/administradora/suporte autorizado com motivo/auditoria; Aguardando pagamento pode cancelar sem devolução se não recebeu |
+| Cancelamento pelo condomínio — resolvido | Síndico/sub em substituição/administradora com motivo/auditoria; Aguardando pagamento pode cancelar sem devolução se não recebeu |
 | Confirmação tardia — regra resolvida, integração pendente | Registrar recebimento e pendência assistida sem recuperar horário/reativar entidade; Emitida paga após vencimento classifica Paga com atraso pelo instante efetivo |
 | Asaas | KYC, conta principal CNPJ, subconta/split, prazo real de boleto/Pix, validade de QR, dupla multa, eventos/retentativas, chargeback e estados completos de tentativa/devolução exigem PoC |
 | Offline | Desempate/relógio incorreto, reentrada, identificação de ciclo, validade de cursor, lote, retenção da fila e tipos de operações ausentes; janela UI de Desfazer não fecha protocolo |
@@ -1560,7 +1555,7 @@ Os identificadores abaixo são locais desta seção. Complementam, sem substitui
 2. **Rastreabilidade:** cada transição tem RN/fluxo e cada chamada nomeada existe no contrato. Regra alterada futuramente exige RN → PRD → história → fluxo → DS → protótipo e documentos técnicos dependentes, em tarefa autorizada.
 3. **Concorrência:** provar disputa de intervalo e limite mensal, webhook versus expiração, baixa manual versus recebimento, conclusão tardia versus avaliação/reabertura, voto versus encerramento e lançamento versus fechamento. Testes de implementação ainda não existem.
 4. **Idempotência:** replay de HTTP, `op_id`, webhook e consumidores não duplica pessoa, entrada, conclusão, voto, pontos, receita, devolução ou lembrete; pagamento real distinto não é descartado como replay.
-5. **Autorização e privacidade:** testar todos os perfis com vínculo revogado, contexto trocado, função encerrada e suporte fora do plano. Verificar DTO, arquivo, exportação, notificação e auditoria, não apenas tela/RLS de tenant.
+5. **Autorização e privacidade:** testar todos os perfis com vínculo revogado, contexto trocado, função encerrada e Admin da plataforma sem acesso ao condomínio. Verificar DTO, arquivo, exportação, notificação e auditoria, não apenas tela/RLS de tenant.
 6. **Dinheiro:** comprovar recebimento/devolução no sandbox, falha após chamada externa e retomada por conciliação. Estado do cliente e comprovante simulado não servem de confirmação.
 7. **Offline:** testar chegada tardia com menor horário, avaliação superada fora de médias, nova janela desde disponibilização e 48 h sem reinício; não homologar desempate/relógio/fila sem decisões.
 8. **Estados:** validar rótulos contra enums, guards e ausência de estados derivados; E08 não oferece acordo no MVP; mês fechado não reabre e estorno é outra linha.
@@ -1628,7 +1623,7 @@ Complementação de 12/11/2026. A contagem passa a **38 sequências, 11 máquina
 | Candidatura, eleição e segundo turno | S29 | Parcial; mecanismo de sigilo bloqueado | Escolha 12A substituída em 13/11 por RN-VO-13 em qualquer plano; 13A preserva resultado inconclusivo; ciclo completo e sigilo/substituição pendentes |
 | Cobrança, baixa manual e recebimentos distintos | S30/S31/E08 | Parcial na integração | Escolhas 5A/6A fixam recebimento em Cancelada e atraso por instante efetivo; PoC e crédito após troca de responsável continuam pendentes |
 | Lançamento, recorrência e fechamento financeiro | S32/E09/E10 | Completo no recorte de estados; implementação parcial | Escolhas 17A/18A aprovam fontes restritas/projeção diária e exportação assíncrona; estrutura física/TTL/retenção ainda pendentes |
-| Plano, assinatura, fatura e suporte | S05/S33 | Parcial | Escolha 19A: cobrança assistida/manual separada definida; enum/ciclo técnico de fatura e canal de preço ainda não definidos |
+| Plano, assinatura e fatura | S05/S33 | Parcial | Escolha 19A: cobrança assistida/manual separada definida; enum/ciclo técnico de fatura e canal de preço ainda não definidos |
 | Pedido LGPD e exportação pessoal | S34/S36 | Bloqueado para ciclo completo | RF-LG-01/02; `PedidoLgpdComum.estado` sem valores; operador/retenção/falhas: §15.3 |
 | Notificação, arquivo e exportação financeira | S35/S36/S32 | Parcial | Escolha 18A define acompanhamento/arquivo privado; TTL, antivírus, retenção e entrega técnica ainda pendentes |
 | Rotinas e recuperação de efeitos | Seção 13/S35 | Completo no inventário das 22; execução técnica parcial | RN §14/backend §5; atrasos, ordem e deduplicação documentados; nuvem gratuita não garante cumprimento de horários |
@@ -1648,7 +1643,7 @@ stateDiagram-v2
     P --> R: executor autorizado recusa com motivo
 ```
 
-**Guardas/efeitos:** somente pedido pendente pode receber decisão; concorrência deve impedir atender e recusar o mesmo pedido. Conclusão conta uma vez na franquia quando aplicável; recusa/importação inicial não contam. Não há aresta de reabertura/cancelamento definida. Para alinhar o cadastro feito antes da conclusão no contrato à TX local de S05, é necessária revisão contratual específica antes do código; esta figura não declara alteração de endpoint.
+**Guardas/efeitos:** somente pedido pendente pode receber decisão; concorrência deve impedir atender e recusar o mesmo pedido. Não há franquia nem custo. Não há aresta de reabertura/cancelamento definida. Para alinhar o cadastro feito antes da conclusão no contrato à TX local de S05, é necessária revisão contratual específica antes do código; esta figura não declara alteração de endpoint.
 
 <a id="c01"></a>
 ### C01 — Fatos de validade do desafio de acesso
@@ -1820,7 +1815,7 @@ Em 12/11/2026 (contagem conferida em 15/11/2026, já com o diagrama de relatóri
 
 ## Relatórios e exportações — 14/11/2026
 
-RN-RL-01 a 08 / RF-RL-01 a 11 / US-RL-01 a 03. A administradora consulta projeção autorizada → solicita job privado → worker revalida contexto, calcula referência consistente e gera arquivo → solicitante consulta → download revalida função e vínculo vigentes. Sem ampliação para suporte/autogestão.
+RN-RL-01 a 08 / RF-RL-01 a 11 / US-RL-01 a 03. A administradora consulta projeção autorizada → solicita job privado → worker revalida contexto, calcula referência consistente e gera arquivo → solicitante consulta → download revalida função e vínculo vigentes. Sem ampliação para autogestão.
 
 ```mermaid
 stateDiagram-v2

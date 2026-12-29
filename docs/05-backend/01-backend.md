@@ -1,6 +1,6 @@
 # Backend: CondomiFacil
 
-**Status:** Proposta, em 09/11/2026; atualizada em 23/11/2026 nos e-mails de acesso (complemento de Pedro à E13, seção 4.7) e na implementação do RM-24 (§4.5 a §4.8) e em 20/11/2026 no estado dos ADRs 001, 003, 007 e 008 (aceitos com ressalvas por Pedro em 20/11/2026) e, em 20/11/2026, na tabela de erros 409/422, na guarda de 24 h da idempotência e na validação da config sem Zod; atualizada em 10/11/2026 com as escolhas de Asaas, Supabase + Render e Resend (ADR-002, ADR-004 e ADR-005, aceitos com ressalvas por Pedro) e com o contrato da API em [`api/`](api/README.md); atualizada em 15/11/2026 (rotina 22 de conciliação diária e referência ao registro de autogestão e condução eleitoral). Nenhuma outra decisão deste documento foi aceita pelo Pedro. Onde o texto diz **Decidido**, a decisão vem de um documento de produto ou do PRD; onde diz **Proposta** ou **Proposta técnica**, é recomendação a validar, no mesmo regime dos ADRs. O que não está nas fontes aparece como Proposta técnica (fora das RN) ou como pendência na seção 7.
+**Status:** Proposta, em 09/11/2026; atualizada em 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte: pastas, perfis e jobs) e em 23/11/2026 nos e-mails de acesso (complemento de Pedro à E13, seção 4.7) e na implementação do RM-24 (§4.5 a §4.8) e em 20/11/2026 no estado dos ADRs 001, 003, 007 e 008 (aceitos com ressalvas por Pedro em 20/11/2026) e, em 20/11/2026, na tabela de erros 409/422, na guarda de 24 h da idempotência e na validação da config sem Zod; atualizada em 10/11/2026 com as escolhas de Asaas, Supabase + Render e Resend (ADR-002, ADR-004 e ADR-005, aceitos com ressalvas por Pedro) e com o contrato da API em [`api/`](api/README.md); atualizada em 15/11/2026 (rotina 22 de conciliação diária e referência ao registro de autogestão e condução eleitoral). Nenhuma outra decisão deste documento foi aceita pelo Pedro. Onde o texto diz **Decidido**, a decisão vem de um documento de produto ou do PRD; onde diz **Proposta** ou **Proposta técnica**, é recomendação a validar, no mesmo regime dos ADRs. O que não está nas fontes aparece como Proposta técnica (fora das RN) ou como pendência na seção 7.
 
 ## Índice
 
@@ -99,9 +99,9 @@ backend/apps/api/
         portaria/
         limpeza/
         sindico/                   síndico morador, síndico profissional e subsíndico (papel por mandato)
-        administradora/            também usada pelo suporte da plataforma dentro de um condomínio
+        administradora/
         conselho-fiscal/
-        plataforma/                painel do suporte e do admin da plataforma
+        plataforma/                painel do admin da plataforma
       websocket/                   gateway de tempo real, salas c:{condominio_id}:portaria:{portaria_id}
       sync/                        /sync/push e /sync/pull (fila offline da portaria e da limpeza)
       webhooks/                    POST /webhooks/pagamentos/:provedor
@@ -207,7 +207,7 @@ Os módulos seguem a tabela 4.6 de D (responsabilidade e dependências). `tempo-
 
 ### 3.3 Perfis, pastas de interface e módulos consumidos
 
-O PRD 3 lista **11 perfis**. A matriz de permissões tem 7 colunas (Morador, Síndico morador, Síndico profissional, Subsíndico, Limpeza, Portaria, Administradora); os outros 4 estão em "Perfis fora da matriz" (Suporte da plataforma, Admin da plataforma, Conselho fiscal, Proprietário não residente). As 9 pastas de perfil abaixo (mais `comum/`, sem perfil próprio, para o que é de todos) cobrem os 11 perfis; o critério é **"o conjunto de telas e de DTOs de resposta é diferente?"**, não "o rótulo é diferente".
+O PRD 3 lista **10 perfis** (o Suporte da plataforma foi retirado em 29/12/2026). A matriz de permissões tem 7 colunas (Morador, Síndico morador, Síndico profissional, Subsíndico, Limpeza, Portaria, Administradora); os outros 3 estão em "Perfis fora da matriz" (Admin da plataforma, Conselho fiscal, Proprietário não residente). As 9 pastas de perfil abaixo (mais `comum/`, sem perfil próprio, para o que é de todos) cobrem os 10 perfis; o critério é **"o conjunto de telas e de DTOs de resposta é diferente?"**, não "o rótulo é diferente".
 
 | Perfil (PRD 3) | Pasta de interface | Módulos que consome (via `index.ts`) | Observação de agrupamento |
 | --- | --- | --- | --- |
@@ -218,7 +218,6 @@ O PRD 3 lista **11 perfis**. A matriz de permissões tem 7 colunas (Morador, Sí
 | Funcionário de limpeza | `limpeza/` | `chamados`, `reservas` (vistoria), `convivencia` (próprio score e recurso), `sync` | Também usa `interfaces/sync/` (offline) |
 | Funcionário de portaria | `portaria/` | `visitantes`, `encomendas`, `reservas` (do dia e vistoria), `chamados` (abrir), `comunicados` (responder), `condominio` (blocos e portarias), `sync` | Também usa `interfaces/websocket/` e `interfaces/sync/` |
 | Administradora | `administradora/` | `condominio`, `configuracao`, `cobranca`, `pagamentos`, `financas`, `relatorios` (catálogo exclusivo), `convivencia` (consulta e julgamento por RN-RC-03 e RN-RC-07), `comunicados`, `visitantes` (lista de bloqueio), `governanca` (regras de reeleição) | Painel web com vários condomínios (arq. 4.4) |
-| Suporte da plataforma | `plataforma/` (abrir contexto) e `administradora/` (operar) | Os da administradora, **exceto** `relatorios` (catálogo novo) e `convivencia` (reclamações e scores), mais `auditoria` (SEG-13) | Age como administradora em cadastros, configurações e cobrança (PRD 3, D-02) |
 | Admin da plataforma | `plataforma/` | `plataforma`, `condominio` (cadastro de condomínio e plano), `configuracao` (padrões de plataforma), `auditoria` | Só o painel da plataforma, sem tabelas de tenant (arq. 4.4) |
 | Conselho fiscal | `conselho-fiscal/` e `morador/` | `financas` (leitura, comentário, exportação), `convivencia` (julga nos casos do PRD 3), `governanca` (condução eleitoral pela interface comum, RN-VO-13) | "Também são moradores" (PRD 3): usa as duas pastas |
 | Proprietário não residente | `proprietario-nao-residente/` | `governanca` (voto e procurador), `cobranca`, `pagamentos`, `condominio` (contrato de locação), `convivencia` (visão limitada, RN-RC-16), `comunicados` (leitura de gerais) | Ver decisão 1 |
@@ -229,7 +228,7 @@ O PRD 3 lista **11 perfis**. A matriz de permissões tem 7 colunas (Morador, Sí
 1. **`proprietario-nao-residente/` é pasta própria.** A matriz o trata à parte e com um conjunto restrito: vota, paga o que é responsável, acompanha contrato, multas e reclamações validadas contra a unidade; não reserva, não abre chamado, não reclama, não avalia (PRD 3). Dentro de `morador/` seria preciso negar quase tudo. O proprietário que mora na unidade é morador e usa só `morador/`.
 2. **Não existe `subsindico/`.** O protótipo dá ao subsíndico "as mesmas abas do síndico" (prototipo/README.md), com Gestão enxuta fora da substituição. O papel por mandato é **dado** (RN-CD-12, RN-CD-28), resolvido pelos guards (arq. 3.3.1), então a mesma rota de `sindico/` responde ou recusa conforme o papel efetivo (exemplo: "Em substituição" na matriz). A única ação exclusiva, "sugerir comunicado ao síndico", fica em `sindico/` com permissão só para o subsíndico fora da substituição. Se as telas divergirem muito, criar `subsindico/` é uma mudança de organização, não de regra.
 3. **Síndico morador e síndico profissional dividem `sindico/`.** Mesmas funções de gestão; a diferença (morador x sem unidade) é de `morador/`, não de `sindico/`.
-4. **Suporte da plataforma divide `administradora/` com a administradora.** O PRD dá ao suporte as permissões da administradora naquele condomínio. `plataforma/` guarda só o que é do painel da plataforma: abrir contexto em condomínio do plano Gestão + Suporte e registrar o acesso (arq. 4.4, SEG-13). As restrições (sem reclamações nem scores) são aplicadas por guard e por RLS, não pela pasta.
+4. **`plataforma/` é só o painel do Admin.** Ninguém da plataforma opera dentro de um condomínio; `administradora/` atende só a administradora (o perfil Suporte foi retirado em 29/12/2026).
 5. **`comum/` guarda o que não tem perfil dono:** acesso e sessão (`/acesso/*`), preferências de notificação e dispositivos, URL assinado de arquivos, cópia e exclusão LGPD, o **endpoint único de score** (ADR-010) e recurso de decisão, que várias colunas da matriz usam. Critério: ação aberta a três ou mais perfis com o mesmo DTO.
 6. **Interfaces transversais em pastas próprias:** `webhooks/` (sem sessão de usuário, autenticação do provedor: no Asaas, token no cabeçalho), `websocket/` (autenticação no handshake, salas autorizadas pelo servidor, arq. 3.4) e `sync/` (lote ordenado, `op_id`, cursor, ADR-003).
 
@@ -487,7 +486,6 @@ Prazos que nascem de um evento, tratados como jobs com `delay` criados no moment
 | Prazo de recurso de 7 dias | RN-RC-07 | Decisão da reclamação |
 | Segundo turno em até 7 dias | RN-VO-07 | Encerramento do primeiro turno |
 | Alerta de conselho fiscal ausente | RN-VO-09 | Evento que o gera (a confirmar nas RN) |
-| Contagem mensal de solicitações de suporte | RF-AD-16 | Início do mês (esta é recorrente, mais próxima de cron) |
 
 Cuidados: o job de atraso precisa ser **cancelável ou reconferido** na execução (por exemplo, a reserva cancelada antes do lembrete); a conclusão superada por correção da conclusão offline não reinicia as 48 h (ADR-014, RN-CH-15), então o job deve usar a disponibilização original, não a correção.
 
@@ -647,7 +645,7 @@ Nenhuma pendente após 15/11/2026.
 | 1. Objetivo, status e como ler | AGENTS.md (convenções); ADR (estados Proposto e Em aberto) |
 | 2. Visão geral | PRD 10; arq. 3.3, 5.3; D6; ADR-006 |
 | 3.1 e 3.2 Estrutura e módulo expandido | arq. 3.3, 5.3, 4.3; D6 e D (4.6, 4.7); ADR-008; Decisão do Pedro (estrutura híbrida, 09/11/2026) |
-| 3.3 Perfis e pastas | PRD 3 (11 perfis, matriz, perfis fora da matriz); RN-CD-12, RN-CD-28, RN-CD-19, RN-RC-16; arq. 3.3.1, 4.4; D-02 (UF 16); prototipo/README.md |
+| 3.3 Perfis e pastas | PRD 3 (10 perfis, matriz, perfis fora da matriz); RN-CD-12, RN-CD-28, RN-CD-19, RN-RC-16; arq. 3.3.1, 4.4; D-02 (UF 16); prototipo/README.md |
 | 3.4 Regra de ouro | arq. 3.3.1, 3.9.2, 4.3; D11; ADR-007, ADR-010; UF 15 |
 | 4.1 Camadas e fluxo | D11; arq. 3.3.1, 4.3, 4.4; ADR-007 |
 | 4.2 Padrões | AGENTS.md (SOLID, GRASP, GoF); arq. 3.3, 3.6, 3.7; RN-FI-02, RN-RC-03, RN-RC-07; ADR-010 |
@@ -667,6 +665,8 @@ Nenhuma pendente após 15/11/2026.
 
 ## 9. Complementação aprovada em 12/11/2026
 
+> **29/12/2026 (decisão de Pedro, [registro 06, seção 2.2](../01-produto/06-autogestao-e-conducao-eleitoral.md#22-retirada-do-plano-gestão--suporte-e-do-perfil-suporte--29122026)):** o "suporte autorizado" citado neste bloco é histórico.
+
 Aplicar as [decisões de Pedro de 12/11/2026](../01-produto/05-decisoes-de-complementacao.md). Casos de uso de domínio devem implementar motivo/auditoria do cancelamento condominial, registro de recebimento tardio com pendência sem reativação, classificação por instante efetivo, triagem de manutenção reaberta, reatribuição vigente e reversão da perda efetiva no episódio original. Borda por perfil não concede permissão por rota.
 
 Moderação decide sem ação/ocultação em projeção protegida sem score automático. Eleição regular abre/encerra por administradora/suporte autorizado e resultado pode ser inconclusivo. Exportações são jobs assíncronos com acompanhamento e arquivo privado; fontes financeiras individuais restritas alimentam projeções diárias por categoria. Assinatura é assistida/manual e separada do dinheiro condominial.
@@ -675,6 +675,8 @@ Aplicar SOLID/GRASP nos casos de uso e portas; Adapter, outbox/Observer e Templa
 
 
 ## Atualização de autogestão e eleições — 13/11/2026
+
+> **29/12/2026 (decisão de Pedro, [registro 06, seção 2.2](../01-produto/06-autogestao-e-conducao-eleitoral.md#22-retirada-do-plano-gestão--suporte-e-do-perfil-suporte--29122026)):** o que este bloco diz sobre Gestão + Suporte e Suporte da plataforma é histórico.
 
 Regra de produto de 13/11/2026, atualizada em 15/11/2026: ver [`docs/01-produto/06-autogestao-e-conducao-eleitoral.md`](../01-produto/06-autogestao-e-conducao-eleitoral.md) e RN-PL-08/RN-VO-13. Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano.
 
@@ -688,6 +690,8 @@ Regra de produto de 13/11/2026, atualizada em 15/11/2026: ver [`docs/01-produto/
 
 ## Relatórios gerenciais no MVP — 14/11/2026
 
+> **29/12/2026 (decisão de Pedro, [registro 06, seção 2.2](../01-produto/06-autogestao-e-conducao-eleitoral.md#22-retirada-do-plano-gestão--suporte-e-do-perfil-suporte--29122026)):** a menção ao suporte abaixo é histórica; o perfil não existe.
+
 Escopo decidido: RN-RL-01 a 08 e RF-RL-01 a 11. Desenho técnico continua proposta. Interface HTTP da administradora consome módulo de relatórios com projeções mínimas por domínio e coordenador de exportação, sem copiar regras de cobrança/finanças. Novos relatórios não são herdados pelo suporte ou autogestão.
 
 A consulta usa contexto autorizado e paginação; geração assíncrona é job sob demanda (não nova rotina diária), com solicitante, tenant, filtros normalizados, formato e referência consistente. Revalidar acesso no processamento e na entrega; gravar arquivo privado e auditar pedido/download. Objetos não ficam públicos. Retenção, concorrência, limites, consistência temporal e pequenos grupos dependem de validação.
@@ -695,6 +699,8 @@ A consulta usa contexto autorizado e paginação; geração assíncrona é job s
 Controller coordena, serviços de domínio são Information Expert, portas separam armazenamento/formatos (SOLID/GRASP); Adapter implementa a integração de arquivos e Strategy os geradores PDF/CSV/XLSX/PNG/SVG sem duplicar autorização ou cálculos. Não escolher biblioteca geradora nem aceitar ADR por consequência. Render gratuito com sono não garante prazo de geração no piloto. Exportações legadas RF-FI-15/22 permanecem separadas e com permissões atuais. Contrato proposto: catálogo, consulta e jobs em `administradora.yaml`; UI em [painel-web.md](../06-frontend/painel-web.md).
 
 ## Alinhamento de autogestão e implantação — 17/11/2026
+
+> **29/12/2026 (decisão de Pedro, [registro 06, seção 2.2](../01-produto/06-autogestao-e-conducao-eleitoral.md#22-retirada-do-plano-gestão--suporte-e-do-perfil-suporte--29122026)):** o "acesso de suporte" e a vigência comercial da transição são históricos; a transição não muda plano nem preço.
 
 Decisões de produto aprovadas e alinhadas: [registro de autogestão, seção 2.1](../01-produto/06-autogestao-e-conducao-eleitoral.md). O desenho técnico deste documento conserva seu estado de proposta; aceite de produto não comprova controles implementados nem aceita ADRs inteiros. Desenvolvimento somente com dados fictícios; nomear operador antes do primeiro condomínio oficial, sem nomear Pedro.
 

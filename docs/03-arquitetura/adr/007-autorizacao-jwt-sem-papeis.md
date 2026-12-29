@@ -2,10 +2,12 @@
 
 - **Estado:** Aceito, com ressalvas (jose; refresh com retry B+E de 30 s). Decisão de Pedro em 20/11/2026
 - **Data:** 06/11/2026
-- **Atualizado em:** 28/12/2026
+- **Atualizado em:** 29/12/2026
 - **Decisores:** Pedro Lemos
 - **Depende de:** revisão de segurança
 - **Relacionado a:** [ADR-001](001-multi-tenant-rls.md), [ADR-008](008-orm-query-builder-migracoes.md)
+
+**Nota de 29/12/2026 (decisão de Pedro):** o plano Gestão + Suporte e o perfil Suporte da plataforma foram retirados. Fica um plano só, o Essencial, e ninguém da plataforma opera dentro de um condomínio ([registro 06, seção 2.2](../../01-produto/06-autogestao-e-conducao-eleitoral.md)). As menções ao suporte neste ADR são registro da decisão e da prova; não mudam o estado nem o restante da decisão.
 
 ## Contexto
 
@@ -95,7 +97,7 @@ Direção aprovada por Pedro: distinguir retry legítimo após resposta perdida 
 
 Regra de produto de 13/11/2026, atualizada em 15/11/2026: ver `docs/01-produto/06-autogestao-e-conducao-eleitoral.md` e RN-PL-08/RN-VO-13.
 
-Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano.
+**Nota de 29/12/2026 (decisão de Pedro):** o plano Gestão + Suporte e o perfil Suporte da plataforma foram retirados. Fica um plano só, o Essencial, e ninguém da plataforma opera dentro de um condomínio ([registro 06, seção 2.2](../../01-produto/06-autogestao-e-conducao-eleitoral.md)).
 
 **Impacto neste ADR:** a autorização por ação é contextual (condomínio, mandato, ausência/vacância e concessão) e revalidada em cada leitura e ação, sem papéis no JWT; a concessão eleitoral temporária do proprietário designado é resolvida no servidor e não amplia gestão, finanças, reclamações nem autoconcessão. O mecanismo técnico continua proposto; esta atualização não aceita o ADR.
 

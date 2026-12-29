@@ -1,8 +1,10 @@
 # Essencial com autogestão e condução eleitoral
 
-**Data:** 13/11/2026. **Atualizado em:** 17/11/2026. **Decisor das diretrizes:** Pedro Lemos. **Estado:** diretrizes dos lotes 1 e 2 e complementos operacionais/lote 3 aprovados; alinhamento autorizado nesta revisão. Operador antes do primeiro condomínio oficial; somente dados fictícios agora. Lote 4 respondido em 17/11/2026 (IN-01 A, IN-02 A); pacote técnico, G0 e liberação técnica pendentes. Sem backend executável, concessões reais, novo plano comercial, commit ou push.
+**Data:** 13/11/2026. **Atualizado em:** 29/12/2026. **Decisor das diretrizes:** Pedro Lemos. **Estado:** diretrizes dos lotes 1 e 2 e complementos operacionais/lote 3 aprovados; alinhamento autorizado nesta revisão. Operador antes do primeiro condomínio oficial; somente dados fictícios agora. Lote 4 respondido em 17/11/2026 (IN-01 A, IN-02 A); pacote técnico, G0 e liberação técnica pendentes. Sem backend executável, concessões reais, novo plano comercial, commit ou push.
 
 ## 1. O que Pedro decidiu
+
+> **Substituição em 29/12/2026:** o que este registro diz sobre o plano Gestão + Suporte, o perfil Suporte, franquia e R$ 15 é histórico. Vale a seção 2.2.
 
 O Essencial também atende o condomínio sem administradora que escolhe não contratar Gestão + Suporte. Esse caso se chama **Essencial com autogestão**, mantém as faixas e os preços do Essencial e concentra funções de gestão e administrativas na gestão local: síndico, subsíndico, se houver, e conselho fiscal, se houver. A ausência de administradora não obriga a contratação do serviço administrativo da plataforma.
 
@@ -40,14 +42,14 @@ Administradora vinculada também pode conduzir quando presente; suporte autoriza
 | Atividade na autogestão | Distribuição / direção aprovada | Limite |
 | --- | --- | --- |
 | Pessoas, unidades, locações, funcionários, áreas, regras, documentos, blocos e lista de bloqueio | Síndico; sub em substituição | Auditoria, isolamento e regras de vínculo preservados |
-| Atender pedido de proprietário e demais solicitações locais | Gestão local | Sem franquia ou cobrança de solicitação de Gestão + Suporte |
+| Atender pedido de proprietário e demais solicitações locais | Gestão local | Sem limite, fila ou cobrança por solicitação |
 | Cobrança, baixas, cobranças extras e resolução de recebimentos tardios | Síndico; sub em substituição | Não alterar dinheiro automaticamente nem omitir pendências |
 | Receitas/despesas, fechamento, recorrências e estornos | Síndico; sub em substituição | Mês fechado só por estorno; receitas automáticas corrigidas na origem |
 | Fiscalização financeira | Conselho fiscal, se houver | Ler, comentar e exportar; sem editar valores por herança da modalidade |
 | Primeira habilitação | Admin da plataforma verifica identidade e representação (AG-02 A) | Procedimento na seção 2.1; operador antes do primeiro condomínio oficial; somente dados fictícios até lá |
 | Mandatos e desligamento do próprio síndico | Resultado/posse eleitoral com validação independente nas exceções e conflitos (AG-07 C) | Provas e validadores na seção 2.1; nenhuma autovalidação ou concessão implícita |
 | Troca de conta recebedora | Executor solicita; representante local independente habilitado aprova | Sem segundo aprovador, aguarda; sub/conselho têm somente aprovação específica |
-| Reclamações, recursos e scores | Tabelas existentes de RN-RC-03/RN-RC-07 | Ninguém julga a si próprio; suporte continua excluído |
+| Reclamações, recursos e scores | Tabelas existentes de RN-RC-03/RN-RC-07 | Ninguém julga a si próprio |
 
 ### 2.1 Complementos operacionais e lote 3 — aceite de 17/11/2026
 
@@ -71,6 +73,20 @@ Pedro autorizou implementar as recomendações da rodada de 14 decisões, **exce
 | 14A / RM-05 | Manter escopo vigente e decidir extensões antes do módulo afetado | Identidade/representação/acesso antes do acesso persistido. Propostas de notificação obrigatória, denúncia pela administradora e ampliações financeiras não aprovadas por consequência; importação fora da primeira base sem retirar escopo MVP existente |
 
 Estados visíveis usam texto e ícone: “Aguardando comprovantes”, “Aguardando aprovação independente”, “Sem julgador elegível” e “Sem gestor habilitado”. A nomeação adiada é pré-condição de operação oficial, não impedimento à preparação fictícia após liberação própria. Retenção/segurança dos comprovantes, sessões/RLS, contratos das aprovações e evidências de integração permanecem na revisão técnica dependente. Lote 4 (IN-01/IN-02) respondido em 17/11/2026 (IN-01 A, IN-02 A); pacote técnico, G0 e autorização da base executável continuam abertos.
+
+### 2.2 Retirada do plano Gestão + Suporte e do perfil Suporte — 29/12/2026
+
+**Decisão de Pedro em 29/12/2026.** Motivo: Pedro não quer assumir o trabalho de suporte administrativo a condomínios.
+
+| Tema | Vale a partir de 29/12/2026 |
+| --- | --- |
+| Plano | Um só, o Essencial, com o mesmo preço por faixa para condomínio com administradora e em autogestão |
+| Perfis | O perfil Suporte da plataforma sai (de 11 para 10). Ninguém da plataforma opera dentro de um condomínio. Ficam o Admin da plataforma e o atendimento técnico/comercial por e-mail (RN 11.1), sem acesso ao condomínio |
+| Solicitações | O síndico (RN-CD-06) e o proprietário (RN-CD-23) pedem; a administradora atende ou recusa com motivo, sem limite nem custo. Na autogestão, o responsável local executa, sem fila |
+| Transição | Entre administradora e autogestão, ou entre administradoras; imediata, sem mudar plano nem preço (RN 11.1) |
+| Momento | Retirada antes da etapa 4 do RM-22 |
+
+Substitui, nesse tema, as seções 1, 2 e 2.1 (inclusive AG-10 A e AG-11 A) e as alternativas da seção 3, preservadas como histórico. A verificação restrita do Admin não muda.
 
 ## 3. Alternativas históricas de autogestão
 

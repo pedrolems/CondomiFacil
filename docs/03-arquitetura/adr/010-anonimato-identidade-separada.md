@@ -2,10 +2,12 @@
 
 - **Estado:** Proposto
 - **Data:** 06/11/2026
-- **Atualizado em:** 12/11/2026
+- **Atualizado em:** 29/12/2026
 - **Decisores:** Pedro Lemos
 - **Depende de:** parecer jurídico (SEG-16)
 - **Relacionado a:** [ADR-001](001-multi-tenant-rls.md), [ADR-009](009-votacao-sigilo.md), [ADR-007](007-autorizacao-jwt-sem-papeis.md)
+
+**Nota de 29/12/2026 (decisão de Pedro):** o plano Gestão + Suporte e o perfil Suporte da plataforma foram retirados. Fica um plano só, o Essencial, e ninguém da plataforma opera dentro de um condomínio ([registro 06, seção 2.2](../../01-produto/06-autogestao-e-conducao-eleitoral.md)).
 
 ## Contexto
 
@@ -14,7 +16,7 @@
 Várias funções exigem que a identidade de quem avalia ou reclama não vaze:
 
 - Reclamações: o alvo não vê o reclamante (RN-RC-01, RN-RC-10); proprietário não residente vê só categoria, data, decisão e multa (RN-RC-16); reclamação gerada por vistoria tem o condomínio como reclamante (RN-RC-12).
-- Score: visível só ao dono, com exceções; suporte da plataforma não vê scores nem reclamações (RN-SC-02, SEG-07, RN-CD-16).
+- Score: visível só ao dono, com exceções; Admin da plataforma não vê scores nem reclamações (RN-SC-02, SEG-07).
 - Pesquisa mensal: notas e comentários individuais só ao próprio funcionário, sem autor (RN-PE-08, RN-PE-09, RF-PE-04); nota do setor só com 2 ou mais funcionários avaliados.
 - Avaliação do atendimento de chamado: funcionário vê média e comentários anônimos só com 3 ou mais avaliações (RN-CH-19 a RN-CH-21).
 - Finanças: receitas de cobrança agregadas, sem unidade nem responsável (RN-FI-30, SEG-18).
@@ -38,7 +40,7 @@ Opção **B**, com os mecanismos abaixo (arquitetura 3.9.2).
 | Reclamante | `reclamacao_identidade` com RLS restrita ao julgador da reclamação e à administradora. A tabela de reclamação lida pelo alvo **não tem** coluna de autor; a API do alvo usa um DTO sem o campo e a consulta do alvo nunca faz junção com a tabela de identidade |
 | Proprietário não residente | Visão (view) específica |
 | Semáforo do prazo | Campo calculado só no DTO do julgador (RN-RC-19) |
-| Score | Endpoint único com tabela de regras de visibilidade; nenhum outro endpoint devolve score; o suporte da plataforma não recebe permissão de banco nas tabelas de score e reclamação |
+| Score | Endpoint único com tabela de regras de visibilidade; nenhum outro endpoint devolve score; o Admin da plataforma não recebe permissão de banco nas tabelas de score e reclamação |
 | Reclamação gerada por vistoria | A identidade aponta para o condomínio, nunca para quem fez a vistoria (RN-RC-12) |
 | Pesquisa mensal | Tabela de respostas **sem** `avaliador_id`. A regra "um avaliador, uma resposta por funcionário e mês" é garantida por um **identificador derivado**: HMAC com chave só do servidor sobre avaliador + funcionário + mês. Impede duplicar sem revelar quem é |
 | Nota do setor | Regra do mínimo de 2 funcionários aplicada no cálculo do fechamento (rotina 6), antes de gravar o que será exibido |
@@ -76,7 +78,7 @@ Cuidados adicionais:
 
 - **Parecer jurídico (SEG-16).**
 - Testes automatizados de ausência de campos de identidade por DTO e por perfil (arquitetura 4.11, linha "Anonimato"), incluindo os limites 2 e 3.
-- Teste de que suporte e admin da plataforma não leem reclamação nem score.
+- Teste de que o admin da plataforma não lê reclamação nem score.
 - Revisão de segurança do HMAC (escolha de algoritmo, custódia e rotação da chave).
 - Aprovação do Pedro.
 
@@ -84,7 +86,7 @@ Cuidados adicionais:
 
 - `docs/03-arquitetura/01-arquitetura.md`: seções 3.9.2, 4.11, 7 (SEG-07, SEG-18), 9.2, 9.4.
 - `docs/01-produto/02-prd.md`: SEG-07, SEG-16, SEG-18; RF-PE-04, RF-LG-02.
-- `docs/01-produto/03-regras-de-negocio.md`: RN-RC-01, RN-RC-10, RN-RC-12, RN-RC-16, RN-RC-19, RN-SC-02, RN-PE-08, RN-PE-09, RN-CH-19 a RN-CH-21, RN-FI-30, RN-CD-16.
+- `docs/01-produto/03-regras-de-negocio.md`: RN-RC-01, RN-RC-10, RN-RC-12, RN-RC-16, RN-RC-19, RN-SC-02, RN-PE-08, RN-PE-09, RN-CH-19 a RN-CH-21, RN-FI-30.
 
 ## Complementação de 12/11/2026
 

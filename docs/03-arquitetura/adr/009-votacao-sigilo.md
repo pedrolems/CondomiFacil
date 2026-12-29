@@ -2,7 +2,7 @@
 
 - **Estado:** Proposto
 - **Data:** 06/11/2026
-- **Atualizado em:** 15/11/2026
+- **Atualizado em:** 29/12/2026
 - **Decisores:** Pedro Lemos
 - **Depende de:** parecer jurídico (SEG-16, marco 2 do roadmap)
 - **Relacionado a:** [ADR-001](001-multi-tenant-rls.md), [ADR-010](010-anonimato-identidade-separada.md)
@@ -83,13 +83,13 @@ Para o conteúdo individual do voto, aplicam-se os cuidados de log da [ADR-010](
 
 ## Direção de Pedro em 12/11/2026
 
-Preservar simultaneamente voto secreto e substituição pelo proprietário. Mecanismo exige proposta de segurança/jurídica; nenhuma associação identidade-opção está aprovada. A direção de 12/11 previa administradora/suporte; substituída em 13/11 pela sequência de RN-VO-13 em qualquer plano; segundo empate ou ausência de elegível é inconclusivo sem vencedor automático. Este registro não aceita integralmente o ADR. [Decisões consolidadas](../../01-produto/05-decisoes-de-complementacao.md).
+Preservar simultaneamente voto secreto e substituição pelo proprietário. Mecanismo exige proposta de segurança/jurídica; nenhuma associação identidade-opção está aprovada. A direção de 12/11 previa administradora/suporte (retirado em 29/12/2026); substituída em 13/11 pela sequência de RN-VO-13 em qualquer plano; segundo empate ou ausência de elegível é inconclusivo sem vencedor automático. Este registro não aceita integralmente o ADR. [Decisões consolidadas](../../01-produto/05-decisoes-de-complementacao.md).
 
 
 ## Atualização de autogestão e eleições — 13/11/2026
 
 Regra de produto de 13/11/2026, atualizada em 15/11/2026: ver `docs/01-produto/06-autogestao-e-conducao-eleitoral.md` e RN-PL-08/RN-VO-13.
 
-Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano.
+**Nota de 29/12/2026 (decisão de Pedro):** o plano Gestão + Suporte e o perfil Suporte da plataforma foram retirados. Fica um plano só, o Essencial, e ninguém da plataforma opera dentro de um condomínio ([registro 06, seção 2.2](../../01-produto/06-autogestao-e-conducao-eleitoral.md)).
 
-**Impacto neste ADR:** a condução eleitoral por síndico, subsíndico, conselho, proprietário designado ou administradora/suporte autorizado não altera o sigilo: a auditoria registra ações, nunca voto individual, e o resultado só aparece após o encerramento (RN-VO-13). Nenhuma associação identidade-opção está aprovada. Esta atualização não aceita o ADR.
+**Impacto neste ADR:** a condução eleitoral por síndico, subsíndico, conselho, proprietário designado ou administradora não altera o sigilo: a auditoria registra ações, nunca voto individual, e o resultado só aparece após o encerramento (RN-VO-13). Nenhuma associação identidade-opção está aprovada. Esta atualização não aceita o ADR.

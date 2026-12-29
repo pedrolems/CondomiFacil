@@ -1,6 +1,6 @@
 # Roadmap de desenvolvimento do CondomiFacil
 
-**Data de elaboração:** 15/11/2026. **Atualizado em:** 28/12/2026. **Referência das decisões e do diagnóstico:** 14/11/2026, com atualizações registradas de 16/11/2026 e 17/11/2026. **Autor e responsável pelas decisões de produto:** Pedro Lemos.
+**Data de elaboração:** 15/11/2026. **Atualizado em:** 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte da plataforma, [registro 06, seção 2.2](01-produto/06-autogestao-e-conducao-eleitoral.md)); antes, 28/12/2026. **Referência das decisões e do diagnóstico:** 14/11/2026, com atualizações registradas de 16/11/2026 e 17/11/2026. **Autor e responsável pelas decisões de produto:** Pedro Lemos.
 
 **Estado:** plano detalhado para revisão e acompanhamento. Design fechado e fase 1 em andamento: RM-10 a RM-15 executados em 18 e 19/11/2026 (base do monorepo, API NestJS só com `GET /v1/saude`, app Expo com a tela de saúde, tokens e componentes da tela de saúde com Storybook, tipos gerados do contrato e CI de PR); RM-16 (PoCs P2 a P5) liberado e executado em 20/11/2026, com as quatro aprovadas e aceitas por Pedro na mesma data (ADRs 001, 003, 007 e 008 aceitos com ressalvas; ADR-014 continua condicionado; fase 2 não liberada). Não há funcionalidade de negócio, banco, integrações nem infraestrutura operacional implementados. Criar este roadmap não autoriza iniciar o MVP, contratar serviços, executar PoCs, publicar, commitar ou enviar alterações.
 
@@ -211,7 +211,7 @@ O roteiro abaixo fica reservado à retomada quando houver participantes acessív
 | Administradora | Cadastros, cobrança, finanças, fechamento/estorno e relatórios | Identificar contexto, permissão e estado do job; arquivo privado e ausência de dados indevidos |
 | Limpeza | Fila de chamados, conclusão offline e avaliação superada | Entender estado efetivo/histórico e o que a simulação não prova |
 | Proprietário não residente | Locação, responsabilidade de cobrança, voto e hóspede de temporada | Não receber acesso geral ao morador/unidade atual além do permitido |
-| Suporte / admin da plataforma | Exercitar somente os acessos aprovados | Suporte não vê reclamações/scores; admin da plataforma não ganha acesso irrestrito por conveniência |
+| Admin da plataforma | Exercitar somente os acessos aprovados | Admin da plataforma não vê reclamações/scores nem ganha acesso a condomínio por conveniência |
 
 **Modelo de registro:** identificador da rodada; data; perfil anonimizado; cenário/RN/RF/US; dispositivo; tarefa; resultado esperado/observado; conclusão com/sem ajuda ou bloqueada; dificuldade; evidência autorizada em local restrito; severidade; decisão de Pedro; ajuste; reteste; resultado final. Evitar dados pessoais nas evidências versionadas.
 
@@ -241,15 +241,15 @@ Usar o [registro AG-01 a AG-12, seção 2.1](01-produto/06-autogestao-e-conducao
 
 | Pendência | Trabalho necessário para encerrá-la | Evidência de decisão |
 | --- | --- | --- |
-| AG-01 — distribuição local | Revisar por operação quem executa, substitui, fiscaliza e delega, nas modalidades com administradora, autogestão e Gestão + Suporte | Matriz de ações/contextos e negações; não conceder tudo ao conselho |
+| AG-01 — distribuição local | Revisar por operação quem executa, substitui, fiscaliza e delega, nas modalidades com administradora e autogestão | Matriz de ações/contextos e negações; não conceder tudo ao conselho |
 | AG-02 — primeira gestão | Escolher como comprovar identidade, vínculo e mandato quando ninguém autorizado está cadastrado | Procedimento com verificador, prova, recusa, contestação e recuperação; sem administrador fictício |
 | AG-03 — ausência/vacância | Definir quem declara e comprova o fato, exceções e como evitar tomada unilateral da eleição | Fluxo de validação e auditoria, inclusive sem titular com acesso |
 | AG-04 — proprietário designado | Definir concessão, escopo da eleição, validade e revogação | Autoridade de concessão, documento/consenso conforme decisão e testes de perda de acesso |
 | AG-05 — representante do conselho | Decidir quem age, substituição e concorrência | Representação identificada e tratamento de comandos simultâneos |
 | AG-06 — composição do conselho | Rever obrigatoriedade/ausência e compatibilidade com continuidade da eleição | Regra coerente sem bloquear eleição pela ausência factual de órgão |
 | AG-07 — mandatos e autovalidação | Definir validação independente de posse, contratação e alterações sensíveis | Registro com prova, responsável e impedimentos por interesse |
-| AG-08 — dinheiro e conflitos | Detalhar operações bancárias, devoluções, baixas e salvaguardas com órgão ausente | Matriz financeira e evidências sem condicionar correção ao suporte pago |
-| AG-09 — julgamento imparcial | Definir encaminhamento quando não há julgador elegível | Fluxo sem autojulgamento e sem abrir conteúdo vedado ao suporte |
+| AG-08 — dinheiro e conflitos | Detalhar operações bancárias, devoluções, baixas e salvaguardas com órgão ausente | Matriz financeira e evidências sem condicionar correção a serviço pago da plataforma |
+| AG-09 — julgamento imparcial | Definir encaminhamento quando não há julgador elegível | Fluxo sem autojulgamento e sem abrir conteúdo vedado ao Admin da plataforma |
 | AG-10 — mudança de modalidade | Definir vigência, transferência das filas, arquivos e revogação do acesso antigo | Procedimento de transição e testes de antes/depois |
 | AG-11 — atendimento do Essencial | Separar incidente técnico/comercial de execução administrativa paga | Oferta, canal e limites claros, sem cobrança avulsa inventada |
 | AG-12 — período sem gestor | Decidir continuidade mínima enquanto não há posse ou a eleição é inconclusiva | Capacidade explicitamente decidida ou limitação operacional; não herdar gestão da permissão eleitoral |
@@ -390,7 +390,7 @@ Os comandos reais testados estão nos READMEs dos pacotes e no pacote técnico (
 | --- | --- | --- |
 | RM-20 | Conta, acesso e aceites | Primeiro acesso, código, senha, login/recuperação, limites, sessão e novo aceite conforme RN/RF/US vigentes; falha de e-mail sem revelar conta indevidamente |
 | RM-21 | Condomínios, unidades e vínculos | Contexto ativo, morador habilitado, proprietário/inquilino/dependente, funcionários, mandato e histórico; sem herdar score/acessos do ocupante anterior |
-| RM-22 | Implantação e administração por modalidade | Primeiro responsável comprovado, matriz decidida de autogestão, administradora e suporte; solicitações e transições sem autoconcessão |
+| RM-22 | Implantação e administração por modalidade | Primeiro responsável comprovado, matriz decidida de autogestão, e administradora; solicitações e transições sem autoconcessão |
 | RM-23 | Autorização em todos os canais | Servidor/RLS, arquivos, WebSocket, jobs/exportações e cache; revogar função/vínculo/tenant retira capacidade, inclusive por rota direta |
 | RM-24 | Fundação transversal | Erros, idempotência, transações, auditoria/outbox, observabilidade mínima e portas para integrações segundo recorte aprovado |
 | RM-25 | Dados e cenários de verificação | Migrações/fixtures, isolamento entre dois condomínios/unidades/funções, atualização concorrente e restauração de cenário de teste |
@@ -436,21 +436,21 @@ Aplicar SOLID, GRASP e GoF onde resolvam necessidades: portas/adaptadores para p
 | RM-40 | Encomendas e entregas esperadas | Registro, aviso, retirada, prazos e responsáveis conforme RF/RN; sem entrega de comida por app; permissões por unidade e função |
 | RM-41 | Chamados de limpeza e manutenção | Abertura, urgência/ordenação, atendimento, conclusão, reabertura, empresa e avaliação; manutenção acompanhada pelo síndico, sem novo perfil aprovado |
 | RM-42 | Limpeza offline | Aplicar menor horário do celular por ciclo, corrigir conclusão efetiva, manter avaliação superada no histórico e janela/reabertura conforme RN-CH-04; ADR-014 nos casos pendentes |
-| RM-43 | Reclamações, defesa, julgamento, recursos e score | Parecer aplicado, julgador imparcial/reatribuição, episódio original, perda efetiva/reversão, prazos e transparência permitida; suporte excluído do conteúdo vedado |
+| RM-43 | Reclamações, defesa, julgamento, recursos e score | Parecer aplicado, julgador imparcial/reatribuição, episódio original, perda efetiva/reversão, prazos e transparência permitida; Admin da plataforma excluído do conteúdo vedado |
 | RM-44 | Comunicados, sugestões e moderação | Destinatários/conversas autorizados, denúncia, ocultação com motivo/histórico e projeção que não revela identidade protegida |
 | RM-45 | Reuniões, assembleias e eleições | Convocação, elegibilidade, procuração, quórum, voto secreto, substituição validada, presença/voto presencial conforme decisões; condução escalonada e resultado após encerramento |
 | RM-46 | Pesquisa mensal e avaliação de funcionários | Formulário/janela/edição e divulgação autorizada; anonimato e mínimos conforme fontes/decisões, sem inventar limiar para relatórios |
 | RM-47 | Finanças gerenciais | Receita automática agregada, despesas, comentários, fechamento e estorno; executor por modalidade conforme matriz aprovada; não gerar contabilidade oficial |
 | RM-48 | Relatórios e exportações | Nove relatórios do catálogo, formatos permitidos, consulta paginada, jobs privados, arquivo/link controlados e acesso revalidado; contrato técnico validado antes |
 | RM-49 | Notificações e rotinas | Push/e-mail/tempo real por finalidade, preferências e obrigações existentes; implementar as rotinas documentadas e decidir fuso/janelas antes da execução |
-| RM-50 | Plataforma, planos e suporte | Implantação, planos/modalidade, solicitações e assinatura assistida/manual separada do dinheiro condominial; não conceder suporte administrativo no Essencial |
+| RM-50 | Plataforma e plano | Implantação, planos/modalidade, solicitações e assinatura assistida/manual separada do dinheiro condominial; sem acesso da plataforma ao condomínio |
 | RM-51 | Direitos do titular e ciclo de vida | Aceites, exportação pessoal, correção/exclusão/análise de exceções, canal sem conta, desligamento e retenção aprovada; operação LGPD definida |
 
 Cada pacote inclui contrato, persistência, autorização, UI, erros, acessibilidade, auditoria e verificações pertinentes. Um menu acessível sem comportamento não representa entrega do domínio. Os relatórios entram no MVP e afetam o esforço; não devem ser omitidos para manter a estimativa antiga.
 
 ### 9.2 Cobertura dos perfis
 
-Conferir os 11 perfis do PRD, sem transformar categorias internas de morador em perfis novos:
+Conferir os 10 perfis do PRD, sem transformar categorias internas de morador em perfis novos:
 
 | Perfil | Homologação necessária |
 | --- | --- |
@@ -461,8 +461,7 @@ Conferir os 11 perfis do PRD, sem transformar categorias internas de morador em 
 | Limpeza | Fila e offline de chamados, vistoria e próprias avaliações autorizadas |
 | Portaria | Visitantes, encomendas e reservas nas condições do perfil; operação offline delimitada |
 | Administradora | Ações por condomínio autorizado, finanças e relatórios sem consolidação indevida de dados pessoais |
-| Suporte da plataforma | Atuação contextual no Gestão + Suporte autorizado; sem reclamações/scores e sem herança administrativa no Essencial |
-| Admin da plataforma | Plataforma, planos e acessos de suporte; sem poder universal inventado sobre dados dos condomínios |
+| Admin da plataforma | Plataforma, administradoras, planos e verificação restrita; sem poder universal inventado sobre dados dos condomínios |
 | Conselho fiscal | Fiscalização/leitura/comentários e julgamento atribuído; capacidade eleitoral contextual sem edição geral presumida |
 | Proprietário não residente | Propriedade, locação, voto, cobranças de sua responsabilidade e acompanhamento restrito, inclusive hóspede conforme regras |
 

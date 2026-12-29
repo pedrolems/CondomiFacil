@@ -1,6 +1,6 @@
 # Pacote técnico da fase 2 — acesso, condomínio e permissões (RM-20 a RM-25)
 
-**Data:** 20/11/2026. **Atualizado em:** 29/12/2026 (RM-22, etapa 2 concluída no commit `218099a`, resultado e pendências na seção 6.3); antes, 28/12/2026 (RM-22, etapa 1 concluída: 20 decisões de Pedro, contrato no commit `23ff212`, seção 6.3; antes, na mesma data: plano do RM-22 aprovado; antes, na mesma data: RM-23 executado, seção 6.2, e revisão da E15: papel sem cache; antes, na mesma data: prova do passo 10 no simulador de iPhone, com três correções, e CI no commit `4803736`; antes, na mesma data: prova do passo 10 em emulador Android e três correções no painel de gestão, nota na seção 6.1; antes, 27/12/2026: decisões D42 e D43: substituições agendadas em períodos separados e conferência da reeleição no módulo de eleições; decisões D37 a D41: telas, dados no app, provas de ponta a ponta, três campos na API e último dia da substituição, do passo 10, implementado, com commit e envio aprovados; passo 9 enviado e CI disparado manualmente; decisões D35 e D36: datas do contrato na carência e responsável financeiro, e passo 9 da seção 6.1 implementado; o que falta no RM-21, seção 6.1; decisões D32 a D34: posse marcada, início da substituição e regras de mandato e substituição, texto de `SUBSTITUICAO_SEM_SINDICO` e passo 8 da seção 6.1 implementado; decisão D31: cancelamento de mandato que ainda não começou; decisões D28 a D30: motivos em lista fechada, vacância do síndico com administradora e data de encerramento de mandato; decisões D26 e D27: convite de primeiro acesso e recusa de contrato com início futuro, passos 3 e 4 da seção 6.1; passos 2 a 7 da seção 6.1 implementados; antes, 26/12/2026, próximos passos do RM-21, seção 6.1; decisões D20 a D25: leitura de nome e e-mail, conta no pré-cadastro, pré-cadastro do proprietário na carência, aviso ao titular, lista de vínculos vigentes e limite do pré-cadastro; antes, 25/12/2026, decisões D10 a D14: contrato vencido, renovação, início da carência e dependentes do proprietário; decisões D4 a D9: carência, listar e renovar contratos e data futura no desligamento; encerramento sem data futura, carência no acesso e blocos e portarias no recorte do RM-21; data de saída do morador não pode ser futura; divergência C21-19 do bloco opcional resolvida; antes, 25/11/2026). **Autor do produto e responsável pelas decisões:** Pedro Lemos.
+**Data:** 20/11/2026. **Atualizado em:** 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte, seção 6.3, e estado da etapa 3); antes, na mesma data (RM-22, etapa 2 concluída no commit `218099a`, resultado e pendências na seção 6.3); antes, 28/12/2026 (RM-22, etapa 1 concluída: 20 decisões de Pedro, contrato no commit `23ff212`, seção 6.3; antes, na mesma data: plano do RM-22 aprovado; antes, na mesma data: RM-23 executado, seção 6.2, e revisão da E15: papel sem cache; antes, na mesma data: prova do passo 10 no simulador de iPhone, com três correções, e CI no commit `4803736`; antes, na mesma data: prova do passo 10 em emulador Android e três correções no painel de gestão, nota na seção 6.1; antes, 27/12/2026: decisões D42 e D43: substituições agendadas em períodos separados e conferência da reeleição no módulo de eleições; decisões D37 a D41: telas, dados no app, provas de ponta a ponta, três campos na API e último dia da substituição, do passo 10, implementado, com commit e envio aprovados; passo 9 enviado e CI disparado manualmente; decisões D35 e D36: datas do contrato na carência e responsável financeiro, e passo 9 da seção 6.1 implementado; o que falta no RM-21, seção 6.1; decisões D32 a D34: posse marcada, início da substituição e regras de mandato e substituição, texto de `SUBSTITUICAO_SEM_SINDICO` e passo 8 da seção 6.1 implementado; decisão D31: cancelamento de mandato que ainda não começou; decisões D28 a D30: motivos em lista fechada, vacância do síndico com administradora e data de encerramento de mandato; decisões D26 e D27: convite de primeiro acesso e recusa de contrato com início futuro, passos 3 e 4 da seção 6.1; passos 2 a 7 da seção 6.1 implementados; antes, 26/12/2026, próximos passos do RM-21, seção 6.1; decisões D20 a D25: leitura de nome e e-mail, conta no pré-cadastro, pré-cadastro do proprietário na carência, aviso ao titular, lista de vínculos vigentes e limite do pré-cadastro; antes, 25/12/2026, decisões D10 a D14: contrato vencido, renovação, início da carência e dependentes do proprietário; decisões D4 a D9: carência, listar e renovar contratos e data futura no desligamento; encerramento sem data futura, carência no acesso e blocos e portarias no recorte do RM-21; data de saída do morador não pode ser futura; divergência C21-19 do bloco opcional resolvida; antes, 25/11/2026). **Autor do produto e responsável pelas decisões:** Pedro Lemos.
 
 **Estado:** fase 2 liberada por Pedro em 20/11/2026. **Pacote aprovado por Pedro em 21/11/2026, com todas as decisões E1 a E22 na opção A (E1, E6, E7 e E17 já aprovadas em A em 20/11/2026; as demais em 21/11/2026; seção 7).** O código de produto da fase 2 está liberado, na ordem RM-25 e RM-24, RM-20 e RM-21, RM-23 e RM-22, na branch `feat/fase-2-acesso`, com commit por pacote RM aprovado um a um por Pedro (E22). O recorte do MER, da política de acesso e do contrato descrito aqui vale pelo aceite em E1 (opção A); o restante desses documentos continua proposta não aceita. Nada aqui libera deploy no Render ou no Supabase, dados reais, integração com o Asaas, commit, push ou merge. O formato segue o [pacote da fase 1](pacote-tecnico-fase-1.md). As fontes são o [roadmap](../roadmap.md) (seções 5.5, 5.6, 5.8 e 7), os [resultados das PoCs P2 a P5](../03-arquitetura/criterios-de-poc.md) e os relatórios em `pocs/rm-16/*/RELATORIO.md`. RM-25 executado em 21/11/2026 (commit `b883ba8`); RM-24 executado em 23/11/2026. RM-20 executado em 24/11/2026 (commit `97a8b93`) e dado como concluído por Pedro em 25/11/2026, depois da prova E21 no iPhone.
 
@@ -66,7 +66,7 @@ Os nomes vêm do [MER/DER](../04-banco-de-dados/01-mer-e-der.md) e as ações po
 | Pacote | Tabelas (MER) | Classe | Política resumida (política de acesso, 5.1 a 5.12) |
 | --- | --- | --- | --- |
 | RM-25/RM-24 | `parametro_definicao`, `parametro_padrao` | G | Catálogo carregado por migration versionada; o processo lê; Admin publica padrões. Autoria da carga (E4, solução de Pedro em 21/11/2026): coluna `origem` (`carga_versionada` ou `usuario`) com `versao_migracao`; `registrado_por_id` nulo só na carga, por constraint; carga dos 36 parâmetros da RN 13 na migration `V202611210003__carga_parametros.sql`; FK para `usuario` no RM-20 |
-| RM-20 (decisão de Pedro, 21/11/2026; antes RM-25/RM-24) | `parametro_condominio` | T | Administradora ou suporte configura, pelo processo; RN-GE-01 (autor, data, valor antigo e novo) |
+| RM-20 (decisão de Pedro, 21/11/2026; antes RM-25/RM-24) | `parametro_condominio` | T | Administradora configura, pelo processo; RN-GE-01 (autor, data, valor antigo e novo) |
 | RM-24 | `auditoria` | T | Só inserção e leitura pelo `app_user`, gravada na mesma transação do ato; sem alteração nem exclusão (P5) |
 | RM-24 | `auditoria_plataforma` | G | Inserção pelo processo; consulta humana não definida (8.2) |
 | RM-24 | `evento_saida` | T | Gravado na transação do fato; sem acesso humano (E13) |
@@ -75,15 +75,15 @@ Os nomes vêm do [MER/DER](../04-banco-de-dados/01-mer-e-der.md) e as ações po
 | RM-20 | `sessao`, `desafio_acesso`, `controle_login` | G | Só o módulo `autenticacao`, **sem RLS como exceção explícita**, listada no teste de catálogo (P2, seção 6, item 2). Modelo físico de 24/11/2026: `sessao` com uma linha por sessão e colunas do retry B+E; refresh `<sessao_id>.<segredo>` ([ADR-007](../03-arquitetura/adr/007-autorizacao-jwt-sem-papeis.md)) |
 | RM-20 | `documento`, `documento_versao`, `aceite` | G/T | Documento só existe com versão publicada (P-15); aceite imutável do titular; novo aceite por versão (RN-CD-03). Publicação global sem autor definido (8.2): só fixture na fase 2. Modelo físico de 24/11/2026: um documento global por tipo e um por tipo e condomínio; versão sem rascunho; `conteudo_texto` obrigatório até existir `arquivo`, com o XOR de volta quando `arquivo` entrar |
 | RM-21 | `condominio` | T (raiz) | Admin cria pelo processo (E7); `modalidade_gestao` e `fuso_horario` (E3) |
-| RM-21 | `bloco`, `unidade`, `portaria`, `portaria_bloco` | T | Administradora, suporte ou responsável local administra; morador ou proprietário lê a própria unidade; sem DELETE. Bloco opcional (E2) |
-| RM-21 | `vinculo_condominio` | T | Titular lê os próprios contextos sem condomínio aberto (E7); administradora, suporte ou responsável local cria e encerra; sem DELETE |
+| RM-21 | `bloco`, `unidade`, `portaria`, `portaria_bloco` | T | Administradora ou responsável local administra; morador ou proprietário lê a própria unidade; sem DELETE. Bloco opcional (E2) |
+| RM-21 | `vinculo_condominio` | T | Titular lê os próprios contextos sem condomínio aberto (E7); administradora ou responsável local cria e encerra; sem DELETE |
 | RM-21 | `vinculo_unidade`, `episodio_moradia`, `habilitacao_unidade` | T | Alteração com vigência `[inicio, fim)`. Exatamente um morador habilitado em unidade ocupada e nenhum em desocupada (RN-CD-04, MER, seção 6). Novo episódio sem herdar o anterior (RN-CD-25) |
 | RM-21 | `contrato_locacao`, `versao_locacao` | T | Só o necessário para inquilino e proprietário não residente (RN-CD-20; P-14: o contrato é a fonte); aviso e efeito de fim de contrato são rotinas, fora da fase 2; a carência é conferida na hora do acesso, sem rotina (25/12/2026, seção 4) |
 | RM-21 | `mandato`, `substituicao`, `funcionario` | T | Operadores por modalidade; síndico e subsíndico de unidades diferentes (RN-CD-10); preservar histórico |
 | RM-22 | `plano`, `preco_plano`, `assinatura_condominio` | G/T | Admin mantém pelo processo; sem recalcular o passado; sem fatura na fase 2 |
 | RM-22 | `administradora`, `usuario_administradora`, `administracao_condominio` | G/T | Criação de administradora e equipe pelo Admin: RF-AD-22, US-PL-03 e RN-PL-09 (a lacuna apontada em 20/11/2026, E11, estava desatualizada); CNPJ obrigatório e único; no máximo uma vigente (E2) |
-| RM-22 | `solicitacao` | T | Solicitante lê as próprias; administradora ou suporte atende; o solicitante não marca como atendida (RN-CD-06) |
-| RM-22 | `autorizacao_suporte`, `acesso_suporte`, `atribuicao_plataforma` | G/T | Suporte só no Gestão + Suporte (RN-CD-16, SEG-13); primeira atribuição de Admin em E5 |
+| RM-22 | `solicitacao` | T | Solicitante lê as próprias; administradora atende; o solicitante não marca como atendida (RN-CD-06) |
+| RM-22 | `atribuicao_plataforma` | G | Só o Admin da plataforma; primeira atribuição em E5 (`autorizacao_suporte` e `acesso_suporte` retiradas em 29/12/2026) |
 | RM-22 | `arquivo` | T | Entra com os comprovantes (E11 resolvida; antes: condicional). Armazenamento local, só dados fictícios, sem nome de arquivo (6.3, decisão 15) |
 | RM-22 | `pedido_verificacao`, `comprovante_verificacao`, `decisao_verificacao` (nomes propostos, [MER §4.13](../04-banco-de-dados/01-mer-e-der.md#413-verificação-e-transição-de-gestão-rm-22)) | T | Só a identidade `app_verificacao`; `app_user` não lê comprovante; ninguém valida o próprio poder (Q-05) |
 | RM-22 | `transicao_gestao` (nome proposto, MER §4.13) | T | Admin registra pelo processo; única via que muda modalidade, plano e administradora (6.3, decisão 1) |
@@ -118,11 +118,10 @@ O contrato está em [`docs/05-backend/api/`](../05-backend/api/README.md), propo
 | RM-21 | `openapi/administradora.yaml` | Blocos e portarias (listar, criar, atualizar), unidades (listar, criar, obter, atualizar), `administradoraDefinirMoradorHabilitado`, `administradoraRegistrarMudancaDeMorador`, `administradoraMarcarUnidadeDesocupada`, `administradoraRegistrarRetornoDoProprietario`, `administradoraListarVinculos`, `administradoraPreCadastrarPessoa`, `administradoraListarFuncionarios`, `administradoraDesligarFuncionario`, `administradoraCadastrarContratoDeLocacao`, `administradoraEncerrarContratoDeLocacao` (C21-03), `administradoraListarContratosDeLocacao` e `administradoraRenovarContratoDeLocacao` (D7), mandatos (listar, registrar, encerrar), substituição (obter, ativar, desativar) |
 | RM-21/RM-22 | `openapi/sindico.yaml` | Prefixo `/v1/sindico/gestao/*` da autogestão (blocos, portarias, unidades, morador habilitado, mudança, desocupação, retorno, vínculos, pré-cadastro, funcionários, contrato de locação, seu encerramento, listagem e renovação); `sindicoListarSolicitacoes`, `sindicoCriarSolicitacao` (RM-22); substituição (obter, ativar, desativar) em `/v1/sindico/substituicao`, **fora de `/gestao`**, porque vale em todas as modalidades |
 | RM-22 | `openapi/administradora.yaml` | `administradoraListarSolicitacoesDeCadastro`, `administradoraAtenderSolicitacaoDeCadastro`, `administradoraRecusarSolicitacaoDeCadastro` |
-| RM-22 | `openapi/plataforma.yaml` | `plataformaListarCondominios`, `plataformaCadastrarCondominio`, `plataformaObterCondominio`, `plataformaAtualizarCondominio`, `plataformaAlterarAssinatura` (só valor e franquia negociados), `plataformaListarAutorizacoesDeSuporte`, `plataformaConcederAcessoDeSuporte`, `plataformaEncerrarAcessoDeSuporte`, `plataformaAbrirContextoDeSuporte`, `plataformaEncerrarContextoDeSuporte`, `plataformaListarAcessosDeSuporte` (RF-AD-24, SEG-13) |
+| RM-22 | `openapi/plataforma.yaml` | `plataformaListarCondominios`, `plataformaCadastrarCondominio`, `plataformaObterCondominio`, `plataformaAtualizarCondominio`, `plataformaAlterarAssinatura` (só o valor negociado); as seis operações de suporte saíram em 29/12/2026 |
 | RM-22 | `openapi/plataforma.yaml` (administradoras e equipe) | `plataformaListarAdministradoras`, `plataformaCadastrarAdministradora`, `plataformaEncerrarAdministradora`, `plataformaListarEquipeDaAdministradora`, `plataformaAdicionarPessoaNaEquipe`, `plataformaEncerrarPessoaDaEquipe` |
 | RM-22 | `openapi/plataforma.yaml` (transição) | `plataformaTransicionarGestao` |
 | RM-22 | `openapi/plataforma.yaml` (verificação) | `plataformaListarVerificacoes`, `plataformaRegistrarVerificacao`, `plataformaObterVerificacao`, `plataformaAnexarComprovante`, `plataformaBaixarComprovante`, `plataformaPedirComplemento`, `plataformaAprovarVerificacao`, `plataformaRecusarVerificacao`, `plataformaContestarVerificacao`, `plataformaRevisarVerificacao` |
-| RM-22 | `openapi/sindico.yaml` | `sindicoObterFranquiaSolicitacoes` |
 
 **Revisão de 28/12/2026 (RM-22):** `plataformaRegistrarContratacaoDeAdministradora` saiu do recorte e do contrato (6.3, decisão 1).
 
@@ -171,7 +170,7 @@ O contrato está em [`docs/05-backend/api/`](../05-backend/api/README.md), propo
 - Decidido em 27/12/2026, por Pedro (D32): posse marcada. Se o mandato do síndico atual não tem fim registrado, ou termina depois da posse, o registro antecipado do próximo síndico é recusado (`409 MANDATO_VIGENTE_JA_EXISTE`). No dia da posse, a administradora encerra o mandato atual e registra o novo. Nunca há dois síndicos no mesmo período. Mantém o comportamento existente e complementa a D30.
 - Decidido em 27/12/2026, por Pedro (D33): o `inicio` da substituição pode ser qualquer horário de hoje, no fuso do condomínio, ou uma data futura; dia anterior é recusado com `400` no campo `inicio`, para o histórico não mostrar uma substituição que não valia.
 - Texto aprovado por Pedro em 27/12/2026: `422 SUBSTITUICAO_SEM_SINDICO`, "O condomínio não tem síndico com mandato vigente." (a administradora registra ausência em condomínio sem síndico vigente).
-- Decidido em 27/12/2026, por Pedro (D34): regras de mandato e substituição já implementadas. (1) A substituição não passa do fim registrado dos mandatos do síndico e do subsíndico; (2) encerrar o mandato de um dos dois encerra as substituições ligadas a ele; (3) quem opera como administradora e é o subsíndico beneficiário não a aciona (RN-CD-28); (4) síndico morador e subsíndico precisam ter vínculo em aberto com a unidade de referência; (5) a D29 vale também no Gestão + Suporte; (6) funcionário desligado ou mandatário encerrado, sem outro vínculo nem função, perde o vínculo com o condomínio na hora.
+- Decidido em 27/12/2026, por Pedro (D34): regras de mandato e substituição já implementadas. (1) A substituição não passa do fim registrado dos mandatos do síndico e do subsíndico; (2) encerrar o mandato de um dos dois encerra as substituições ligadas a ele; (3) quem opera como administradora e é o subsíndico beneficiário não a aciona (RN-CD-28); (4) síndico morador e subsíndico precisam ter vínculo em aberto com a unidade de referência; (5) a D29 vale também no Gestão + Suporte (plano retirado em 29/12/2026); (6) funcionário desligado ou mandatário encerrado, sem outro vínculo nem função, perde o vínculo com o condomínio na hora.
 - Decidido em 27/12/2026, por Pedro (D35): contrato terminado, com o inquilino ainda na carência e a unidade ainda alugada: as consultas do inquilino, do dependente dele e do proprietário não residente mostram a data em que o contrato terminou de fato, a que veio primeiro entre o vencimento e o encerramento (último dia, inclusivo). `contrato_vence_em_dias` é 0 no último dia e nulo depois de terminado; nunca negativo.
 - Decidido em 27/12/2026, por Pedro (D36): até a cobrança existir, `responsavel_financeiro` segue o padrão da RN-FI-03: morador habilitado proprietário, ordinárias e extraordinárias; habilitado inquilino, só as ordinárias; nas consultas do morador, quem não é habilitado, nenhuma.
 - Decidido em 27/12/2026, por Pedro (D37): escopo de telas do passo 10 (seção 6.1). Entram as telas da E12 (contexto, seletor e início por perfil; no painel web, unidades, pré-cadastro e morador habilitado) e as ações cujos textos e motivos o passo 10 cita: mudança de morador, desocupação e retorno do proprietário, contratos de locação, desligamento de funcionário, mandatos e substituição. Blocos e portarias seguem só pela API. As solicitações, citadas na E12, ficam para o RM-22, quando a API delas existir.
@@ -182,7 +181,7 @@ O contrato está em [`docs/05-backend/api/`](../05-backend/api/README.md), propo
 - Decidido em 27/12/2026, por Pedro (D42): aprovada como está a parte da RN-CD-12 que era Proposta: pode haver mais de uma substituição agendada em períodos separados, e desativar encerra a vigente ou, sem ela, a próxima agendada. Já está no código; o comportamento não muda.
 - Decidido em 27/12/2026, por Pedro (D43): a conferência do parâmetro `mandato.reeleicao_permitida` (RN-VO-05) fica para o módulo de eleições, onde está a candidatura. Até lá, o registro manual de mandato não confere a opção (limitação registrada). O padrão permite reeleição; nenhum código ou contrato muda.
 - Não há operação para cadastrar administradora nem para listar os condomínios da administradora (`administradora.yaml` e `plataforma.yaml`, `x-lacunas`). **Resolvido em 28/12/2026 (RM-22):** o Admin cadastra administradoras; os condomínios dela vêm em `/v1/eu/contextos`.
-- Não há operação para a primeira atribuição de Admin ou Suporte, nem para a primeira habilitação com comprovantes, ausência, contestação e transição (BL-DV-05 e BL-DV-06 da [baseline](../baseline-de-escopo-mvp.md)). **Atualização de 28/12/2026 (RM-22):** habilitação com comprovantes, ausência, contestação e transição contratadas; a primeira atribuição de Admin continua fora do contrato (E5).
+- Não há operação para a primeira atribuição de Admin ou Suporte, nem para a primeira habilitação com comprovantes, ausência, contestação e transição (BL-DV-05 e BL-DV-06 da [baseline](../baseline-de-escopo-mvp.md)). **Atualização de 28/12/2026 (RM-22):** habilitação com comprovantes, ausência, contestação e transição contratadas; a primeira atribuição de Admin continua fora do contrato (E5). O perfil Suporte foi retirado em 29/12/2026.
 - `packages/shared-types` hoje gera só `comum.yaml` e o AsyncAPI (D3 da fase 1). Os demais arquivos do recorte precisam entrar na geração (E10).
 
 ## 5. Estrutura no monorepo (preserva esqueletos existentes)
@@ -199,7 +198,7 @@ O contrato está em [`docs/05-backend/api/`](../05-backend/api/README.md), propo
 | `src/modulos/acesso/` (existe) | Aceites, perfil, contextos do titular, papel efetivo | Backend 3.1 |
 | `src/modulos/condominio/` (existe) | Condomínio, blocos, unidades, portarias, vínculos, habilitação, locação mínima, funcionários | Backend 3.3 |
 | `src/modulos/governanca/` (existe) | Mandatos e substituição (sem eleições) | Backend 3.3 |
-| `src/modulos/plataforma/`, `configuracao/`, `auditoria/` (existem) | Cadastro de condomínio, planos e assinatura, suporte; catálogo de parâmetros; auditoria | Backend 3.3 |
+| `src/modulos/plataforma/`, `configuracao/`, `auditoria/` (existem) | Cadastro de condomínio, planos e assinatura; catálogo de parâmetros; auditoria | Backend 3.3 |
 | `src/interfaces/http/comum/` (existe) | `/v1/acesso/*`, `/v1/eu/*`, além da saúde | Backend 3.3, decisão 5 |
 | `src/interfaces/http/{administradora,sindico,morador,proprietario-nao-residente,plataforma}/` (existem) | Controllers do recorte da seção 4 | Backend 3.3 |
 | `src/integracoes/email/` (existe) | Caixa de saída falsa (E14) | Backend 3.1 |
@@ -221,8 +220,8 @@ Regras mantidas: a pasta organiza, não protege (backend 3.4); `dominio/` sem Ne
 | 2 | RM-24 | Erro padronizado, `X-Request-Id`, idempotência (E17), `TenantContext` como única porta, auditoria e `evento_saida` na mesma transação, despachante (E13), log estruturado sem dado pessoal, porta `Mailer` com a caixa falsa | Toda resposta de erro valida contra `Erro`; mesma chave e mesmo corpo devolvem a resposta original e corpo diferente dá 422; falha depois do ato desfaz ato, auditoria e evento juntos; consulta fora do `TenantContext` é recusada antes do banco; busca no log não acha e-mail nem nome |
 | 3 | RM-20 | Pedir código, ativar, entrar, recuperar, renovar (B+E de 30 s), sair, sessões, troca de senha, aceites por versão, tema; telas do app e da web | Os critérios da P2 repetidos sobre o código novo, mais: retry dentro de 30 s com sucessor não usado passa uma única vez; fora disso revoga; resposta igual para e-mail existente ou não (RN-CD-02); código de 6 dígitos, 15 min, 5 tentativas e reenvio em 60 s; pausa de 15 min após 5 senhas erradas (SEG-04); troca de senha encerra as outras sessões (US-AC-04); nova versão de documento bloqueia até novo aceite (RN-CD-03; decisão de Pedro, 24/11/2026: o bloqueio é um guard no servidor, 403 `ACEITES_PENDENTES`, para todas as rotas de negócio, com `/v1/acesso/*`, `/v1/eu` (perfil e tema), `/v1/eu/sessoes*`, `/v1/eu/senha` e saúde liberados; o código entra no contrato no RM-20 e o guard passa a valer no RM-21, quando existirem as rotas de negócio); sessão no expo-secure-store provada em aparelho (E21) |
 | 4 | RM-21 | Condomínio, blocos, unidades, portarias, vínculos, morador habilitado, proprietário, inquilino e dependente, funcionários, mandatos e substituição, contextos do titular | Unidade ocupada com exatamente um habilitado e desocupada com nenhum, inclusive sob duas transações concorrentes; mudança de morador encerra o acesso e preserva o histórico (RN-CD-07); novo vínculo não herda score nem acessos (RN-CD-25); síndico e subsíndico de unidades diferentes; FK cruzando condomínio é recusada (23503); com aceite pendente, rota de negócio dá 403 `ACEITES_PENDENTES` e as rotas liberadas (ver RM-20) seguem abertas |
-| 5 | RM-23 | Autorização em HTTP e RLS, papel sem cache (E15, revista em 28/12/2026), cache do cliente; escopo dos canais ainda inexistentes em E20 | Revogar função, vínculo ou tenant tira a capacidade na requisição seguinte (E15, revista em 28/12/2026), inclusive por rota direta; `X-Condominio-Id` sem vínculo dá a resposta de E8 com corpo idêntico para existente e inexistente; recurso de outro condomínio dá 404; logout e revogação limpam o cache do app; suporte fora do Gestão + Suporte não abre contexto; administradora sem acesso a reclamações e scores segue por guard e RLS |
-| 6 | RM-22 | Cadastro de condomínio com plano e modalidade pela plataforma; administradora vinculada; autogestão (síndico executa, sub em substituição, conselho fiscaliza, AG-01 A); solicitações; suporte só no Gestão + Suporte; primeira habilitação conforme E11 | Ninguém concede poder a si mesmo (decisão 3A); solicitação só é atendida por outro perfil; transição de modalidade auditada (RN-PL, 11.1); primeiro responsável só com a comprovação aprovada em E11; todas as ações em `auditoria` ou `auditoria_plataforma` |
+| 5 | RM-23 | Autorização em HTTP e RLS, papel sem cache (E15, revista em 28/12/2026), cache do cliente; escopo dos canais ainda inexistentes em E20 | Revogar função, vínculo ou tenant tira a capacidade na requisição seguinte (E15, revista em 28/12/2026), inclusive por rota direta; `X-Condominio-Id` sem vínculo dá a resposta de E8 com corpo idêntico para existente e inexistente; recurso de outro condomínio dá 404; logout e revogação limpam o cache do app; administradora sem acesso a reclamações e scores segue por guard e RLS |
+| 6 | RM-22 | Cadastro de condomínio com plano e modalidade pela plataforma; administradora vinculada; autogestão (síndico executa, sub em substituição, conselho fiscaliza, AG-01 A); solicitações; primeira habilitação conforme E11 | Ninguém concede poder a si mesmo (decisão 3A); solicitação só é atendida por outro perfil; transição de modalidade auditada (RN-PL, 11.1); primeiro responsável só com a comprovação aprovada em E11; todas as ações em `auditoria` ou `auditoria_plataforma` |
 | Saída | Fase 2 | Jornada completa: pré-cadastro, primeiro acesso, aceites, contexto, tela permitida por perfil | Critérios do roadmap, seção 7; `pnpm check`, job de banco do CI e `test:a11y` passando; relatório com versões, hashes, saída dos testes e falhas, sem segredo |
 
 ### 6.1 Próximos passos do RM-21 (registrados a pedido de Pedro em 26/12/2026)
@@ -342,7 +341,7 @@ A referência da PoC P2 é 1,69 ms. Não medidos: inquilino (tem uma consulta a 
 
 **Critério de aceite atendido só em parte**
 
-- Suporte e administradora são negados a todos na API real. O suporte por plano é do RM-22.
+- Suporte e administradora são negados a todos na API real. O suporte por plano é do RM-22. (Histórico: o perfil foi retirado em 29/12/2026.)
 - "Administradora sem reclamações e scores" não é verificável, porque esses módulos não existem.
 - Portaria e limpeza não têm rota própria; foi provado pelo contexto.
 - Fim de mandato e fim do vínculo do síndico foram gravados por SQL no teste, por falta de rota real até o RM-22.
@@ -352,7 +351,7 @@ A referência da PoC P2 é 1,69 ms. Não medidos: inquilino (tem uma consulta a 
 
 | Pendência | Quando tratar |
 | --- | --- |
-| As rotas `/v1/administradora` aceitam `administradora` e `suporte` sem conferir a modalidade. Ao liberar o suporte, conferir o plano Gestão + Suporte no resolvedor de contexto, com teste nas três modalidades | Condição para o RM-22 |
+| As rotas `/v1/administradora` aceitam `administradora` e `suporte` sem conferir a modalidade. Ao liberar o suporte, conferir o plano Gestão + Suporte no resolvedor de contexto, com teste nas três modalidades | Condição para o RM-22; sem efeito desde 29/12/2026, com a retirada do suporte |
 | Corrida em registro e encerramento de mandato: reavaliar | RM-22 |
 | A RLS isola por condomínio, não por papel nem unidade: exigir RLS mais fina ou nova conferência na transação | Antes de reclamações, votos e score |
 | O mesmo para mandatos, conta recebedora e finanças | Antes de reclamações, votos e score |
@@ -365,6 +364,19 @@ A referência da PoC P2 é 1,69 ms. Não medidos: inquilino (tem uma consulta a 
 ### 6.3 Plano do RM-22 (28/12/2026)
 
 **Plano aprovado por Pedro em 28/12/2026. RM-22 em andamento: etapa 1 (contrato e documentação) concluída em 28/12/2026, contrato no commit `23ff212`; próxima: etapa 2 (banco); etapas 2 a 6 não iniciadas.** Nenhuma migration ou código de produto do RM-22 foi escrito. **Atualização de 29/12/2026:** etapa 2 (banco) concluída no commit `218099a`; próxima: etapa 3; etapas 3 a 6 não iniciadas ([resultado e pendências](#etapa-2-resultado-e-pendências-29122026)). A aprovação do plano não vale para commits: cada etapa pede a sua.
+
+#### Decisão de 29/12/2026: retirada do Gestão + Suporte e do perfil Suporte
+
+Decisão de Pedro, [registro 06, seção 2.2](../01-produto/06-autogestao-e-conducao-eleitoral.md#22-retirada-do-plano-gestão--suporte-e-do-perfil-suporte--29122026), a fazer antes da etapa 4. Um plano só (Essencial), mesmo preço por faixa nas duas modalidades; o único papel de plataforma é o Admin, que não opera dentro de condomínio; sem franquia nem custo por solicitação; a transição é imediata e só muda o acesso. No texto abaixo, o que cita suporte, franquia ou `gestao_suporte` nas decisões e propostas de 28/12/2026 é histórico.
+
+| Etapa | Efeito |
+| --- | --- |
+| 1 e 2 | Concluídas com o recorte antigo; corrigidas pela migration `V202612290002` e pelo contrato sem as 8 operações de suporte e franquia |
+| 3 | Implementada nos commits `36ec3ca`, `745ebdb` e `3e37325`; a retirada veio em seguida, em 29/12/2026 |
+| 4 | Solicitações só para a administradora, sem franquia |
+| 5 e 6 | Verificação, telas, e2e e parecer de segurança sem suporte |
+
+Verificações da retirada, rodadas em 29/12/2026: lint, typecheck, teste e build 18/18; `test:banco` 460 testes em 30 arquivos; e2e 13 de 13; formatação sem diferença.
 
 #### Contexto
 
@@ -450,19 +462,21 @@ Cada etapa termina com revisão minha, verificação completa e **pedido de apro
 - Escopo `plataforma` passa a criar e ler apenas dados cadastrais do condomínio.
 - **Estado (29/12/2026):** concluída (abaixo).
 
-##### 3. Plataforma, administradora e suporte (`desenvolvedor-backend`)
+##### 3. Plataforma e administradora (`desenvolvedor-backend`)
+
 - Módulo `src/modulos/plataforma` e rotas em `src/interfaces/http/plataforma`, com guard próprio que confere a atribuição vigente a cada requisição.
-- Implementar a porta `FONTE_PAPEL_ADMINISTRADORA` e uma equivalente para o suporte em `ContextoServico`.
+- Implementar a porta `FONTE_PAPEL_ADMINISTRADORA` em `ContextoServico`.
 - **Administradora:** só na modalidade `com_administradora` e com administração vigente.
-- **Suporte:** só com modalidade `gestao_suporte`, atribuição, autorização e acesso aberto, com finalidade registrada.
-- **Transição:** troca modalidade, encerra os acessos antigos e abre os novos numa transação. Ir para autogestão exige fila de solicitações resolvida e síndico com mandato vigente ou habilitação aprovada.
+- **Transição:** troca modalidade ou administradora, encerra os acessos antigos e abre os novos numa transação, sem mudar plano, faixa, ciclo ou valor. Ir para autogestão exige fila de solicitações resolvida e síndico com mandato vigente ou habilitação aprovada.
 - Reavaliar a corrida em `mandatos.servico.ts`, reconferindo o papel depois da trava, como em `substituicao.servico.ts`.
+- **Estado (29/12/2026):** implementada; a parte de suporte foi retirada em seguida (acima).
 
 ##### 4. Solicitações (`desenvolvedor-backend`)
-- Síndico cria e lista; administradora ou suporte atende ou recusa com motivo, uma única vez.
+- Síndico cria e lista; a administradora atende ou recusa com motivo, uma única vez.
 - Quem pediu nunca atende, mesmo tendo os dois papéis.
-- Franquia contada só no Gestão + Suporte, com confirmação do excedente. Sem fatura.
+- Sem limite, franquia ou custo.
 - A descrição livre não vai para auditoria nem log.
+- **Próxima etapa.**
 
 ##### 5. Verificação e primeira habilitação (`desenvolvedor-backend`)
 - Porta de armazenamento em `modulos/arquivos`, com adaptador em pasta local fora do Git. PDF, JPG e PNG conferidos pelo conteúdo, tamanho limitado, download só pelo verificador.
@@ -472,14 +486,14 @@ Cada etapa termina com revisão minha, verificação completa e **pedido de apro
 - **Risco a provar primeiro:** efetivar com o `app_verificacao` sem lhe dar leitura do conteúdo de gestão. Se não couber, paro e trago opções.
 
 ##### 6. Telas, provas e segurança
-- `desenvolvedor-frontend`: Solicitações para síndico, administradora e suporte, em `src/modulos/administracao`. O painel passa a funcionar com a administradora real. Plataforma e verificação ficam só na API (E12).
+- `desenvolvedor-frontend`: Solicitações para síndico e administradora, em `src/modulos/administracao`. O painel passa a funcionar com a administradora real. Plataforma e verificação ficam só na API (E12).
 - `engenheiro-de-qualidade`: jornada completa no Playwright com papéis reais, sem a fonte simulada de `test/e2e/web/servidor.ts`.
 - `especialista-seguranca-lgpd`: parecer antes do último commit.
 - `documentador`: resultado, limites e pendências no pacote técnico, roadmap e `AGENTS.md`, com o CI do RM-23.
 
 #### Etapa 2: resultado e pendências (29/12/2026)
 
-Concluída e commitada em `218099a` na `feat/fase-2-acesso`, ainda sem push: sete migrations (`V202612280001` a `V202612280007`); `test:banco` com 399 de 399. As decisões de modelagem, técnicas, estão no [README das migrations](../../backend/apps/api/db/migracoes/README.md).
+Concluída e commitada em `218099a` na `feat/fase-2-acesso`, depois enviada (`origin/feat/fase-2-acesso`): sete migrations (`V202612280001` a `V202612280007`); `test:banco` com 399 de 399. As decisões de modelagem, técnicas, estão no [README das migrations](../../backend/apps/api/db/migracoes/README.md).
 
 **Para a etapa 3:**
 
@@ -519,8 +533,8 @@ Não cobertos pela prova: revisão que aprova, substituição aberta no encerram
 #### Verificação
 
 - **Por etapa:** `pnpm check`, `pnpm format:check`, `pnpm --filter @condomifacil/api test:banco` e `pnpm e2e`. Na etapa 1, também lint do OpenAPI e geração de tipos sem diferença.
-- **Suporte:** nas três modalidades, só abre contexto no Gestão + Suporte.
-- **Revogação:** reutilizar `provarRevogacao` para administração encerrada, equipe desligada, autorização encerrada e transição; a requisição seguinte é negada.
+- **Admin da plataforma:** não abre contexto em condomínio.
+- **Revogação:** reutilizar `provarRevogacao` para administração encerrada, equipe desligada e transição; a requisição seguinte é negada.
 - **Isolamento:** administradora com dois condomínios não cruza dados; Admin não lê conteúdo de gestão; `app_user` não lê comprovantes.
 - **Autoconcessão:** verificador interessado, revisor igual ao decisor e solicitante atendendo o próprio pedido são recusados.
 - **Concorrência:** duas decisões simultâneas sobre o mesmo pedido geram uma só.

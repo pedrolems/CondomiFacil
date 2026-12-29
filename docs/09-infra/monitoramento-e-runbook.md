@@ -1,6 +1,6 @@
 # Monitoramento e runbook — CondomiFacil
 
-**Data:** 14/11/2026. **Atualizado em:** 15/11/2026. **Autor do produto e responsável pelas aprovações:** Pedro Lemos.
+**Data:** 14/11/2026. **Atualizado em:** 29/12/2026. **Autor do produto e responsável pelas aprovações:** Pedro Lemos.
 
 **Estado:** proposta operacional para implementação e validação. O projeto está em Design, sem API, aplicativo, banco, monitores ou alertas implantados. Este documento detalha a observabilidade e a resposta a falhas com base nas fontes existentes; não aprova ADRs, contrata ferramentas, define plantão nem altera regras de negócio.
 
@@ -18,7 +18,7 @@
 
 ## 1. Escopo e fontes
 
-O runbook é um roteiro para reconhecer, delimitar, conter, corrigir e verificar incidentes. Os passos se destinam à futura equipe técnica autorizada; não concedem a suporte, administradora ou outro perfil acesso adicional aos dados do aplicativo. Comandos, endereços, painéis e contatos reais serão preenchidos no provisionamento, em inventário restrito quando necessário. Não há comandos executáveis hoje.
+O runbook é um roteiro para reconhecer, delimitar, conter, corrigir e verificar incidentes. Os passos se destinam à futura equipe técnica autorizada; não concedem a administradora ou outro perfil acesso adicional aos dados do aplicativo. Comandos, endereços, painéis e contatos reais serão preenchidos no provisionamento, em inventário restrito quando necessário. Não há comandos executáveis hoje.
 
 | Fonte | Uso neste documento |
 | --- | --- |
@@ -255,7 +255,7 @@ Conciliar pagamentos com Asaas antes de liberar fila/outbox; separar efeitos con
 
 ### RB-13 — Suspeita de vazamento, credencial exposta ou integridade comprometida
 
-Acionar [Segurança, seção 9](../07-seguranca/seguranca.md#9-plano-de-resposta-a-incidentes). Conter a menor superfície eficaz — rota, exportação, sala, job, URL ou chave — preservando evidências. Revogar/rotacionar credenciais pelo inventário de consumidores. Não dar acesso de suporte a reclamações, score ou voto para investigar.
+Acionar [Segurança, seção 9](../07-seguranca/seguranca.md#9-plano-de-resposta-a-incidentes). Conter a menor superfície eficaz — rota, exportação, sala, job, URL ou chave — preservando evidências. Revogar/rotacionar credenciais pelo inventário de consumidores. Não conceder acesso a reclamações, score ou voto para investigar.
 
 Identificar período, contextos afetados e possíveis cópias; corrigir causa e testar negação cruzada como papel da aplicação, inclusive arquivos, cache, sockets e jobs. Restauração não corrige política de autorização defeituosa. Retorno exige comprovação de isolamento/integridade e decisão registrada. Privacidade/jurídico e controladores avaliam comunicações e guarda de evidências conforme Segurança/LGPD; não aguardar encerramento técnico para acioná-los.
 

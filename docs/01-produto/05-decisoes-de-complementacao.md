@@ -1,8 +1,10 @@
 # Decisões de complementação dos diagramas
 
-**Data:** 12/11/2026. **Atualizado em:** 16/11/2026. **Decisor:** Pedro Lemos. **Estado:** decisões de produto aprovadas; desenhos técnicos e validações externas mantêm seus próprios estados.
+**Data:** 12/11/2026. **Atualizado em:** 29/12/2026. **Decisor:** Pedro Lemos. **Estado:** decisões de produto aprovadas; desenhos técnicos e validações externas mantêm seus próprios estados.
 
 Pedro autorizou implementar as recomendações apresentadas na revisão dos diagramas de sequência e estados. Este registro identifica as 19 escolhas e sua aplicação. Não aceita ADRs inteiros, não comprova PoC, não substitui parecer jurídico e não inicia backend ou integração financeira real.
+
+**Substituição em 29/12/2026 (decisão de Pedro):** o plano Gestão + Suporte e o perfil Suporte da plataforma foram retirados. As menções a suporte autorizado nas escolhas 2A, 5A, 11A e 12A são registro histórico e não valem mais; o que cabia ao suporte cabe à administradora ou, na autogestão, ao responsável local. Ver o [registro 06, seção 2.2](06-autogestao-e-conducao-eleitoral.md).
 
 | Escolha | Decisão aprovada | Rastreabilidade principal | Limite preservado |
 | --- | --- | --- | --- |

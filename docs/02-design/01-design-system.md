@@ -1,6 +1,6 @@
 # Design System — CondomiFacil
 
-04/11/2026 · Atualizado em 28/12/2026 (textos das solicitações e da franquia, RM-22, seção 18; folha inferior, diálogo e item ativo do Menu do painel no celular, seção 18); antes, 27/12/2026 (último dia da substituição, decisão D41, seção 18; motivos em lista, mandatos e substituição no protótipo, seção 18) · @Pedro Lemos
+04/11/2026 · Atualizado em 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte da plataforma, decisão de Pedro de 29/12/2026); antes, 28/12/2026 (textos das solicitações e da franquia, RM-22, seção 18; folha inferior, diálogo e item ativo do Menu do painel no celular, seção 18); antes, 27/12/2026 (último dia da substituição, decisão D41, seção 18; motivos em lista, mandatos e substituição no protótipo, seção 18) · @Pedro Lemos
 
 Este documento define os padrões visuais e de interação do CondomiFacil: cores, tipografia, espaçamento, ícones, componentes, padrões de tela, escrita e acessibilidade. Ele vale para o app (Android e iOS) e para a versão web, que saem do mesmo código em React Native.
 
@@ -726,7 +726,7 @@ Usado em chamados, vistorias, encomendas e reclamações.
 
 ### 10.22 Tabela (web)
 
-Usada nos painéis da administradora, do suporte e do síndico (RF-AC-06), na faixa expandida.
+Usada nos painéis da administradora e do síndico (RF-AC-06), na faixa expandida.
 
 - Linhas de 52, cabeçalho fixo em `type.label.sm` e `color.text.secondary`, divisórias `color.border.divider`, linha em foco ou sob o mouse com fundo `color.surface`.
 - Números e valores alinhados à direita, com algarismos tabulares.
@@ -830,7 +830,7 @@ Cartões com o score do síndico (componente 10.18 em versão compacta) e a nota
 
 ### 11.7 Votações
 
-- **Condução eleitoral (13/11/2026):** em qualquer plano, síndico; se ausente ou cargo vago, subsíndico; sem ambos, conselho fiscal; sem todos, proprietário designado pelo condomínio, inclusive não residente, com permissão temporária restrita à eleição. Administradora presente e suporte autorizado, somente no Gestão + Suporte, também podem conduzir. Suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral; não recebe acesso ao Essencial nem a reclamações e scores em qualquer plano. Mostrar responsável e motivo de indisponibilidade; nunca resultados parciais nem relação eleitor–voto. Encerramento definitivo revoga a permissão temporária. Concessão e comprovação da designação ainda exigem revisão.
+- **Condução eleitoral (13/11/2026):** em qualquer plano, síndico; se ausente ou cargo vago, subsíndico; sem ambos, conselho fiscal; sem todos, proprietário designado pelo condomínio, inclusive não residente, com permissão temporária restrita à eleição. Administradora presente também pode conduzir. Mostrar responsável e motivo de indisponibilidade; nunca resultados parciais nem relação eleitor–voto. Encerramento definitivo revoga a permissão temporária. Concessão e comprovação da designação ainda exigem revisão.
 - Cartão da pauta com pergunta, opções em botões de opção grandes, quórum e prazo ("Votação até o fim da reunião, 20/11 às 21h").
 - Confirmação em diálogo com a opção escolhida, porque o voto não pode ser mudado.
 - Depois de votar: selo `success` "Seu voto foi registrado". Resultado só aparece após o encerramento (RF-VO-07).
@@ -850,12 +850,11 @@ Cartões com o score do síndico (componente 10.18 em versão compacta) e a nota
 
 ### 11.9 Painel web
 
-Para administradora, suporte e síndico (RF-AC-06), na faixa expandida.
+Para administradora e síndico (RF-AC-06), na faixa expandida.
 
 - Navegação lateral com: Visão geral, Unidades e moradores, Funcionários, Áreas e regras, Reclamações, Cobrança, Finanças, Comunicados, Reuniões, Solicitações, Configurações, Relatórios e Exportações (os dois últimos apenas para administradora autorizada, RN-RL-01).
 - Telas de lista usam tabela (10.22); telas de cadastro usam formulário de uma coluna com largura máxima de 640.
 - Configurações mostram, em cada parâmetro, o padrão da plataforma, o valor do condomínio, a faixa permitida e de onde vem o valor ("Herdado do condomínio").
-- No plano Gestão + Suporte, o síndico vê o contador de solicitações antes de enviar ("Restam N solicitações na franquia deste mês."; com uma só, "Resta 1 solicitação na franquia deste mês."). Sem saldo, contando atendidas e pendentes: "As N solicitações do mês já foram usadas ou estão pendentes. Esta pode custar R$ 15 na próxima fatura.", com o diálogo "Enviar solicitação extra?" ("Enviar por R$ 15,00" e "Esperar o próximo mês") (RN-PL-05).
 - Solicitações: botão "Enviar solicitação", aviso "Solicitação enviada.", estados Pendente, Concluída e Recusada, lista vazia "Nenhuma solicitação por aqui."; no atendimento, "Marcar como concluída", "Recusar" e "Motivo da recusa".
 - Importação por planilha mostra prévia com as linhas com erro destacadas antes de confirmar.
 - O detalhe da unidade mostra o selo da unidade (4.5), o proprietário, o inquilino com as datas do contrato e os botões "Renovar contrato" e "Encerrar contrato", os responsáveis financeiros por tipo (ordinárias e extraordinárias) e a opção "Marcar como desocupada".
@@ -888,7 +887,7 @@ O subsíndico usa as telas do síndico. O que muda depende da substituição (RN
 - No Início, o cartão "Para julgar" diz "reclamações contra o síndico" fora da substituição; na substituição, aparece também o cartão "Substituição ativa".
 - Para o síndico, Comunicados ganha a seção "Sugestões da subsíndica" acima dos enviados, e o item Comunicados da Gestão mostra um selo `accent` com o número de sugestões pendentes. Revisar abre o formulário de novo comunicado preenchido, com a faixa "Sugestão da subsíndica [nome], de [data]. Revise antes de enviar."
 
-Eleição regular segue a precedência local de 11.7 em qualquer plano, independentemente de administradora ou suporte presentes; o suporte da plataforma só conduz no Gestão + Suporte. A decisão de 13/11/2026 substitui a restrição de 12/11/2026 (RN-VO-13).
+Eleição regular segue a precedência local de 11.7 em qualquer plano, com ou sem administradora. A decisão de 13/11/2026 substitui a restrição de 12/11/2026 (RN-VO-13).
 
 ### 11.12 Avaliação do atendimento
 
@@ -967,7 +966,7 @@ Telas de RF-EN-06 a RF-EN-08 (fluxo 7.2). Só linha de lista (10.9), selos (4.5)
 
 Telas de RF-FI-17 a RF-FI-24 (fluxos 13.3 e 13.4). Só cartão (10.7), tabela (10.22), chips, selo (10.8), faixa (10.10), folha (10.12), diálogo (10.13), campos e os gráficos de 4.7; sem token novo. A tela mostra valores do condomínio, nunca de uma unidade (15).
 
-**Administradora e suporte (web)**
+**Administradora (web)**
 
 - "Finanças" fica na navegação lateral, logo depois de "Cobrança" (ícone `wallet`). A página é única e vai de cima para baixo: período, resumo, despesas por categoria, receitas por origem, evolução e lançamentos.
 - **Cabeçalho:** título, apoio "Controle gerencial de receitas e despesas. Não substitui a contabilidade." e, à direita, "Exportar CSV" e "Exportar PDF" (secundários, ícone `download`) e "Novo lançamento" (primário, `plus`).
@@ -997,7 +996,7 @@ Telas de RF-FI-17 a RF-FI-24 (fluxos 13.3 e 13.4). Só cartão (10.7), tabela (1
 - Manutenção: Reaberto traz “Aguardando triagem” e ações Orçamento/Agendado somente para síndico/sub em substituição. Registrar autoria/momento e manter texto de estado.
 - Reclamações: reatribuição retira ações do ex-julgador. Troca de habilitado não mostra caso do antigo ao novo; acesso próprio histórico fica restrito ao caso. Recurso mostra pontos efetivamente devolvidos, sem inflar penalidade truncada.
 - Denúncias: destinatário vê projeção protegida, motivo, ação Encerrar sem ação ou Ocultar conteúdo, confirmação e histórico. Oculto aparece com texto e ícone, sem apagar evidência restrita nem penalizar score automaticamente. Não revelar autoria protegida na moderação.
-- Eleições: a restrição original de 12/11 foi substituída pela precedência local de 11.7 em 13/11/2026. Inconclusiva traz motivo e encaminhamento ao condomínio, sem vencedor inventado; administradora e suporte autorizado podem participar quando presentes; suporte da plataforma atua somente no plano Gestão + Suporte, inclusive na condução eleitoral.
+- Eleições: a restrição original de 12/11 foi substituída pela precedência local de 11.7 em 13/11/2026. Inconclusiva traz motivo e encaminhamento ao condomínio, sem vencedor inventado; a administradora pode participar quando presente.
 - Exportações: solicitação, processamento, falha e arquivo disponível são informações de acompanhamento; ícone/texto sempre acompanham o estado. Arquivo é privado e exige autorização atual. Não anunciar “baixado” ao solicitar.
 - Portaria/limpeza: pendência de envio é separada da limpeza do cache; não mostrar “Tudo sincronizado” enquanto houver fila. Acesso após logout ainda requer desenho de segurança.
 - LGPD: exceção informa necessidade de análise autorizada sem nomear operador não definido. Sessão não promete tolerância já implementada. Assinatura da plataforma aparece como cobrança assistida/manual separada da taxa condominial.
@@ -1006,9 +1005,9 @@ Sem tokens ou componentes novos. Detalhes normativos e validações pendentes es
 
 ### 11.17 Essencial com autogestão
 
-Condomínio sem administradora e sem Gestão + Suporte utiliza a modalidade Autogestão do Essencial (RN-PL-08), mantendo funcionalidades e preços do Essencial. Gestão oferece "Administração do condomínio", sem solicitações à administradora nem franquia de suporte contratado. Cadastros, áreas/regras, cobrança, finanças e configuração devem ter executor local e auditoria. AG-01 A, aprovada em 17/11/2026, coloca o síndico na execução e o subsíndico na substituição formal, com conselho fiscal acompanhando e fiscalizando, sem edição financeira. Não há delegação por atividade aprovada; operações sensíveis exigem as salvaguardas aprovadas em RN-PG-01, RN-FI-29 e RN 3.1.
+Condomínio sem administradora utiliza a modalidade Autogestão do Essencial (RN-PL-08), mantendo funcionalidades e preços do Essencial. Gestão oferece "Administração do condomínio", sem solicitações à administradora. Cadastros, áreas/regras, cobrança, finanças e configuração devem ter executor local e auditoria. AG-01 A, aprovada em 17/11/2026, coloca o síndico na execução e o subsíndico na substituição formal, com conselho fiscal acompanhando e fiscalizando, sem edição financeira. Não há delegação por atividade aprovada; operações sensíveis exigem as salvaguardas aprovadas em RN-PG-01, RN-FI-29 e RN 3.1.
 
-Na implantação da autogestão sem autoridade previamente habilitada, AG-02 A aprova verificação restrita da primeira identidade e representação pelo Admin da plataforma, sem acesso ao conteúdo de gestão, reclamações ou scores e sem Suporte no Essencial. AG-07 C aprova registro de mandato por resultado/posse eleitoral, com validação independente nas exceções e conflitos, sem autovalidação ou gestão geral por conduzir eleição. O procedimento aprovado está em RN 3.1: provas por evento, validação independente, recusa motivada e revisão. Operador será nomeado antes do primeiro condomínio oficial; até lá, dados fictícios, sem Pedro como Admin. Não apresentar essas decisões como controles de segurança já implementados.
+Na implantação da autogestão sem autoridade previamente habilitada, AG-02 A aprova verificação restrita da primeira identidade e representação pelo Admin da plataforma, sem acesso ao conteúdo de gestão, reclamações ou scores. AG-07 C aprova registro de mandato por resultado/posse eleitoral, com validação independente nas exceções e conflitos, sem autovalidação ou gestão geral por conduzir eleição. O procedimento aprovado está em RN 3.1: provas por evento, validação independente, recusa motivada e revisão. Operador será nomeado antes do primeiro condomínio oficial; até lá, dados fictícios, sem Pedro como Admin. Não apresentar essas decisões como controles de segurança já implementados.
 
 O protótipo demonstra a modalidade por controle lateral e registros fictícios de alterações administrativas. Não substitui formulários completos nem concede privilégios reais. Operações administrativas e eleitorais exigem internet e rechecagem de função ao confirmar; ausência de gestor não dá poderes administrativos ao proprietário designado para eleição. Na fiscalização, não expor descrições administrativas com dados pessoais. Pendências detalhadas no registro [Autogestão e condução eleitoral](../01-produto/06-autogestao-e-conducao-eleitoral.md).
 
@@ -1017,17 +1016,17 @@ O protótipo demonstra a modalidade por controle lateral e registros fictícios 
 | Implantação/recuperação | Identificar pedido/evento e comprovantes mínimos de RN 3.1; mostrar Em análise, Complementação solicitada, Recusado com motivo ou Habilitado. Contestação oferece revisão independente, sem suspensão automática por alegação. Somente dados fictícios até nomear operador antes do primeiro condomínio oficial |
 | Ausência e mandato | Exibir início/fim e retorno, comprovação de emergência/vacância e validações independentes; não oferecer autoconcessão. Comprovação pelo Admin é restrita, sem gestão geral |
 | Eleição temporária | Mostrar eleição abrangida e validade de até 30 dias; prorrogação exige nova validação. Revogar em conclusão, cancelamento, vencimento ou substituição validada. Conselho tem representante/substituto documentados por eleição |
-| Sem gestor/julgador | “Sem gestor habilitado”: rotinas automáticas e eleição continuam, tarefas manuais aguardam responsável. “Aguardando julgador elegível”: sem punição automática, conteúdo vedado ao Suporte/Admin preservado |
+| Sem gestor/julgador | “Sem gestor habilitado”: rotinas automáticas e eleição continuam, tarefas manuais aguardam responsável. “Aguardando julgador elegível”: sem punição automática, conteúdo vedado ao Admin preservado |
 | Conta recebedora | Solicitar alteração → Aguardando aprovação independente → efetivar somente após segundo representante habilitado. Sem segundo, explicar a pendência; manter a conta vigente recebendo. Sub/conselho aprova somente esta operação, sem edição geral |
 | Operações financeiras manuais | Baixa, cancelamento e devolução pedem motivo, evidência pertinente e nova autenticação; mostrar resultado auditado, preservando deveres de reembolso, estorno e correção na origem |
 | Transição de modalidade | Mostrar origem/destino, vigência, verificação de representação, entrega de filas/arquivos/histórico e revogação de acesso antigo na efetivação; cobrança comercial tem vigência própria |
-| Atendimento Essencial | E-mail técnico/comercial sem execução administrativa; responsável/endereço antes da operação real. Não inventar canal ativo, prazo ou acesso do perfil Suporte |
+| Atendimento Essencial | E-mail técnico/comercial sem execução administrativa; responsável/endereço antes da operação real. Não inventar canal ativo, prazo ou acesso ao condomínio |
 
 Todos os estados usam texto e ícone, sem novos tokens. Manutenção não aparece como perfil; empresas/chamados permanecem na gestão do síndico. Estas regras detalham RF-AD-01/08/09, RF-VO-05/08, RF-RS de atribuição/recurso e RF-FI existentes, sem ampliar relatórios da administradora.
 
 ### 11.18 Relatórios e exportações no painel web
 
-MVP por decisão do Pedro em 14/11/2026. RN-RL-01 a 08; RF-RL-01 a 11; US-RL-01 a 03; UF 18. Relatórios abre catálogo de nove tipos da administradora, com filtros, referência temporal, tabela e gráfico agregado com alternativa tabular. Não adicionar módulo mobile nem conceder novo acesso ao suporte/autogestão.
+MVP por decisão do Pedro em 14/11/2026. RN-RL-01 a 08; RF-RL-01 a 11; US-RL-01 a 03; UF 18. Relatórios abre catálogo de nove tipos da administradora, com filtros, referência temporal, tabela e gráfico agregado com alternativa tabular. Não adicionar módulo mobile nem conceder novo acesso à autogestão.
 
 - Cabeçalho mantém condomínio, título do relatório, filtros e data de referência. Total corresponde ao conjunto completo, separado da quantidade da página.
 - Ações: “Exportar tabela”, “Exportar relatório em PDF” e “Exportar gráfico”; formatos conforme catálogo de RN-RL-02. PDF/CSV/XLSX para tabela; PNG/SVG só gráfico agregado.
@@ -1047,7 +1046,7 @@ As abas foram escolhidas para que as tarefas mais frequentes de cada perfil fiqu
 | Síndico profissional | Início · Gestão · Comunicados · Chamados · Menu |
 | Portaria | Visitantes · Encomendas · Áreas · Menu |
 | Limpeza | Chamados · Áreas · Menu |
-| Administradora, suporte e admin da plataforma | Web, navegação lateral (11.9) |
+| Administradora e admin da plataforma | Web, navegação lateral (11.9) |
 | Conselho fiscal | As abas do morador. Reclamações e recursos para julgar aparecem num cartão "Para julgar" no Início e em Menu > Reclamações; Menu > Finanças do condomínio abre as finanças em modo leitura (11.15) |
 | Proprietário não residente | Unidade · Cobranças · Assembleias · Menu. Menu com Comunicados, Solicitações, Como funciona, Como usar o app, Aparência, Notificações, Privacidade e dados, Sair |
 
@@ -1348,7 +1347,7 @@ Em 08/11/2026, Pedro definiu a primeira conclusão offline pelo menor horário r
 | 11.6 Transparência | RF-RS-12, RF-PE-04, RN-PE-08, US-RS-07 |
 | 11.7 Votações | RF-VO-02, RF-VO-07, RF-VO-11, RN-VO-01, RN-VO-03, RN-VO-16, RN-VO-18, RN-FI-11, US-VO-02 |
 | 11.8 Cobranças | RF-FI-04, RF-FI-07 a RF-FI-13, RF-FI-16, RN-FI-03, RN-FI-08, RN-FI-10, RN-FI-20, SEG-17, US-FI-03, US-FI-05 |
-| 11.9 Painel web | RF-AC-06, RF-AD-01, RF-AD-16, RF-AD-18, RF-AD-21, RN-PL-05, Regras de Negócio seção 13, US-AD-10 |
+| 11.9 Painel web | RF-AC-06, RF-AD-01, RF-AD-18, RF-AD-21, Regras de Negócio seção 13, US-AD-10 |
 | 11.15 Finanças do condomínio | RF-FI-17 a RF-FI-24, RN-FI-21 a RN-FI-32, SEG-18, US-FI-07 a US-FI-10 |
 | 11.10 Unidade do proprietário | RF-AD-19, RF-RS-15, RF-VI-13, RN-CD-19, RN-CD-23, RN-RC-16, RN-VI-10, US-AD-11 |
 | 11.11 Gestão do subsíndico | RF-CH-04, RF-CO-04, RF-EN-05, RF-VO-04, RN-CD-27, RN-CD-28, RN-CO-05, RN-EN-04, RN-VO-11, US-AD-12, US-CO-03 |

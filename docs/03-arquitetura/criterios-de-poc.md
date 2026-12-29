@@ -1,8 +1,10 @@
 # Critérios das PoCs — IN-02 A (P1 a P5)
 
-**Data:** 18/11/2026. **Atualizado em:** 20/11/2026. **Autor do produto e responsável pelas decisões:** Pedro Lemos.
+**Data:** 18/11/2026. **Atualizado em:** 29/12/2026. **Autor do produto e responsável pelas decisões:** Pedro Lemos.
 
 **Estado:** critérios aceitos por Pedro em 18/11/2026 (PC-01 a PC-09); **P1 executada e aprovada em 18/11/2026** (resultado na seção P1); G0 liberado em 18/11/2026 só para a fase 1; **P2 a P5 executadas e aprovadas em 20/11/2026 e aceitas por Pedro na mesma data** (ADRs 001, 003, 007 e 008 aceitos com ressalvas; ADR-014 continua condicionado; fase 2 não liberada). Os critérios, por si, não liberaram o G0: PoCs só rodam depois do G0 e da autorização de escopo ([decisões](../decisoes-para-iniciar-o-desenvolvimento.md), linha 139). Este documento responde ao IN-02 A (comparação curta e PoCs com critérios; desenho aceito condicionado à prova). Aceitar critérios não aceita ADR, ferramenta nem contrato.
+
+**Nota de 29/12/2026 (decisão de Pedro):** o plano Gestão + Suporte e o perfil Suporte da plataforma foram retirados. Fica um plano só, o Essencial, e ninguém da plataforma opera dentro de um condomínio ([registro 06, seção 2.2](../01-produto/06-autogestao-e-conducao-eleitoral.md)). Os critérios e resultados abaixo que citam o suporte no plano Gestão + Suporte são registro da prova executada.
 
 **Regra comum a todas as PoCs:** dados fictícios, sem serviço pago, sem publicar, sem credencial no Git ou em log ([decisões](../decisoes-para-iniciar-o-desenvolvimento.md), linha 141; [pacote técnico da fase 1](../09-infra/pacote-tecnico-fase-1.md)). Se uma PoC reprovar, revê-se a proposta, sem enfraquecer RLS, sigilo ou integridade ([roadmap](../roadmap.md), linhas 264-265). Versões de bibliotecas abaixo: registro npm consultado em 18/11/2026, **não** confirmadas em changelogs completos; confirmar antes de fixar.
 

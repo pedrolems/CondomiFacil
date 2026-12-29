@@ -13,15 +13,8 @@ import type { RequisicaoAutenticada } from '../../autenticacao/index.js';
 
 const PAPEL = 'papel_plataforma';
 
-export type PapelDePlataforma = 'admin' | 'suporte';
-
-/** O que a rota exige. Rota sob o PlataformaGuard sem isto é recusada. */
-export const ExigePlataforma = (papel: PapelDePlataforma) => SetMetadata(PAPEL, papel);
-
-const NOMES: Record<PapelDePlataforma, string> = {
-  admin: 'admin da plataforma',
-  suporte: 'suporte da plataforma',
-};
+/** O que a rota exige: Admin, o único papel da plataforma. Rota sob o PlataformaGuard sem isto é recusada. */
+export const ExigePlataforma = () => SetMetadata(PAPEL, 'admin');
 
 /**
  * Rotas de /v1/plataforma, depois do AutenticadoGuard: aceites e atribuição vigente, lida a cada
@@ -37,7 +30,7 @@ export class PlataformaGuard implements CanActivate {
 
   async canActivate(contexto: ExecutionContext): Promise<boolean> {
     await this.aceites.canActivate(contexto);
-    const papel = this.reflector.getAllAndOverride<PapelDePlataforma | undefined>(PAPEL, [
+    const papel = this.reflector.getAllAndOverride<'admin' | undefined>(PAPEL, [
       contexto.getHandler(),
       contexto.getClass(),
     ]);
@@ -53,7 +46,7 @@ export class PlataformaGuard implements CanActivate {
         .select('id')
         .executeTakeFirst(),
     );
-    if (!vigente) throw new SemPermissao(NOMES[papel]);
+    if (!vigente) throw new SemPermissao('admin da plataforma');
     return true;
   }
 }

@@ -44,18 +44,16 @@ export async function conferirAdministradora(tx: Transacao, id: string) {
   if (a.encerrada_em) throw administradoraEncerrada();
 }
 
+/** O plano único. */
+export const PLANO = 'essencial';
+
 /** Preço da faixa de unidades vigente na data; sem unidades vale a primeira faixa. */
-export function precoVigente(
-  tx: Transacao,
-  planoCodigo: string,
-  unidades: number,
-  em: Date | RawBuilder<Date>,
-) {
+export function precoVigente(tx: Transacao, unidades: number, em: Date | RawBuilder<Date>) {
   const n = Math.max(1, unidades);
   return tx
     .selectFrom('preco_plano as pp')
     .innerJoin('plano as p', 'p.id', 'pp.plano_id')
-    .where('p.codigo', '=', planoCodigo)
+    .where('p.codigo', '=', PLANO)
     .where('pp.unidades_de', '<=', n)
     .where((eb) => eb.or([eb('pp.unidades_ate', 'is', null), eb('pp.unidades_ate', '>=', n)]))
     .where('pp.vigente_desde', '<=', em)
@@ -86,16 +84,6 @@ export async function inicioDoProximoCiclo(
   return rows[0]!.inicio;
 }
 
-export const foraDoPlano = () =>
-  new RegraDeNegocioViolada(
-    'CONDOMINIO_FORA_DO_PLANO_GESTAO_SUPORTE',
-    'O suporte só acessa condomínios do plano Gestão + Suporte.',
-  );
-export const semAtribuicaoDeSuporte = () =>
-  new RegraDeNegocioViolada(
-    'USUARIO_SEM_ATRIBUICAO_DE_SUPORTE',
-    'Esta pessoa não tem a atribuição de suporte da plataforma.',
-  );
 export const autoconcessao = () =>
   new ErroDeAplicacao(
     403,
@@ -117,15 +105,6 @@ const POR_CONSTRAINT: Record<string, () => Error> = {
     ),
   usuario_administradora_vigente: () =>
     new Conflito('PESSOA_JA_NA_EQUIPE', 'Esta pessoa já faz parte da equipe.'),
-  autorizacao_suporte_vigente: () =>
-    new Conflito(
-      'AUTORIZACAO_SUPORTE_JA_EXISTE',
-      'Esta pessoa já tem acesso de suporte vigente neste condomínio.',
-    ),
-  autorizacao_suporte_modalidade: foraDoPlano,
-  autorizacao_suporte_atribuicao: semAtribuicaoDeSuporte,
-  acesso_suporte_aberto: () =>
-    new Conflito('ACESSO_SUPORTE_JA_ABERTO', 'Já existe um acesso aberto para este condomínio.'),
   transicao_gestao_solicitacoes_pendentes: () =>
     new RegraDeNegocioViolada(
       'TRANSICAO_COM_SOLICITACOES_PENDENTES',
@@ -143,18 +122,6 @@ export function traduzir(e: unknown): never {
   throw (nome && POR_CONSTRAINT[nome]?.()) || e;
 }
 
-/**
- * Trava consultiva até o fim da transação: quem abre acesso de suporte e quem encerra a autorização
- * (ou, na transição, a gestão) do condomínio não correm um sem ver o outro. Tem de ser um comando à
- * parte, antes do que escreve: no READ COMMITTED, o comando seguinte enxerga o que já confirmou.
- * O id vai em minúsculas porque o da rota pode vir em maiúsculas e a chave é texto.
- */
-export async function travarSuporte(tx: Transacao, condominioId: string) {
-  await sql`select pg_advisory_xact_lock(hashtextextended(${`suporte:${condominioId.toLowerCase()}`}, 0))`.execute(
-    tx,
-  );
-}
-
 /** Só os quatro dígitos do estabelecimento saem; documento fora do formato não sai. */
 export const mascarar = (documento: string | null): string | null =>
   documento && /^[0-9A-Z]{12}[0-9]{2}$/.test(documento)
@@ -167,13 +134,8 @@ export const mascarar = (documento: string | null): string | null =>
  */
 export async function valorDoCursor(
   tx: Transacao,
-  tabela:
-    | 'condominio'
-    | 'administradora'
-    | 'usuario_administradora'
-    | 'autorizacao_suporte'
-    | 'acesso_suporte',
-  coluna: 'nome' | 'inicio' | 'iniciado_em',
+  tabela: 'condominio' | 'administradora' | 'usuario_administradora',
+  coluna: 'nome' | 'inicio',
   id: string,
 ): Promise<string> {
   const { rows } = await sql<{ valor: string }>`

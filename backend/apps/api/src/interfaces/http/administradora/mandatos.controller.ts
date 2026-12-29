@@ -57,7 +57,7 @@ const validar = <T>(
 /** Não há equivalente na autogestão. */
 @Controller('v1/administradora')
 @UseGuards(AutenticadoGuard, ContextoGuard)
-@Exige({ papeis: ['administradora', 'suporte'] })
+@Exige({ papeis: ['administradora'] })
 export class MandatosAdministradoraController {
   constructor(@Inject(MandatosServico) private readonly mandatos: MandatosServico) {}
 

@@ -892,12 +892,6 @@ export const esquemaAdministradora = {
             "string",
             "null"
           ]
-        },
-        "importacao_inicial": {
-          "type": "boolean",
-          "examples": [
-            false
-          ]
         }
       }
     },
@@ -1284,7 +1278,7 @@ export const esquemaAdministradora = {
         },
         "alerta_sem_subsindico": {
           "type": "boolean",
-          "description": "O encerrado é de síndico, já tinha começado e não há subsíndico vigente. Sem subsíndico, a condução eleitoral segue conselho fiscal e, sem este, proprietário designado; administradora também pode conduzir, e o suporte autorizado só no Gestão + Suporte (RN-CD-13, RN-VO-13).",
+          "description": "O encerrado é de síndico, já tinha começado e não há subsíndico vigente. Sem subsíndico, a condução eleitoral segue conselho fiscal e, sem este, proprietário designado; administradora também pode conduzir (RN-CD-13, RN-VO-13).",
           "examples": [
             false
           ]

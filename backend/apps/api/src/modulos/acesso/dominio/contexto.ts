@@ -16,7 +16,6 @@ export const INTERFACE_DO_PAPEL = {
   portaria: 'portaria',
   limpeza: 'limpeza',
   administradora: 'administradora',
-  suporte: 'plataforma',
   admin_plataforma: 'plataforma',
 } as const satisfies Record<Papel, PapelEfetivo['interface']>;
 
@@ -26,7 +25,7 @@ export interface ContextoDoCondominio {
   condominioId: string;
   condominioNome: string;
   fusoHorario: string;
-  /** Nulo: administradora ou suporte sem vínculo próprio. */
+  /** Nulo: administradora sem vínculo próprio. */
   vinculoCondominioId: string | null;
   modalidadeGestao: Modalidade | null;
   papeis: PapelEfetivo[];

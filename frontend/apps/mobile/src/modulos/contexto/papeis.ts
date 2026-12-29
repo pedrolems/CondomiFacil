@@ -15,7 +15,6 @@ export const NOME_DO_PAPEL: Record<Papel, string> = {
   portaria: 'Portaria',
   limpeza: 'Limpeza',
   administradora: 'Administradora',
-  suporte: 'Suporte',
   admin_plataforma: 'Administrador da plataforma',
 };
 

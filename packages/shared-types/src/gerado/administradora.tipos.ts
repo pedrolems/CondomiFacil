@@ -9,7 +9,7 @@ export interface paths {
         };
         /**
          * Lista os blocos do condomínio
-         * @description Lista blocos (torres ou quadras) do condomínio do contexto (RN-CD-17). Suporte da plataforma usa a mesma rota no plano Gestão + Suporte.
+         * @description Lista blocos (torres ou quadras) do condomínio do contexto (RN-CD-17).
          */
         get: operations["administradoraListarBlocos"];
         put?: never;
@@ -247,7 +247,7 @@ export interface paths {
         put?: never;
         /**
          * Pré-cadastra uma pessoa
-         * @description Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `setor` é obrigatório para `tipo` `funcionario` (`400` sem ele) e é gravado em minúsculas (Proposta, 26/12/2026). Proprietário representante já vigente na unidade, pessoa já vinculada à unidade ou funcionário já cadastrado respondem `409 CONFLITO_DADO_ALTERADO` (Proposta, 26/12/2026). `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, o proprietário representante não habilitado entra com `tipo` `proprietario_nao_residente`, e a pessoa pode ser pré-cadastrada como dependente; `tipo` `morador` com `tipo_vinculo` `proprietario_representante` responde `422 UNIDADE_JA_TEM_MORADOR_HABILITADO` (Proposta, 26/12/2026); o habilitado muda só por mudança de morador ou retorno (RN-CD-04). Durante a carência não se pré-cadastra outro morador responsável na unidade: antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário (`422 UNIDADE_JA_TEM_MORADOR_HABILITADO`, RN-CD-21). O dependente do proprietário só tem acesso de morador enquanto o proprietário residir na unidade, e não se pré-cadastra dependente de proprietário que não reside nela (`422 VINCULO_PROPRIETARIO_NAO_RESIDENTE`, código aprovado por Pedro em 26/12/2026; RN-CD-19, RN-CD-24; decisões de Pedro em 25/12/2026). O pré-cadastro procura a conta pelo e-mail exato (normalizado) e a cria se não existir; conta existente é reaproveitada sem alterar nome nem outro dado dela (RN-CD-01). Durante a carência do inquilino, dá para pré-cadastrar o proprietário, tenha ou não conta no app, sem torná-lo morador responsável (RN-CD-21; decisões de Pedro em 26/12/2026).
+         * @description Ninguém se cadastra sozinho: a administradora pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `setor` é obrigatório para `tipo` `funcionario` (`400` sem ele) e é gravado em minúsculas (Proposta, 26/12/2026). Proprietário representante já vigente na unidade, pessoa já vinculada à unidade ou funcionário já cadastrado respondem `409 CONFLITO_DADO_ALTERADO` (Proposta, 26/12/2026). `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, o proprietário representante não habilitado entra com `tipo` `proprietario_nao_residente`, e a pessoa pode ser pré-cadastrada como dependente; `tipo` `morador` com `tipo_vinculo` `proprietario_representante` responde `422 UNIDADE_JA_TEM_MORADOR_HABILITADO` (Proposta, 26/12/2026); o habilitado muda só por mudança de morador ou retorno (RN-CD-04). Durante a carência não se pré-cadastra outro morador responsável na unidade: antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário (`422 UNIDADE_JA_TEM_MORADOR_HABILITADO`, RN-CD-21). O dependente do proprietário só tem acesso de morador enquanto o proprietário residir na unidade, e não se pré-cadastra dependente de proprietário que não reside nela (`422 VINCULO_PROPRIETARIO_NAO_RESIDENTE`, código aprovado por Pedro em 26/12/2026; RN-CD-19, RN-CD-24; decisões de Pedro em 25/12/2026). O pré-cadastro procura a conta pelo e-mail exato (normalizado) e a cria se não existir; conta existente é reaproveitada sem alterar nome nem outro dado dela (RN-CD-01). Durante a carência do inquilino, dá para pré-cadastrar o proprietário, tenha ou não conta no app, sem torná-lo morador responsável (RN-CD-21; decisões de Pedro em 26/12/2026).
          */
         post: operations["administradoraPreCadastrarPessoa"];
         delete?: never;
@@ -305,7 +305,7 @@ export interface paths {
         };
         /**
          * Lista as solicitações de cadastro
-         * @description Fila de pedidos (RN-CD-06, RN-CD-23); nesta fase só há pedidos do síndico. Atendida pela administradora ou, no Gestão + Suporte, pelo suporte. Pedido atendido conta como solicitação no Gestão + Suporte; recusado não conta (RN-PL-03). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).
+         * @description Fila de pedidos (RN-CD-06, RN-CD-23); nesta fase só há pedidos do síndico. Atendida pela administradora. Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).
          */
         get: operations["administradoraListarSolicitacoesDeCadastro"];
         put?: never;
@@ -327,7 +327,7 @@ export interface paths {
         put?: never;
         /**
          * Atende uma solicitação
-         * @description Marca o pedido como concluída depois do cadastro feito; sem corpo (decisão de Pedro de 28/12/2026); o síndico vê o resultado na lista, sem notificação nesta fase (RF-AD-03). Conta na franquia do Gestão + Suporte (RN-PL-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).
+         * @description Marca o pedido como concluída depois do cadastro feito; sem corpo (decisão de Pedro de 28/12/2026); o síndico vê o resultado na lista, sem notificação nesta fase (RF-AD-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).
          */
         post: operations["administradoraAtenderSolicitacaoDeCadastro"];
         delete?: never;
@@ -347,7 +347,7 @@ export interface paths {
         put?: never;
         /**
          * Recusa uma solicitação
-         * @description Recusa com motivo obrigatório; o síndico vê o motivo na lista, sem notificação nesta fase, e o pedido não conta na franquia (RF-AD-03, RN-PL-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).
+         * @description Recusa com motivo obrigatório; o síndico vê o motivo na lista, sem notificação nesta fase (RF-AD-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).
          */
         post: operations["administradoraRecusarSolicitacaoDeCadastro"];
         delete?: never;
@@ -853,8 +853,6 @@ export interface components {
             enviada_em: components["schemas"]["DataHora"];
             atendida_em?: components["schemas"]["DataHora"] | null;
             motivo_recusa?: string | null;
-            /** @example false */
-            importacao_inicial?: boolean;
         };
         /**
          * @description Tipo de solicitação da fila atendida pela administradora (RF-AD-02; RN-CD-23). Enum único
@@ -973,7 +971,7 @@ export interface components {
              */
             subsindico_assume: boolean;
             /**
-             * @description O encerrado é de síndico, já tinha começado e não há subsíndico vigente. Sem subsíndico, a condução eleitoral segue conselho fiscal e, sem este, proprietário designado; administradora também pode conduzir, e o suporte autorizado só no Gestão + Suporte (RN-CD-13, RN-VO-13).
+             * @description O encerrado é de síndico, já tinha começado e não há subsíndico vigente. Sem subsíndico, a condução eleitoral segue conselho fiscal e, sem este, proprietário designado; administradora também pode conduzir (RN-CD-13, RN-VO-13).
              * @example false
              */
             alerta_sem_subsindico: boolean;
@@ -2694,8 +2692,7 @@ export interface operations {
                      *           "estado": "pendente",
                      *           "enviada_em": "2026-11-09T10:15:00-03:00",
                      *           "atendida_em": null,
-                     *           "motivo_recusa": null,
-                     *           "importacao_inicial": false
+                     *           "motivo_recusa": null
                      *         }
                      *       ],
                      *       "paginacao": {
@@ -2767,8 +2764,7 @@ export interface operations {
                      *       "estado": "concluida",
                      *       "enviada_em": "2026-11-09T10:15:00-03:00",
                      *       "atendida_em": "2026-11-10T09:00:00-03:00",
-                     *       "motivo_recusa": null,
-                     *       "importacao_inicial": false
+                     *       "motivo_recusa": null
                      *     }
                      */
                     "application/json": components["schemas"]["SolicitacaoCadastroAdministradora"];
@@ -2851,8 +2847,7 @@ export interface operations {
                      *       "estado": "recusada",
                      *       "enviada_em": "2026-11-09T10:15:00-03:00",
                      *       "atendida_em": "2026-11-10T09:00:00-03:00",
-                     *       "motivo_recusa": "Documento do contrato ilegível.",
-                     *       "importacao_inicial": false
+                     *       "motivo_recusa": "Documento do contrato ilegível."
                      *     }
                      */
                     "application/json": components["schemas"]["SolicitacaoCadastroAdministradora"];

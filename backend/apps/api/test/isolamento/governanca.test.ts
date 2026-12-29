@@ -26,7 +26,7 @@ const [mA, mB, mLivre] = [pessoasDe(A), pessoasDe(B), pessoasDe(LIVRE)];
 const gA = governanca(CENARIO, A, mA, { comSubstituicao: true });
 const gB = governanca(CENARIO, B, mB, { comSubstituicao: true });
 const [sindicoA, subA, conselhoA] = gA.mandatos.map((m) => m.id) as [string, string, string];
-// Administradora e suporte: atuam sem vínculo com nenhum condomínio.
+// Pessoas da administradora: atuam sem vínculo com nenhum condomínio.
 const [ATIVOU, DESATIVOU, ALHEIO] = ['ativou', 'desativou', 'alheio'].map((chave) =>
   usuario(CENARIO, chave),
 ) as [Usuario, Usuario, Usuario];

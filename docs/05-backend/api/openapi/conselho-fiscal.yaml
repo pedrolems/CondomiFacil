@@ -430,7 +430,7 @@ paths:
       description: 'Receitas, despesas e saldo do período, despesas por categoria e evolução (RF-FI-17, RN-FI-21).
         Só leitura: o conselho fiscal não lança, edita, fecha nem estorna lançamentos (RN-FI-29). Receitas de cobrança
         vêm agregadas, sem unidade nem responsável financeiro (RN-FI-30, SEG-17). **Perfil:** membro do conselho
-        fiscal, cadastrado pela administradora ou pelo suporte (PRD 3); morador comum, proprietário não residente
+        fiscal, cadastrado pela administradora (PRD 3); morador comum, proprietário não residente
         e funcionário recebem `403`.'
       tags:
       - financas
@@ -504,8 +504,7 @@ paths:
       summary: Lista os lançamentos financeiros do período
       description: 'Filtra por período, categoria, tipo e texto (RF-FI-21). Só leitura: o conselho fiscal não lança,
         edita, fecha nem estorna lançamentos (RN-FI-29). Receitas de cobrança vêm agregadas, sem unidade nem responsável
-        financeiro (RN-FI-30, SEG-17). **Perfil:** membro do conselho fiscal, cadastrado pela administradora ou
-        pelo suporte (PRD 3); morador comum, proprietário não residente e funcionário recebem `403`.'
+        financeiro (RN-FI-30, SEG-17). **Perfil:** membro do conselho fiscal, cadastrado pela administradora (PRD 3); morador comum, proprietário não residente e funcionário recebem `403`.'
       tags:
       - financas
       security:
@@ -608,8 +607,7 @@ paths:
       summary: Consulta os totais do filtro de lançamentos
       description: 'Os totais acompanham o filtro aplicado à lista (RF-FI-21). Só leitura: o conselho fiscal não
         lança, edita, fecha nem estorna lançamentos (RN-FI-29). Receitas de cobrança vêm agregadas, sem unidade
-        nem responsável financeiro (RN-FI-30, SEG-17). **Perfil:** membro do conselho fiscal, cadastrado pela administradora
-        ou pelo suporte (PRD 3); morador comum, proprietário não residente e funcionário recebem `403`.'
+        nem responsável financeiro (RN-FI-30, SEG-17). **Perfil:** membro do conselho fiscal, cadastrado pela administradora (PRD 3); morador comum, proprietário não residente e funcionário recebem `403`.'
       tags:
       - financas
       security:
@@ -669,7 +667,7 @@ paths:
       description: 'Mostra dados, comprovante e estado; o estornado continua visível com o link para o estorno (RN
         12.4). Só leitura: o conselho fiscal não lança, edita, fecha nem estorna lançamentos (RN-FI-29). Receitas
         de cobrança vêm agregadas, sem unidade nem responsável financeiro (RN-FI-30, SEG-17). **Perfil:** membro
-        do conselho fiscal, cadastrado pela administradora ou pelo suporte (PRD 3); morador comum, proprietário
+        do conselho fiscal, cadastrado pela administradora (PRD 3); morador comum, proprietário
         não residente e funcionário recebem `403`.'
       tags:
       - financas
@@ -735,7 +733,7 @@ paths:
       description: 'Mostra se cada mês está aberto ou fechado, para a faixa "Mês fechado" (RN-FI-28). Só leitura:
         o conselho fiscal não lança, edita, fecha nem estorna lançamentos (RN-FI-29). Receitas de cobrança vêm agregadas,
         sem unidade nem responsável financeiro (RN-FI-30, SEG-17). **Perfil:** membro do conselho fiscal, cadastrado
-        pela administradora ou pelo suporte (PRD 3); morador comum, proprietário não residente e funcionário recebem
+        pela administradora (PRD 3); morador comum, proprietário não residente e funcionário recebem
         `403`.'
       tags:
       - financas
@@ -811,8 +809,7 @@ paths:
       summary: Lista os comentários de um lançamento ou de um mês
       description: 'Comentários continuam liberados em mês fechado (RN-FI-31). Só leitura: o conselho fiscal não
         lança, edita, fecha nem estorna lançamentos (RN-FI-29). Receitas de cobrança vêm agregadas, sem unidade
-        nem responsável financeiro (RN-FI-30, SEG-17). **Perfil:** membro do conselho fiscal, cadastrado pela administradora
-        ou pelo suporte (PRD 3); morador comum, proprietário não residente e funcionário recebem `403`.'
+        nem responsável financeiro (RN-FI-30, SEG-17). **Perfil:** membro do conselho fiscal, cadastrado pela administradora (PRD 3); morador comum, proprietário não residente e funcionário recebem `403`.'
       tags:
       - financas
       security:
@@ -880,7 +877,7 @@ paths:
       summary: Comenta um lançamento ou o mês
       description: Comenta um lançamento ou um mês, inclusive depois do fechamento; a administradora é avisada e
         o comentário não é editável (RN-FI-31, RF-FI-24). **Perfil:** membro do conselho fiscal, cadastrado pela
-        administradora ou pelo suporte (PRD 3); morador comum, proprietário não residente e funcionário recebem
+        administradora (PRD 3); morador comum, proprietário não residente e funcionário recebem
         `403`.
       tags:
       - financas
@@ -948,7 +945,7 @@ paths:
       description: 'Pedido assíncrono (arquitetura 3.11: job para meses grandes): responde `202` e o arquivo se
         consulta em `GET /v1/conselho-fiscal/financas/exportacoes/{exportacao_id}`. CSV para a contabilidade; PDF
         com resumo, categorias e lançamentos (RF-FI-22). **Perfil:** membro do conselho fiscal, cadastrado pela
-        administradora ou pelo suporte (PRD 3); morador comum, proprietário não residente e funcionário recebem
+        administradora (PRD 3); morador comum, proprietário não residente e funcionário recebem
         `403`.'
       tags:
       - financas
@@ -1011,8 +1008,7 @@ paths:
       summary: Consulta uma exportação das finanças
       description: Enquanto o arquivo é preparado responde `202`; pronta, responde `200` com o URL assinado de curta
         duração (arquitetura 3.8 e 3.11). Os estados internos do job não são definidos nos docs (lacuna), por isso
-        o contrato usa o código HTTP. **Perfil:** membro do conselho fiscal, cadastrado pela administradora ou pelo
-        suporte (PRD 3); morador comum, proprietário não residente e funcionário recebem `403`.
+        o contrato usa o código HTTP. **Perfil:** membro do conselho fiscal, cadastrado pela administradora (PRD 3); morador comum, proprietário não residente e funcionário recebem `403`.
       tags:
       - financas
       security:
@@ -2055,5 +2051,5 @@ x-decisoes-autogestao-17-11-2026:
 - "Proprietário temporário por eleição com início/fim e até 30 dias, prorrogação somente validada; revogação no conclusivo, cancelamento, expiração ou substituição validada. Conselho tem representante/substituto documentados por eleição. Desenho temporal/revogação ainda requer revisão."
 - "Na autogestão, troca da conta recebedora exige executor solicitante e segundo representante local independente habilitado; sub/conselho têm aprovação específica sem execução geral. Sem segundo, aguarda e conta vigente continua. DTOs/operações de aprovação ainda pendentes; não executar troca unilateral com esquema legado."
 - "Baixas/cancelamentos/devoluções manuais pelo executor vigente exigem motivo, prova pertinente, reautenticação e auditoria; preservar estornos e devoluções devidas. Admin documental e atendimento técnico não movimentam dinheiro."
-- "Sem julgador, aguardar elegível sem punição ou encerramento automático. Transição assistida verifica destino/representação e pendências, preserva arquivos/histórico e revoga acesso antigo na efetivação; vigência comercial preservada. Sem acesso de suporte ao Essencial ou reclamações/scores."
+- "Sem julgador, aguardar elegível sem punição ou encerramento automático. Transição assistida verifica destino/representação e pendências, preserva arquivos/histórico e revoga acesso antigo na efetivação; vigência comercial preservada. O perfil Suporte e o plano Gestão + Suporte foram retirados em 29/12/2026."
 - "Descrições de produto alinhadas; nenhum contrato estrutural/ADR aceito por consequência, nenhuma operação adicionada ou base executável liberada."

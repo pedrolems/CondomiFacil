@@ -5,11 +5,11 @@ info:
   description: |-
     **Proposta de 10/11/2026, atualizada em 15/11/2026**, não aceita pelo Pedro. Tudo o que não vem de decisão do Pedro nem do PRD (caminhos, nomes de campos de entrada, códigos de erro, códigos de plano) é Proposta. Estados e regras vêm das Regras de Negócio e do MER/DER.
 
-    Interface do painel da plataforma, em `/v1/plataforma/*` (pasta `plataforma/`, `01-backend.md` 3.3). O **Admin da plataforma** cadastra condomínios, planos e acessos de suporte e não acessa dados de condomínios (arquitetura 4.4). O **Suporte da plataforma** abre contexto em condomínio do plano Gestão + Suporte e passa a operar por `/v1/administradora/*` com `X-Condominio-Id`, exceto reclamações e scores (SEG-13, RN-CD-16).
+    Interface do painel da plataforma, em `/v1/plataforma/*` (pasta `plataforma/`, `01-backend.md` 3.3). O **Admin da plataforma** cadastra condomínios, planos e administradoras e não acessa dados de condomínios (arquitetura 4.4). O perfil Suporte e o plano Gestão + Suporte foram retirados em 29/12/2026 (decisão de Pedro).
 
-    Nenhuma rota deste arquivo leva `X-Condominio-Id` nem `X-Unidade-Id`: não pertencem a um contexto de condomínio; quando a operação trata de um condomínio, ele vai no caminho. Os detalhes do painel da plataforma além de "condomínios, planos, suporte" são lacuna nos docs (arquitetura 3.2 e 9.3): documenta-se só o que tem fonte. Ações sensíveis são auditadas (SEG-08).
+    Nenhuma rota deste arquivo leva `X-Condominio-Id` nem `X-Unidade-Id`: não pertencem a um contexto de condomínio; quando a operação trata de um condomínio, ele vai no caminho. Os detalhes do painel da plataforma além de "condomínios e planos" são lacuna nos docs (arquitetura 3.2 e 9.3): documenta-se só o que tem fonte. Ações sensíveis são auditadas (SEG-08).
 
-    As escritas deste arquivo não aceitam `Idempotency-Key` (a guarda só funciona com condomínio aberto): a repetição é barrada por restrição única ou pelo estado do recurso e responde `409` (contrato do RM-22, 28/12/2026): `ADMINISTRADORA_JA_EXISTE`, `ADMINISTRADORA_ESTADO_INVALIDO`, `PESSOA_JA_NA_EQUIPE`, `EQUIPE_ESTADO_INVALIDO`, `CONDOMINIO_JA_CADASTRADO`, `MODALIDADE_JA_VIGENTE`, `AUTORIZACAO_SUPORTE_JA_EXISTE`, `AUTORIZACAO_ESTADO_INVALIDO`, `ACESSO_SUPORTE_JA_ABERTO`, `ACESSO_ESTADO_INVALIDO`, `VERIFICACAO_JA_ABERTA`, `VERIFICACAO_ESTADO_INVALIDO`, `COMPROVANTE_JA_ANEXADO` e `MANDATO_VIGENTE_JA_EXISTE`. Os `PUT` são idempotentes por natureza. Códigos e textos novos: decisão de Pedro de 28/12/2026.
+    As escritas deste arquivo não aceitam `Idempotency-Key` (a guarda só funciona com condomínio aberto): a repetição é barrada por restrição única ou pelo estado do recurso e responde `409` (contrato do RM-22, 28/12/2026): `ADMINISTRADORA_JA_EXISTE`, `ADMINISTRADORA_ESTADO_INVALIDO`, `PESSOA_JA_NA_EQUIPE`, `EQUIPE_ESTADO_INVALIDO`, `CONDOMINIO_JA_CADASTRADO`, `MODALIDADE_JA_VIGENTE`, `VERIFICACAO_JA_ABERTA`, `VERIFICACAO_ESTADO_INVALIDO`, `COMPROVANTE_JA_ANEXADO` e `MANDATO_VIGENTE_JA_EXISTE`. Os `PUT` são idempotentes por natureza. Códigos e textos novos: decisão de Pedro de 28/12/2026.
 servers:
 - url: https://api.condomifacil.example
   description: Endereço fictício; ambientes ainda não definidos (ADR-004, ADR-011).
@@ -19,7 +19,7 @@ tags:
 - name: configuracao
   description: Padrões de plataforma dos parâmetros.
 - name: auditoria
-  description: Acesso do suporte e auditoria global.
+  description: Auditoria global.
 - name: administradora
   description: Administradoras e suas equipes (RF-AD-22).
 - name: verificacao
@@ -29,7 +29,7 @@ paths:
     get:
       operationId: plataformaListarPlanos
       summary: Lista os planos e as faixas de preço
-      description: 'Essencial (com administradora ou autogestão sem administradora e sem suporte de gestão) e Gestão + Suporte (sem administradora), por faixa de unidades (RN 11). Os planos não se criam: só os preços têm versões. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Plano único, o Essencial (com administradora ou autogestão sem administradora), por faixa de unidades (RN 11). O plano não se cria: só os preços têm versões. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -68,8 +68,6 @@ paths:
                     unidades_de: 1
                     unidades_ate: 30
                     valor_centavos: 9900
-                    franquia_solicitacoes: null
-                    extra_centavos: 1500
                     vigente_desde: '2026-01-01T00:00:00-03:00'
                     vigente_ate: null
                     sob_consulta: false
@@ -89,7 +87,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -104,14 +102,13 @@ paths:
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RN-PL-01
-      - RN-PL-02
       - RN-PL-07
       - US-PL-01
   /v1/plataforma/planos/{plano_id}/precos:
     post:
       operationId: plataformaPublicarPreco
       summary: Publica uma nova versão de preço
-      description: 'Nova versão de preço, revista uma vez por ano; o cliente é avisado com 30 dias de antecedência e o valor vale a partir do ciclo seguinte (RN-PL-07). Faixas não se sobrepõem no mesmo plano e período (RN-PL-01). Não recalcula fatura antiga. Ação auditada (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Nova versão de preço, revista uma vez por ano; o cliente é avisado com 30 dias de antecedência e o valor vale a partir do ciclo seguinte (RN-PL-07). Faixas não se sobrepõem no mesmo plano e período (RN-PL-01). Não recalcula fatura antiga. Ação auditada (SEG-08). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -134,8 +131,6 @@ paths:
               unidades_de: 1
               unidades_ate: 30
               valor_centavos: 10900
-              franquia_solicitacoes: null
-              extra_centavos: 1500
               vigente_desde: '2027-01-01T00:00:00-03:00'
               sob_consulta: false
       responses:
@@ -153,8 +148,6 @@ paths:
                 unidades_de: 1
                 unidades_ate: 30
                 valor_centavos: 10900
-                franquia_solicitacoes: null
-                extra_centavos: 1500
                 vigente_desde: '2027-01-01T00:00:00-03:00'
                 vigente_ate: null
                 sob_consulta: false
@@ -173,7 +166,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -213,7 +206,7 @@ paths:
     get:
       operationId: plataformaListarCondominios
       summary: Lista os condomínios
-      description: 'Condomínios cadastrados, com plano e número de unidades. Só dados da plataforma (arquitetura 4.4). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Condomínios cadastrados, com plano e número de unidades. Só dados da plataforma (arquitetura 4.4). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -222,15 +215,6 @@ paths:
       - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
       - $ref: ./componentes/comum.yaml#/components/parameters/Limite
       - $ref: ./componentes/comum.yaml#/components/parameters/Cursor
-      - name: plano
-        in: query
-        required: false
-        description: Filtra pelo código do plano.
-        schema:
-          type: string
-          enum:
-          - essencial
-          - gestao_suporte
       - name: busca
         in: query
         required: false
@@ -297,7 +281,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -314,12 +298,11 @@ paths:
       - RF-AD-22
       - US-PL-03
       - RN-PL-01
-      - RN-PL-02
       - US-PL-01
     post:
       operationId: plataformaCadastrarCondominio
       summary: Cadastra um condomínio
-      description: 'Cadastra o condomínio, com a modalidade de gestão, sua assinatura e, em `com_administradora`, o vínculo com a administradora (RF-AD-22). Plano e modalidade precisam combinar: `gestao_suporte` só com o plano `gestao_suporte`; `com_administradora` e `autogestao_essencial` só com `essencial`. O documento é único (decisão de Pedro de 28/12/2026); a faixa vem do número de unidades cadastradas e sem unidades cadastradas vale a primeira faixa (decisão de Pedro de 28/12/2026) e a mudança de faixa vale a partir do ciclo seguinte (RN-PL-01). Ação auditada na auditoria da plataforma (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Cadastra o condomínio, com a modalidade de gestão, sua assinatura e, em `com_administradora`, o vínculo com a administradora (RF-AD-22). A assinatura é sempre do plano Essencial, o único. O documento é único (decisão de Pedro de 28/12/2026); a faixa vem do número de unidades cadastradas e sem unidades cadastradas vale a primeira faixa (decisão de Pedro de 28/12/2026) e a mudança de faixa vale a partir do ciclo seguinte (RN-PL-01). Ação auditada na auditoria da plataforma (SEG-08). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -336,7 +319,6 @@ paths:
               nome: Condomínio Residencial Exemplo
               documento: '12345678000190'
               fuso_horario: America/Sao_Paulo
-              plano_codigo: essencial
               ciclo_dia: 10
               modalidade_gestao: com_administradora
               administradora_id: 0000019c-0000-4000-8000-00000000019c
@@ -376,7 +358,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -413,12 +395,6 @@ paths:
               schema:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
-                incoerente:
-                  summary: Plano e modalidade incoerentes (RN 11; decisão de Pedro de 28/12/2026)
-                  value:
-                    codigo: PLANO_INCOERENTE_COM_MODALIDADE
-                    mensagem: O plano não combina com a forma de gestão escolhida.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
                 obrigatoria:
                   summary: '`com_administradora` sem `administradora_id` (decisão de Pedro de 28/12/2026)'
                   value:
@@ -443,14 +419,13 @@ paths:
       - RF-AD-22
       - US-PL-03
       - RN-PL-01
-      - RN-PL-02
       - US-PL-01
       - SEG-08
   /v1/plataforma/condominios/{condominio_id}:
     get:
       operationId: plataformaObterCondominio
       summary: Detalha um condomínio
-      description: 'Dados da plataforma do condomínio. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Dados da plataforma do condomínio. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -497,7 +472,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -516,12 +491,11 @@ paths:
       - RF-AD-22
       - US-PL-03
       - RN-PL-01
-      - RN-PL-02
       - US-PL-01
     put:
       operationId: plataformaAtualizarCondominio
       summary: Atualiza um condomínio
-      description: 'Altera nome, documento e fuso. Documento omitido mantém o atual (decisão de Pedro de 28/12/2026). A modalidade e o plano mudam só pela transição (`/transicao`). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Altera nome, documento e fuso. Documento omitido mantém o atual (decisão de Pedro de 28/12/2026). A modalidade muda só pela transição (`/transicao`). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -579,7 +553,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -614,14 +588,13 @@ paths:
       - RF-AD-22
       - US-PL-03
       - RN-PL-01
-      - RN-PL-02
       - US-PL-01
       - SEG-08
   /v1/plataforma/condominios/{condominio_id}/assinatura:
     put:
       operationId: plataformaAlterarAssinatura
-      summary: Altera o valor e a franquia negociados
-      description: 'Ajusta só o valor e a franquia negociados (decisão de Pedro de 28/12/2026); o plano muda apenas pela transição (`/transicao`). Vale a partir do ciclo seguinte e não recalcula fatura antiga (RN-PL-01). Ação auditada (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      summary: Altera o valor negociado
+      description: 'Ajusta só o valor negociado (decisão de Pedro de 28/12/2026). Vale a partir do ciclo seguinte e não recalcula fatura antiga (RN-PL-01). Ação auditada (SEG-08). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -642,7 +615,6 @@ paths:
               $ref: '#/components/schemas/AssinaturaEntradaPlataforma'
             example:
               valor_negociado_centavos: 120000
-              franquia_negociada: null
       responses:
         '200':
           description: Assinatura agendada.
@@ -662,7 +634,6 @@ paths:
                 ciclo_dia: 10
                 efetiva_a_partir_de: '2026-12-10T00:00:00-03:00'
                 valor_negociado_centavos: 120000
-                franquia_negociada: null
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -678,7 +649,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -696,14 +667,13 @@ paths:
       x-rastreabilidade:
       - RF-AD-23
       - RN-PL-01
-      - RN-PL-02
       - US-PL-01
       - SEG-08
   /v1/plataforma/condominios/{condominio_id}/faturas:
     get:
       operationId: plataformaListarFaturas
       summary: Lista as faturas da plataforma ao condomínio
-      description: 'Faturas da assinatura, com o valor da faixa e as solicitações além da franquia a R$ 15 cada, na fatura seguinte (RN-PL-05). Não é a cobrança da taxa condominial das unidades. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Faturas da assinatura, com o valor da faixa (RN-PL-01). Não é a cobrança da taxa condominial das unidades. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - plataforma
       security:
@@ -745,7 +715,6 @@ paths:
                   ciclo_inicio: '2026-11-10'
                   ciclo_fim: '2026-12-09'
                   unidades_apuradas: 120
-                  franquia_apurada: null
                   total_centavos: 29900
                   estado: emitida
                   itens:
@@ -769,7 +738,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -786,642 +755,12 @@ paths:
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RN-PL-01
-      - RN-PL-05
       - US-PL-01
-  /v1/plataforma/autorizacoes-suporte:
-    get:
-      operationId: plataformaListarAutorizacoesDeSuporte
-      summary: Lista as autorizações de acesso de suporte
-      description: 'Quem pode abrir contexto em qual condomínio (RN-CD-16). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
-      tags:
-      - auditoria
-      security:
-      - bearerJwt: []
-      parameters:
-      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
-      - $ref: ./componentes/comum.yaml#/components/parameters/Limite
-      - $ref: ./componentes/comum.yaml#/components/parameters/Cursor
-      - name: condominio_id
-        in: query
-        required: false
-        description: Filtra por condomínio.
-        schema:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-      - name: vigentes
-        in: query
-        required: false
-        description: Verdadeiro lista só as vigentes.
-        schema:
-          type: boolean
-      responses:
-        '200':
-          description: Página de resultados.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - dados
-                - paginacao
-                properties:
-                  dados:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/AutorizacaoSuportePlataforma'
-                  paginacao:
-                    $ref: ./componentes/comum.yaml#/components/schemas/Paginacao
-              example:
-                dados:
-                - id: 000001af-0000-4000-8000-0000000001af
-                  usuario:
-                    id: 000001b0-0000-4000-8000-0000000001b0
-                    nome: Rita Campos
-                  condominio_id: 0000019b-0000-4000-8000-00000000019b
-                  inicio: '2026-11-10T08:00:00-03:00'
-                  fim: null
-                  concedido_por:
-                    nome: Admin da Plataforma
-                paginacao:
-                  proximo_cursor: null
-                  tem_mais: false
-        '400':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro400
-        '401':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro401
-        '403':
-          description: Sem permissão para o papel efetivo ou sem vínculo com o condomínio (guards de contexto e papel).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
-                  value:
-                    codigo: SEM_PERMISSAO
-                    mensagem: Esta área é só para admin da plataforma.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '426':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro426
-        '429':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro429
-        '500':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro500
-        '503':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro503
-      x-rastreabilidade:
-      - RF-AD-24
-      - US-PL-04
-      - RN-CD-16
-      - SEG-13
-      - US-PL-02
-    post:
-      operationId: plataformaConcederAcessoDeSuporte
-      summary: Concede acesso de suporte a um condomínio
-      description: 'O suporte só acessa condomínios do plano Gestão + Suporte, e a pessoa precisa ter a atribuição global de Suporte vigente (RN-CD-16, MER/DER 4.3). A pessoa é indicada pelo e-mail exato (normalizado); conta inexistente e conta sem atribuição vigente respondem o mesmo `422 USUARIO_SEM_ATRIBUICAO_DE_SUPORTE` (decisão de Pedro de 28/12/2026). Ação auditada (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
-      tags:
-      - auditoria
-      security:
-      - bearerJwt: []
-      parameters:
-      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AutorizacaoSuporteEntradaPlataforma'
-            example:
-              email: rita.campos@exemplo.com.br
-              condominio_id: 0000019b-0000-4000-8000-00000000019b
-              inicio: '2026-11-10T08:00:00-03:00'
-      responses:
-        '201':
-          description: Acesso concedido.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AutorizacaoSuportePlataforma'
-              example:
-                id: 000001af-0000-4000-8000-0000000001af
-                usuario:
-                  id: 000001b0-0000-4000-8000-0000000001b0
-                  nome: Rita Campos
-                condominio_id: 0000019b-0000-4000-8000-00000000019b
-                inicio: '2026-11-10T08:00:00-03:00'
-                fim: null
-                concedido_por:
-                  nome: Admin da Plataforma
-        '400':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro400
-        '401':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro401
-        '403':
-          description: Sem permissão para o papel efetivo ou sem vínculo com o condomínio (guards de contexto e papel).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
-                  value:
-                    codigo: SEM_PERMISSAO
-                    mensagem: Esta área é só para admin da plataforma.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-                autoconcessao:
-                  summary: O alvo é o próprio Admin que chama (decisão de Pedro de 28/12/2026)
-                  value:
-                    codigo: AUTOCONCESSAO_NAO_PERMITIDA
-                    mensagem: Você não pode conceder acesso a si mesmo.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '409':
-          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                repetida:
-                  summary: Uma vigente por pessoa e condomínio (decisão de Pedro de 28/12/2026)
-                  value:
-                    codigo: AUTORIZACAO_SUPORTE_JA_EXISTE
-                    mensagem: Esta pessoa já tem acesso de suporte vigente neste condomínio.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '422':
-          description: Regra de negócio violada.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                plano:
-                  summary: Condomínio do plano Essencial (RN-CD-16)
-                  value:
-                    codigo: CONDOMINIO_FORA_DO_PLANO_GESTAO_SUPORTE
-                    mensagem: O suporte só acessa condomínios do plano Gestão + Suporte.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-                semAtribuicao:
-                  summary: Conta sem atribuição vigente de Suporte ou inexistente, com a mesma resposta (MER/DER 4.3; decisão de Pedro de 28/12/2026)
-                  value:
-                    codigo: USUARIO_SEM_ATRIBUICAO_DE_SUPORTE
-                    mensagem: Esta pessoa não tem a atribuição de suporte da plataforma.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '426':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro426
-        '429':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro429
-        '500':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro500
-        '503':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro503
-      x-rastreabilidade:
-      - RF-AD-24
-      - US-PL-04
-      - RN-CD-16
-      - SEG-13
-      - US-PL-02
-      - SEG-08
-  /v1/plataforma/autorizacoes-suporte/{autorizacao_id}/encerramento:
-    post:
-      operationId: plataformaEncerrarAcessoDeSuporte
-      summary: Encerra um acesso de suporte
-      description: 'Define o fim da autorização; o histórico dos acessos é mantido (SEG-13). Ação auditada (SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
-      tags:
-      - auditoria
-      security:
-      - bearerJwt: []
-      parameters:
-      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
-      - name: autorizacao_id
-        in: path
-        required: true
-        description: Identificador da autorização.
-        schema:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                fim:
-                  $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-            example:
-              fim: '2026-11-10T18:00:00-03:00'
-      responses:
-        '200':
-          description: Autorização encerrada.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AutorizacaoSuportePlataforma'
-              example:
-                id: 000001af-0000-4000-8000-0000000001af
-                usuario:
-                  id: 000001b0-0000-4000-8000-0000000001b0
-                  nome: Rita Campos
-                condominio_id: 0000019b-0000-4000-8000-00000000019b
-                inicio: '2026-11-10T08:00:00-03:00'
-                fim: '2026-11-10T18:00:00-03:00'
-                concedido_por:
-                  nome: Admin da Plataforma
-        '400':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro400
-        '401':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro401
-        '403':
-          description: Sem permissão para o papel efetivo ou sem vínculo com o condomínio (guards de contexto e papel).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
-                  value:
-                    codigo: SEM_PERMISSAO
-                    mensagem: Esta área é só para admin da plataforma.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '404':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro404
-        '409':
-          description: Transição de estado não permitida (decisão de 16/11/2026, guia seção 8).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                jaEncerrada:
-                  summary: Autorização com `fim` registrado (SEG-13; código padronizado em 16/11/2026, antes AUTORIZACAO_JA_ENCERRADA, 422)
-                  value:
-                    codigo: AUTORIZACAO_ESTADO_INVALIDO
-                    mensagem: Esta autorização já foi encerrada.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '426':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro426
-        '429':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro429
-        '500':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro500
-        '503':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro503
-      x-rastreabilidade:
-      - RF-AD-24
-      - US-PL-04
-      - RN-CD-16
-      - SEG-13
-      - US-PL-02
-      - SEG-08
-  /v1/plataforma/condominios/{condominio_id}/contexto-suporte:
-    post:
-      operationId: plataformaAbrirContextoDeSuporte
-      summary: Abre o contexto de suporte em um condomínio
-      description: 'Verifica na hora de abrir que o condomínio é do plano Gestão + Suporte e que há autorização vigente, e registra o acesso (quem, condomínio, quando, finalidade). O condomínio com autorização vigente já aparece em `/v1/eu/contextos`, mas sem acesso aberto as rotas de `/v1/administradora/*` respondem `403 VINCULO_INVALIDO` (decisão de Pedro de 28/12/2026). Depois de aberto, o suporte opera por `/v1/administradora/*` com `X-Condominio-Id`, sem acesso a reclamações e scores. Perde o acesso na efetivação da transição que tira o condomínio do Gestão + Suporte (RN-PL-06; decisão de Pedro de 28/12/2026). Um acesso aberto por autorização (decisão de Pedro de 28/12/2026). Só o Suporte; o Admin da plataforma não acessa dados de condomínios. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
-      tags:
-      - auditoria
-      security:
-      - bearerJwt: []
-      parameters:
-      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
-      - name: condominio_id
-        in: path
-        required: true
-        description: Identificador do condomínio.
-        schema:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AbrirContextoSuporteEntradaPlataforma'
-            example:
-              finalidade: Atender solicitação de cadastro de moradores.
-      responses:
-        '201':
-          description: Contexto aberto e acesso registrado.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AcessoSuportePlataforma'
-              example:
-                id: 000001b9-0000-4000-8000-0000000001b9
-                autorizacao_id: 000001af-0000-4000-8000-0000000001af
-                condominio_id: 0000019b-0000-4000-8000-00000000019b
-                iniciado_em: '2026-11-10T09:00:00-03:00'
-                encerrado_em: null
-                finalidade: Atender solicitação de cadastro de moradores.
-                recurso_acessado: null
-        '400':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro400
-        '401':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro401
-        '403':
-          description: Sem permissão para o papel efetivo ou sem vínculo com o condomínio (guards de contexto e papel).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                semPermissao:
-                  summary: Admin da plataforma não abre contexto em condomínio (arquitetura 4.4)
-                  value:
-                    codigo: SEM_PERMISSAO
-                    mensagem: Esta área é só para suporte da plataforma.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '404':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro404
-        '409':
-          description: Conflito de estado ou repetição barrada por restrição única (guia, seção 8).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                aberto:
-                  summary: Repetição (decisão de Pedro de 28/12/2026)
-                  value:
-                    codigo: ACESSO_SUPORTE_JA_ABERTO
-                    mensagem: Já existe um acesso aberto para este condomínio.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '422':
-          description: Regra de negócio violada.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                plano:
-                  summary: Condomínio do plano Essencial (RN-CD-16, RN-PL-06)
-                  value:
-                    codigo: CONDOMINIO_FORA_DO_PLANO_GESTAO_SUPORTE
-                    mensagem: O suporte só acessa condomínios do plano Gestão + Suporte.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-                semAutorizacao:
-                  summary: Sem autorização vigente (RN-CD-16; decisão de Pedro de 28/12/2026)
-                  value:
-                    codigo: SUPORTE_SEM_AUTORIZACAO
-                    mensagem: Não há autorização de suporte vigente para este condomínio.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '426':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro426
-        '429':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro429
-        '500':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro500
-        '503':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro503
-      x-rastreabilidade:
-      - RF-AD-24
-      - US-PL-04
-      - RN-CD-16
-      - RN-PL-06
-      - SEG-13
-      - US-PL-02
-  /v1/plataforma/acessos-suporte/{acesso_id}/encerramento:
-    post:
-      operationId: plataformaEncerrarContextoDeSuporte
-      summary: Encerra o contexto de suporte
-      description: 'Registra o fim do acesso (SEG-13). Só o Suporte. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
-      tags:
-      - auditoria
-      security:
-      - bearerJwt: []
-      parameters:
-      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
-      - name: acesso_id
-        in: path
-        required: true
-        description: Identificador do acesso.
-        schema:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-      responses:
-        '200':
-          description: Acesso encerrado.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AcessoSuportePlataforma'
-              example:
-                id: 000001b9-0000-4000-8000-0000000001b9
-                autorizacao_id: 000001af-0000-4000-8000-0000000001af
-                condominio_id: 0000019b-0000-4000-8000-00000000019b
-                iniciado_em: '2026-11-10T09:00:00-03:00'
-                encerrado_em: '2026-11-10T09:30:00-03:00'
-                finalidade: Atender solicitação de cadastro de moradores.
-                recurso_acessado: null
-        '401':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro401
-        '403':
-          description: Sem permissão para o papel efetivo ou sem vínculo com o condomínio (guards de contexto e papel).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                semPermissao:
-                  summary: Admin da plataforma não abre contexto em condomínio (arquitetura 4.4)
-                  value:
-                    codigo: SEM_PERMISSAO
-                    mensagem: Esta área é só para suporte da plataforma.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '404':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro404
-        '409':
-          description: Transição de estado não permitida (decisão de 16/11/2026, guia seção 8).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                jaEncerrado:
-                  summary: Acesso com `encerrado_em` (SEG-13; código padronizado em 16/11/2026, antes ACESSO_JA_ENCERRADO, 422)
-                  value:
-                    codigo: ACESSO_ESTADO_INVALIDO
-                    mensagem: Este acesso já foi encerrado.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '426':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro426
-        '429':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro429
-        '500':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro500
-        '503':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro503
-      x-rastreabilidade:
-      - RF-AD-24
-      - US-PL-04
-      - RN-CD-16
-      - SEG-13
-      - US-PL-02
-  /v1/plataforma/acessos-suporte:
-    get:
-      operationId: plataformaListarAcessosDeSuporte
-      summary: Consulta o registro de acessos do suporte
-      description: 'Cada acesso fica registrado (SEG-13, RN-CD-16). Sem conteúdo de reclamação nem de score. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
-      tags:
-      - auditoria
-      security:
-      - bearerJwt: []
-      parameters:
-      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
-      - $ref: ./componentes/comum.yaml#/components/parameters/Limite
-      - $ref: ./componentes/comum.yaml#/components/parameters/Cursor
-      - name: condominio_id
-        in: query
-        required: false
-        description: Filtra por condomínio.
-        schema:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-      - name: usuario_id
-        in: query
-        required: false
-        description: Filtra por pessoa do suporte.
-        schema:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-      - name: de
-        in: query
-        required: false
-        description: Iniciados a partir desta data (aaaa-mm-dd).
-        schema:
-          $ref: ./componentes/comum.yaml#/components/schemas/Data
-      - name: ate
-        in: query
-        required: false
-        description: Iniciados até esta data (aaaa-mm-dd).
-        schema:
-          $ref: ./componentes/comum.yaml#/components/schemas/Data
-      - name: ordenar
-        in: query
-        required: false
-        description: Ordenação. Padrão `-iniciado_em`.
-        schema:
-          type: string
-          enum:
-          - iniciado_em
-          - '-iniciado_em'
-          default: '-iniciado_em'
-      responses:
-        '200':
-          description: Página de resultados.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - dados
-                - paginacao
-                properties:
-                  dados:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/AcessoSuportePlataforma'
-                  paginacao:
-                    $ref: ./componentes/comum.yaml#/components/schemas/Paginacao
-              example:
-                dados:
-                - id: 000001b9-0000-4000-8000-0000000001b9
-                  autorizacao_id: 000001af-0000-4000-8000-0000000001af
-                  condominio_id: 0000019b-0000-4000-8000-00000000019b
-                  iniciado_em: '2026-11-10T09:00:00-03:00'
-                  encerrado_em: null
-                  finalidade: Atender solicitação de cadastro de moradores.
-                  recurso_acessado: null
-                paginacao:
-                  proximo_cursor: null
-                  tem_mais: false
-        '400':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro400
-        '401':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro401
-        '403':
-          description: Sem permissão para o papel efetivo ou sem vínculo com o condomínio (guards de contexto e papel).
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: ./componentes/comum.yaml#/components/schemas/Erro
-              examples:
-                semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
-                  value:
-                    codigo: SEM_PERMISSAO
-                    mensagem: Esta área é só para admin da plataforma.
-                    request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-        '426':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro426
-        '429':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro429
-        '500':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro500
-        '503':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro503
-      x-rastreabilidade:
-      - RF-AD-24
-      - US-PL-04
-      - RN-CD-16
-      - SEG-13
-      - US-PL-02
   /v1/plataforma/auditoria:
     get:
       operationId: plataformaListarAuditoria
       summary: Consulta a auditoria da plataforma
-      description: 'Alterações globais: preços, condomínios, assinaturas, padrões de parâmetros e acessos de suporte (SEG-08, SEG-13). Não traz conteúdo operacional de condomínios. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Alterações globais: preços, condomínios, assinaturas e padrões de parâmetros (SEG-08). Não traz conteúdo operacional de condomínios. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - auditoria
       security:
@@ -1508,7 +847,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -1523,79 +862,12 @@ paths:
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - SEG-08
-      - SEG-13
       - RN-GE-01
-  /v1/plataforma/condominios/{condominio_id}/solicitacoes-suporte/contagem:
-    get:
-      operationId: plataformaContarSolicitacoesDeSuporte
-      summary: Conta as solicitações de suporte do mês
-      description: 'Plano Gestão + Suporte: franquia de 10, 25 ou 50 por faixa; recusadas e a importação inicial não contam; excedente de R$ 15 vai para a fatura seguinte (RF-AD-16, RN-PL-03 a RN-PL-05). Admin da plataforma e Suporte. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
-      tags:
-      - plataforma
-      security:
-      - bearerJwt: []
-      parameters:
-      - $ref: ./componentes/comum.yaml#/components/parameters/AppVersion
-      - name: condominio_id
-        in: path
-        required: true
-        description: Identificador do condomínio.
-        schema:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-      - name: competencia
-        in: query
-        required: false
-        description: 'Competência aaaa-mm. Padrão: mês corrente.'
-        schema:
-          type: string
-          pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
-          examples:
-          - 2026-11
-      responses:
-        '200':
-          description: Contagem do mês.
-          headers:
-            X-Request-Id:
-              $ref: ./componentes/comum.yaml#/components/headers/XRequestId
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ContagemSolicitacoesSuportePlataforma'
-              example:
-                condominio_id: 0000019b-0000-4000-8000-00000000019b
-                competencia: 2026-11
-                franquia_mensal: 10
-                atendidas: 12
-                excedentes: 2
-                valor_por_excedente_centavos: 1500
-                valor_excedente_centavos: 3000
-        '400':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro400
-        '401':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro401
-        '403':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro403
-        '404':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro404
-        '426':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro426
-        '429':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro429
-        '500':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro500
-        '503':
-          $ref: ./componentes/comum.yaml#/components/responses/Erro503
-      x-rastreabilidade:
-      - RF-AD-16
-      - RN-PL-03
-      - RN-PL-04
-      - RN-PL-05
-      - US-PL-02
   /v1/plataforma/parametros:
     get:
       operationId: plataformaListarPadroesDeParametros
       summary: Lista os padrões de plataforma dos parâmetros
-      description: 'Catálogo de 36 parâmetros com o padrão e a faixa permitida; o padrão de plataforma é alterado pelo admin da plataforma (RN 13). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Catálogo de 36 parâmetros com o padrão e a faixa permitida; o padrão de plataforma é alterado pelo admin da plataforma (RN 13). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - configuracao
       security:
@@ -1660,7 +932,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -1682,7 +954,7 @@ paths:
     put:
       operationId: plataformaDefinirPadraoDeParametro
       summary: Define o padrão de plataforma de um parâmetro
-      description: 'Grava nova versão do padrão. Valor fora da faixa é recusado com a faixa na mensagem (RN 13). Reservas, reclamações e votações em andamento seguem as regras de quando foram criadas (RN-GE-03). Auditado com valor antigo e novo (RN-GE-01, SEG-08). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Grava nova versão do padrão. Valor fora da faixa é recusado com a faixa na mensagem (RN 13). Reservas, reclamações e votações em andamento seguem as regras de quando foram criadas (RN-GE-03). Auditado com valor antigo e novo (RN-GE-01, SEG-08). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - configuracao
       security:
@@ -1779,7 +1051,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -1824,7 +1096,7 @@ paths:
     get:
       operationId: plataformaListarHistoricoDoPadrao
       summary: Histórico do padrão de plataforma
-      description: 'Histórico imutável com vigências passadas e futuras (RN-GE-01, RN-GE-02). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
+      description: 'Histórico imutável com vigências passadas e futuras (RN-GE-01, RN-GE-02). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`; o condomínio, quando houver, vai no caminho.'
       tags:
       - configuracao
       security:
@@ -1921,7 +1193,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -1945,7 +1217,7 @@ paths:
     get:
       operationId: plataformaListarAdministradoras
       summary: Lista as administradoras
-      description: 'Administradoras cadastradas, inclusive as encerradas, por nome. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Administradoras cadastradas, inclusive as encerradas, por nome. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - administradora
       security:
@@ -1998,7 +1270,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -2019,7 +1291,7 @@ paths:
     post:
       operationId: plataformaCadastrarAdministradora
       summary: Cadastra uma administradora
-      description: 'Uma administradora pode atender vários condomínios (RN-PL-09). O documento é único: repetir o cadastro responde `409`. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Uma administradora pode atender vários condomínios (RN-PL-09). O documento é único: repetir o cadastro responde `409`. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - administradora
       security:
@@ -2065,7 +1337,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -2103,7 +1375,7 @@ paths:
     post:
       operationId: plataformaEncerrarAdministradora
       summary: Encerra uma administradora
-      description: 'Sem corpo; vale na hora. Recusada enquanto houver administração vigente de algum condomínio. O encerramento encerra também os membros da equipe (decisão de Pedro de 28/12/2026). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Sem corpo; vale na hora. Recusada enquanto houver administração vigente de algum condomínio. O encerramento encerra também os membros da equipe (decisão de Pedro de 28/12/2026). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - administradora
       security:
@@ -2144,7 +1416,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -2200,7 +1472,7 @@ paths:
     get:
       operationId: plataformaListarEquipeDaAdministradora
       summary: Lista a equipe de uma administradora
-      description: 'Só os membros vigentes (decisão de Pedro de 28/12/2026, como D24). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Só os membros vigentes (decisão de Pedro de 28/12/2026, como D24). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - administradora
       security:
@@ -2262,7 +1534,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -2285,7 +1557,7 @@ paths:
     post:
       operationId: plataformaAdicionarPessoaNaEquipe
       summary: Adiciona uma pessoa à equipe
-      description: 'A pessoa entra por nome e e-mail exato (normalizado): a conta existente é reaproveitada sem alterar o nome; se não existir, é criada (RN-CD-01). Nenhum e-mail é enviado nesta fase (decisão de Pedro de 28/12/2026): a pessoa nova pede o código de primeiro acesso no app. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'A pessoa entra por nome e e-mail exato (normalizado): a conta existente é reaproveitada sem alterar o nome; se não existir, é criada (RN-CD-01). Nenhum e-mail é enviado nesta fase (decisão de Pedro de 28/12/2026): a pessoa nova pede o código de primeiro acesso no app. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - administradora
       security:
@@ -2340,7 +1612,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -2392,7 +1664,7 @@ paths:
     post:
       operationId: plataformaEncerrarPessoaDaEquipe
       summary: Encerra um membro da equipe
-      description: 'Sem corpo; vale na hora: a requisição seguinte da pessoa é negada nos condomínios da administradora. A conta não é apagada. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Sem corpo; vale na hora: a requisição seguinte da pessoa é negada nos condomínios da administradora. A conta não é apagada. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - administradora
       security:
@@ -2442,7 +1714,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -2482,7 +1754,7 @@ paths:
     post:
       operationId: plataformaTransicionarGestao
       summary: Faz a transição da forma de gestão
-      description: 'Única operação que troca a modalidade ou a administradora (decisão de Pedro de 28/12/2026). Só imediata, sem data agendada. Registra quem pediu e a representação verificada, em listas fechadas (sem texto livre na auditoria, como D28), encerra os acessos antigos e abre os novos numa transação. O **acesso** muda na efetivação; o **preço e o plano**, no ciclo seguinte (RN-PL-06, RN 11.1). Para a autogestão, exige fila de solicitações sem pendentes e síndico com mandato vigente ou habilitação aprovada. O suporte perde o acesso na efetivação ao sair do Gestão + Suporte. `administradora_id` é obrigatório só em `com_administradora`. Mantendo `com_administradora` com outra administradora, encerra a administração atual e abre a nova; plano e preço não mudam e `comercial_vigente_desde` é nulo (decisão de Pedro de 28/12/2026). `409 MODALIDADE_JA_VIGENTE` só quando nada muda (mesma modalidade e, em `com_administradora`, mesma administradora). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Única operação que troca a modalidade ou a administradora (decisão de Pedro de 28/12/2026). Só imediata, sem data agendada. Registra quem pediu e a representação verificada, em listas fechadas (sem texto livre na auditoria, como D28), encerra os acessos antigos e abre os novos numa transação. O acesso muda na efetivação; o plano e o preço não mudam, porque há um plano só, com o mesmo preço nas duas modalidades (RN 11). Para a autogestão, exige fila de solicitações sem pendentes e síndico com mandato vigente ou habilitação aprovada. `administradora_id` é obrigatório só em `com_administradora`. Mantendo `com_administradora` com outra administradora, encerra a administração atual e abre a nova (decisão de Pedro de 28/12/2026). `409 MODALIDADE_JA_VIGENTE` só quando nada muda (mesma modalidade e, em `com_administradora`, mesma administradora). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - plataforma
       security:
@@ -2518,14 +1790,10 @@ paths:
               example:
                 id: 000001e0-0000-4000-8000-0000000001e0
                 condominio_id: 0000019b-0000-4000-8000-00000000019b
-                modalidade_anterior: gestao_suporte
+                modalidade_anterior: com_administradora
                 modalidade_gestao: autogestao_essencial
                 administradora_id: null
-                plano:
-                  codigo: essencial
-                  nome: Essencial
                 acesso_vigente_desde: '2026-11-10T09:00:00-03:00'
-                comercial_vigente_desde: '2026-12-10T00:00:00-03:00'
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -2541,7 +1809,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -2614,7 +1882,6 @@ paths:
           $ref: ./componentes/comum.yaml#/components/responses/Erro503
       x-rastreabilidade:
       - RF-AD-23
-      - RN-PL-06
       - RN-PL-09
       - US-PL-01
       - SEG-08
@@ -2622,7 +1889,7 @@ paths:
     get:
       operationId: plataformaListarVerificacoes
       summary: Lista os pedidos de verificação
-      description: 'Sem conteúdo de gestão, reclamações nem scores. Do mais antigo para o mais novo. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Sem conteúdo de gestão, reclamações nem scores. Do mais antigo para o mais novo. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - verificacao
       security:
@@ -2717,7 +1984,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -2738,7 +2005,7 @@ paths:
     post:
       operationId: plataformaRegistrarVerificacao
       summary: Registra um pedido de verificação
-      description: 'O Admin registra o pedido em nome do interessado; não há rota pública. Nasce `aguardando_comprovantes` e não dá poder algum. Dados exigidos por evento (ausência ou sobra responde `400` no campo): `primeira_habilitacao`, `posse` e `recuperacao` levam `mandato`, mais `unidade` quando a função é `sindico_morador` ou `subsindico` (síndico profissional não tem unidade); `renuncia_ou_destituicao` e `vacancia` levam `encerramento`; `emergencia` leva `substituicao`. `recuperacao` segue as regras de `posse`: com mandato vigente da mesma função, a aprovação responde `409 MANDATO_VIGENTE_JA_EXISTE`. `renuncia_ou_destituicao`, `vacancia` e `emergencia` só valem com o condomínio em `autogestao_essencial` (`422`); os outros três, em qualquer modalidade (decisão de Pedro de 28/12/2026). Só um pedido em andamento por condomínio e evento. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'O Admin registra o pedido em nome do interessado; não há rota pública. Nasce `aguardando_comprovantes` e não dá poder algum. Dados exigidos por evento (ausência ou sobra responde `400` no campo): `primeira_habilitacao`, `posse` e `recuperacao` levam `mandato`, mais `unidade` quando a função é `sindico_morador` ou `subsindico` (síndico profissional não tem unidade); `renuncia_ou_destituicao` e `vacancia` levam `encerramento`; `emergencia` leva `substituicao`. `recuperacao` segue as regras de `posse`: com mandato vigente da mesma função, a aprovação responde `409 MANDATO_VIGENTE_JA_EXISTE`. `renuncia_ou_destituicao`, `vacancia` e `emergencia` só valem com o condomínio em `autogestao_essencial` (`422`); os outros três, em qualquer modalidade (decisão de Pedro de 28/12/2026). Só um pedido em andamento por condomínio e evento. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - verificacao
       security:
@@ -2820,7 +2087,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -2876,7 +2143,7 @@ paths:
     get:
       operationId: plataformaObterVerificacao
       summary: Detalha um pedido de verificação
-      description: 'Traz os metadados dos comprovantes, não o conteúdo. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Traz os metadados dos comprovantes, não o conteúdo. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - verificacao
       security:
@@ -2955,7 +2222,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -2979,7 +2246,7 @@ paths:
     post:
       operationId: plataformaAnexarComprovante
       summary: Anexa um comprovante
-      description: 'O corpo é o próprio arquivo (sem multipart e sem nome de arquivo, que poderia ter dado pessoal; decisão de Pedro de 28/12/2026), guardado localmente e só com dados fictícios. PDF, JPG ou PNG conferidos pelo conteúdo; até 10 MB (10485760 bytes; decisão de Pedro de 28/12/2026). Aceito em `aguardando_comprovantes`, `em_analise` e `em_revisao`. Quando, depois de um envio, estão presentes todos os tipos exigidos, o pedido em `aguardando_comprovantes` passa a `em_analise` (decisão de Pedro de 28/12/2026). Exigidos: `identidade_solicitante`, `identificacao_condominio` e `ata_ou_termo`; com `sindico_profissional`, também `contrato` e `prova_autorizacao`. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'O corpo é o próprio arquivo (sem multipart e sem nome de arquivo, que poderia ter dado pessoal; decisão de Pedro de 28/12/2026), guardado localmente e só com dados fictícios. PDF, JPG ou PNG conferidos pelo conteúdo; até 10 MB (10485760 bytes; decisão de Pedro de 28/12/2026). Aceito em `aguardando_comprovantes`, `em_analise` e `em_revisao`. Quando, depois de um envio, estão presentes todos os tipos exigidos, o pedido em `aguardando_comprovantes` passa a `em_analise` (decisão de Pedro de 28/12/2026). Exigidos: `identidade_solicitante`, `identificacao_condominio` e `ata_ou_termo`; com `sindico_profissional`, também `contrato` e `prova_autorizacao`. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - verificacao
       security:
@@ -3081,7 +2348,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -3149,7 +2416,7 @@ paths:
     get:
       operationId: plataformaBaixarComprovante
       summary: Baixa um comprovante
-      description: 'Só o verificador: Admin que não é o interessado. Cada download é auditado. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Só o verificador: Admin que não é o interessado. Cada download é auditado. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - verificacao
       security:
@@ -3203,7 +2470,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -3233,7 +2500,7 @@ paths:
     post:
       operationId: plataformaPedirComplemento
       summary: Pede complemento de comprovantes
-      description: 'De `em_analise` volta para `aguardando_comprovantes`; o próximo envio, com todos os tipos presentes, devolve a `em_analise`. Sem poder provisório. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'De `em_analise` volta para `aguardando_comprovantes`; o próximo envio, com todos os tipos presentes, devolve a `em_analise`. Sem poder provisório. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - verificacao
       security:
@@ -3322,7 +2589,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -3368,7 +2635,7 @@ paths:
     post:
       operationId: plataformaAprovarVerificacao
       summary: Aprova o pedido e efetiva o evento
-      description: 'Sem corpo. Só em `em_analise`, por quem não é o interessado. Se o condomínio saiu da autogestão depois do registro, `renuncia_ou_destituicao`, `vacancia` e `emergencia` respondem `422` (decisão de Pedro de 28/12/2026). Efetiva tudo numa transação: registra ou encerra mandato, ou registra a substituição, e, com síndico morador ou subsíndico, cria a unidade se não existir, os vínculos e o mandato. A pessoa entra como `proprietario_representante` e, se a unidade não tiver morador habilitado, como habilitada (decisão de Pedro de 28/12/2026). Vacância aprovada faz o subsíndico assumir na autogestão (RN-CD-12, RN-CD-13). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Sem corpo. Só em `em_analise`, por quem não é o interessado. Se o condomínio saiu da autogestão depois do registro, `renuncia_ou_destituicao`, `vacancia` e `emergencia` respondem `422` (decisão de Pedro de 28/12/2026). Efetiva tudo numa transação: registra ou encerra mandato, ou registra a substituição, e, com síndico morador ou subsíndico, cria a unidade se não existir, os vínculos e o mandato. A pessoa entra como `proprietario_representante` e, se a unidade não tiver morador habilitado, como habilitada (decisão de Pedro de 28/12/2026). Vacância aprovada faz o subsíndico assumir na autogestão (RN-CD-12, RN-CD-13). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - verificacao
       security:
@@ -3448,7 +2715,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -3517,7 +2784,7 @@ paths:
     post:
       operationId: plataformaRecusarVerificacao
       summary: Recusa o pedido
-      description: 'Motivo obrigatório. Só em `em_analise`, por quem não é o interessado. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Motivo obrigatório. Só em `em_analise`, por quem não é o interessado. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - verificacao
       security:
@@ -3607,7 +2874,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -3653,7 +2920,7 @@ paths:
     post:
       operationId: plataformaContestarVerificacao
       summary: Registra a contestação do interessado
-      description: 'O Admin registra em nome do interessado. De `recusada` passa a `em_revisao`; uma única vez (decisão de Pedro de 28/12/2026). Aceita novos comprovantes. Sem revisor independente, o pedido aguarda, sem prazo. Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'O Admin registra em nome do interessado. De `recusada` passa a `em_revisao`; uma única vez (decisão de Pedro de 28/12/2026). Aceita novos comprovantes. Sem revisor independente, o pedido aguarda, sem prazo. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - verificacao
       security:
@@ -3743,7 +3010,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -3783,7 +3050,7 @@ paths:
     post:
       operationId: plataformaRevisarVerificacao
       summary: Revisa um pedido contestado
-      description: 'Só em `em_revisao`, por Admin diferente de quem decidiu e do interessado. `aprovada` efetiva como a aprovação, com a mesma exigência de modalidade (`422`); `recusada` é final. `motivo` é obrigatório na recusa (sem ele, `400` no campo). Só o Admin da plataforma; o suporte recebe `403`. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
+      description: 'Só em `em_revisao`, por Admin diferente de quem decidiu e do interessado. `aprovada` efetiva como a aprovação, com a mesma exigência de modalidade (`422`); `recusada` é final. `motivo` é obrigatório na recusa (sem ele, `400` no campo). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.'
       tags:
       - verificacao
       security:
@@ -3874,7 +3141,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Quem não é Admin da plataforma recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para admin da plataforma.
@@ -3948,7 +3215,6 @@ components:
       required:
       - id
       - unidades_de
-      - extra_centavos
       - vigente_desde
       - sob_consulta
       properties:
@@ -3968,14 +3234,6 @@ components:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Centavos
           - type: 'null'
-        franquia_solicitacoes:
-          type:
-          - integer
-          - 'null'
-          examples:
-          - 10
-        extra_centavos:
-          $ref: ./componentes/comum.yaml#/components/schemas/Centavos
         vigente_desde:
           $ref: ./componentes/comum.yaml#/components/schemas/DataHora
         vigente_ate:
@@ -4000,7 +3258,6 @@ components:
           type: string
           enum:
           - essencial
-          - gestao_suporte
           description: Código (Proposta).
           examples:
           - essencial
@@ -4017,7 +3274,6 @@ components:
       type: object
       required:
       - unidades_de
-      - extra_centavos
       - vigente_desde
       properties:
         unidades_de:
@@ -4034,16 +3290,6 @@ components:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Centavos
           - type: 'null'
-        franquia_solicitacoes:
-          type:
-          - integer
-          - 'null'
-          examples:
-          - 10
-        extra_centavos:
-          allOf:
-          - $ref: ./componentes/comum.yaml#/components/schemas/Centavos
-          description: Valor de cada solicitação além da franquia (RN-PL-05).
         vigente_desde:
           $ref: ./componentes/comum.yaml#/components/schemas/DataHora
         sob_consulta:
@@ -4133,7 +3379,6 @@ components:
       required:
       - nome
       - documento
-      - plano_codigo
       - modalidade_gestao
       properties:
         nome:
@@ -4155,13 +3400,6 @@ components:
           description: Proposta do ADR-012.
           examples:
           - America/Sao_Paulo
-        plano_codigo:
-          type: string
-          enum:
-          - essencial
-          - gestao_suporte
-          examples:
-          - essencial
         ciclo_dia:
           type: integer
           minimum: 1
@@ -4174,10 +3412,6 @@ components:
           - $ref: ./componentes/comum.yaml#/components/schemas/Centavos
           - type: 'null'
           description: Só acima de 600 unidades (sob consulta).
-        franquia_negociada:
-          type:
-          - integer
-          - 'null'
         modalidade_gestao:
           $ref: ./componentes/enums.yaml#/components/schemas/ModalidadeGestao
         administradora_id:
@@ -4190,16 +3424,11 @@ components:
       additionalProperties: false
       required:
       - valor_negociado_centavos
-      - franquia_negociada
       properties:
         valor_negociado_centavos:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Centavos
           - type: 'null'
-        franquia_negociada:
-          type:
-          - integer
-          - 'null'
     AssinaturaPlataforma:
       type: object
       required:
@@ -4219,11 +3448,11 @@ components:
             codigo:
               type: string
               examples:
-              - gestao_suporte
+              - essencial
             nome:
               type: string
               examples:
-              - Gestão + Suporte
+              - Essencial
         preco_plano_id:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
         ciclo_dia:
@@ -4233,15 +3462,11 @@ components:
         efetiva_a_partir_de:
           allOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-          description: Início do ciclo seguinte (RN-PL-01, RN-PL-06).
+          description: Início do ciclo seguinte (RN-PL-01).
         valor_negociado_centavos:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Centavos
           - type: 'null'
-        franquia_negociada:
-          type:
-          - integer
-          - 'null'
     FaturaPlataforma:
       type: object
       required:
@@ -4268,12 +3493,6 @@ components:
           type: integer
           examples:
           - 120
-        franquia_apurada:
-          type:
-          - integer
-          - 'null'
-          examples:
-          - 10
         total_centavos:
           $ref: ./componentes/comum.yaml#/components/schemas/Centavos
         estado:
@@ -4305,108 +3524,6 @@ components:
                 - 1
               unitario_centavos:
                 $ref: ./componentes/comum.yaml#/components/schemas/Centavos
-    AutorizacaoSuportePlataforma:
-      type: object
-      required:
-      - id
-      - usuario
-      - condominio_id
-      - inicio
-      - concedido_por
-      properties:
-        id:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-        usuario:
-          type: object
-          required:
-          - id
-          - nome
-          properties:
-            id:
-              $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-            nome:
-              type: string
-              examples:
-              - Rita Campos
-        condominio_id:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-        inicio:
-          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-        fim:
-          oneOf:
-          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-          - type: 'null'
-        concedido_por:
-          type: object
-          required:
-          - nome
-          properties:
-            nome:
-              type: string
-              examples:
-              - Admin da Plataforma
-    AutorizacaoSuporteEntradaPlataforma:
-      type: object
-      required:
-      - email
-      - condominio_id
-      properties:
-        email:
-          type: string
-          format: email
-          maxLength: 254
-          examples:
-          - rita.campos@exemplo.com.br
-        condominio_id:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-        inicio:
-          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-      additionalProperties: false
-    AbrirContextoSuporteEntradaPlataforma:
-      type: object
-      required:
-      - finalidade
-      properties:
-        finalidade:
-          type: string
-          description: Motivo do acesso, registrado (SEG-13).
-          examples:
-          - Atender solicitação de cadastro de moradores.
-          minLength: 1
-          maxLength: 500
-    AcessoSuportePlataforma:
-      type: object
-      description: Registro do acesso. Nunca guarda conteúdo de reclamação nem de score (MER/DER 4.3).
-      required:
-      - id
-      - autorizacao_id
-      - condominio_id
-      - iniciado_em
-      - finalidade
-      properties:
-        id:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-        autorizacao_id:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-        condominio_id:
-          allOf:
-          - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-          description: Use este valor em `X-Condominio-Id` nas rotas de `/v1/administradora/*`.
-        iniciado_em:
-          $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-        encerrado_em:
-          oneOf:
-          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-          - type: 'null'
-        finalidade:
-          type: string
-          examples:
-          - Atender solicitação de cadastro de moradores.
-        recurso_acessado:
-          type:
-          - string
-          - 'null'
-          description: Tela ou recurso acessado, preenchido pelo servidor (arquitetura 4.4).
     AuditoriaPlataformaItem:
       type: object
       description: Só alterações globais; não replica conteúdo operacional dos condomínios (MER/DER 4.12).
@@ -4451,42 +3568,6 @@ components:
           - 'null'
         registrada_em:
           $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-    ContagemSolicitacoesSuportePlataforma:
-      type: object
-      required:
-      - condominio_id
-      - competencia
-      - franquia_mensal
-      - atendidas
-      - excedentes
-      - valor_por_excedente_centavos
-      - valor_excedente_centavos
-      properties:
-        condominio_id:
-          $ref: ./componentes/comum.yaml#/components/schemas/Uuid
-        competencia:
-          type: string
-          examples:
-          - 2026-11
-        franquia_mensal:
-          type: integer
-          description: Pela faixa de unidades; as não usadas não acumulam (RN-PL-04).
-          examples:
-          - 10
-        atendidas:
-          type: integer
-          description: Pedidos atendidos no mês, sem a importação inicial (RN-PL-03).
-          examples:
-          - 12
-        excedentes:
-          type: integer
-          description: Atendidas além da franquia.
-          examples:
-          - 2
-        valor_por_excedente_centavos:
-          $ref: ./componentes/comum.yaml#/components/schemas/Centavos
-        valor_excedente_centavos:
-          $ref: ./componentes/comum.yaml#/components/schemas/Centavos
     ParametroPadraoPlataforma:
       type: object
       required:
@@ -4766,20 +3847,17 @@ components:
           - mandato_vigente
           - habilitacao_aprovada
           - contrato_administracao
-          - contrato_gestao_suporte
           description: 'Como se verificou a representação de quem assume (lista: decisão de Pedro de 28/12/2026).'
     TransicaoPlataforma:
       type: object
-      description: '`acesso_vigente_desde` é a efetivação; `comercial_vigente_desde`, o início do ciclo seguinte, quando mudam plano e preço (RN-PL-06), ou nulo quando só a administradora muda.'
+      description: '`acesso_vigente_desde` é a efetivação; o plano e o preço não mudam na transição.'
       required:
       - id
       - condominio_id
       - modalidade_anterior
       - modalidade_gestao
       - administradora_id
-      - plano
       - acesso_vigente_desde
-      - comercial_vigente_desde
       properties:
         id:
           $ref: ./componentes/comum.yaml#/components/schemas/Uuid
@@ -4793,25 +3871,8 @@ components:
           oneOf:
           - $ref: ./componentes/comum.yaml#/components/schemas/Uuid
           - type: 'null'
-        plano:
-          type: object
-          required:
-          - codigo
-          - nome
-          properties:
-            codigo:
-              type: string
-              enum:
-              - essencial
-              - gestao_suporte
-            nome:
-              type: string
         acesso_vigente_desde:
           $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-        comercial_vigente_desde:
-          oneOf:
-          - $ref: ./componentes/comum.yaml#/components/schemas/DataHora
-          - type: 'null'
     EstadoVerificacaoPlataforma:
       type: string
       enum:
@@ -5108,13 +4169,13 @@ components:
           examples:
           - A ata enviada está ilegível.
 x-lacunas:
-- 'Detalhes do painel da plataforma além de condomínios, planos e suporte: lacuna (arquitetura 3.2 e 9.3).'
+- 'Detalhes do painel da plataforma além de condomínios e planos: lacuna (arquitetura 3.2 e 9.3).'
 - 'Consulta da quarentena de eventos do gateway: o MER/DER 4.10 diz que o Admin da plataforma a lê, sem ID de produto; fica sem operação.'
 - 'Estado do condomínio (`condominio.estado`), estado da fatura e meio de cobrança da assinatura: o MER/DER não define os valores nem o meio.'
-- Códigos de plano (`essencial`, `gestao_suporte`) são Proposta; os planos não se criam, só os preços (MER/DER 4.3).
-- 'Preço e franquia acima de 600 unidades: sob consulta, valor e franquia contratados (RN 11); a API recebe `valor_negociado_centavos` e `franquia_negociada`.'
-- 'Origem administrativa da primeira atribuição global de Admin da plataforma e de Suporte: definida na implantação (MER/DER 4.1); sem operação.'
-- 'Retenção do registro de acesso do suporte e de `auditoria_plataforma`: lacuna.'
+- O código do plano (`essencial`) é Proposta; o plano não se cria, só os preços (MER/DER 4.3).
+- 'Preço acima de 600 unidades: sob consulta, valor contratado (RN 11); a API recebe `valor_negociado_centavos`.'
+- 'Origem administrativa da primeira atribuição global de Admin da plataforma: definida na implantação (MER/DER 4.1); sem operação.'
+- 'Retenção de `auditoria_plataforma`: lacuna.'
 - 'Aviso de 30 dias do novo preço ao cliente (RN-PL-07): canal e texto não definidos.'
 - 'Limites de taxa, tempo de guarda da `Idempotency-Key` e política de versão mínima do app: lacunas do guia.'
 - Contestação de pedido aprovado e suspensão de poderes (RN 3.1) não têm operação nesta fase.
@@ -5128,5 +4189,5 @@ x-decisoes-autogestao-17-11-2026:
 - Proprietário temporário por eleição com início/fim e até 30 dias, prorrogação somente validada; revogação no conclusivo, cancelamento, expiração ou substituição validada. Conselho tem representante/substituto documentados por eleição. Desenho temporal/revogação ainda requer revisão.
 - Na autogestão, troca da conta recebedora exige executor solicitante e segundo representante local independente habilitado; sub/conselho têm aprovação específica sem execução geral. Sem segundo, aguarda e conta vigente continua. DTOs/operações de aprovação ainda pendentes; não executar troca unilateral com esquema legado.
 - Baixas/cancelamentos/devoluções manuais pelo executor vigente exigem motivo, prova pertinente, reautenticação e auditoria; preservar estornos e devoluções devidas. Admin documental e atendimento técnico não movimentam dinheiro.
-- Sem julgador, aguardar elegível sem punição ou encerramento automático. Transição assistida verifica destino/representação e pendências, preserva arquivos/histórico e revoga acesso antigo na efetivação; vigência comercial preservada. Sem acesso de suporte ao Essencial ou reclamações/scores.
+- Sem julgador, aguardar elegível sem punição ou encerramento automático. Transição assistida verifica destino/representação e pendências, preserva arquivos/histórico e revoga acesso antigo na efetivação; vigência comercial preservada. O perfil Suporte e o plano Gestão + Suporte foram retirados em 29/12/2026.
 - Descrições de produto alinhadas; nenhum contrato estrutural/ADR aceito por consequência, nenhuma operação adicionada ou base executável liberada.

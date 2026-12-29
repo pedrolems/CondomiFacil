@@ -195,7 +195,7 @@ paths:
     post:
       operationId: proprietarioNaoResidenteSolicitarCadastroRenovacaoOuEncerramento
       summary: Pede cadastro, renovação ou encerramento do inquilino
-      description: Entra na mesma fila de solicitações da administradora; ela atende ou recusa com motivo, e o proprietário é avisado do resultado (RN-CD-23, RF-AD-19). No plano Gestão + Suporte o pedido atendido conta como solicitação (RN-PL-03).
+      description: Entra na mesma fila de solicitações da administradora; ela atende ou recusa com motivo, e o proprietário é avisado do resultado (RN-CD-23, RF-AD-19).
       tags:
       - condominio
       security:

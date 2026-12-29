@@ -1,5 +1,5 @@
-// Transição de gestão e assinatura negociada (RF-AD-23, RN-PL-01, RN-PL-06, RN 11.1). O acesso muda
-// na efetivação; plano e preço, no ciclo seguinte. A plataforma não toca em nada da gestão.
+// Transição de gestão e assinatura negociada (RF-AD-23, RN-PL-01, RN 11.1). O acesso muda na
+// efetivação; o valor negociado, no ciclo seguinte. A plataforma não toca em nada da gestão.
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ComponentesPlataforma } from '@condomifacil/shared-types/plataforma';
@@ -13,7 +13,6 @@ import {
   inicioDoProximoCiclo,
   precoVigente,
   traduzir,
-  travarSuporte,
 } from './comum.js';
 
 type Esq = ComponentesPlataforma['schemas'];
@@ -21,9 +20,6 @@ export type EntradaDeAssinatura = Esq['AssinaturaEntradaPlataforma'];
 export type EntradaDeTransicao = Esq['TransicaoEntradaPlataforma'];
 export type Assinatura = Esq['AssinaturaPlataforma'];
 export type Transicao = Esq['TransicaoPlataforma'];
-
-const planoDa = (modalidade: string) =>
-  modalidade === 'gestao_suporte' ? 'gestao_suporte' : 'essencial';
 
 @Injectable()
 export class GestaoServico {
@@ -37,7 +33,6 @@ export class GestaoServico {
     const administradora = exigirAdministradoraDaModalidade(nova, e.administradora_id);
     return this.tenant
       .executarComoPlataforma({ usuarioId }, async (tx) => {
-        await travarSuporte(tx, id);
         // Trava a linha antes de ler a assinatura, que um ajuste concorrente pode estar trocando.
         const c = await this.condominio(tx, id);
         if (administradora) await conferirAdministradora(tx, administradora);
@@ -50,18 +45,6 @@ export class GestaoServico {
           );
         }
         const assinatura = await this.assinaturaAberta(tx, c.id);
-        const mudaPlano = (anterior === 'gestao_suporte') !== (nova === 'gestao_suporte');
-        // Havendo agendada, a troca vale na mesma data dela.
-        const comercial = !mudaPlano
-          ? null
-          : assinatura?.agendada
-            ? assinatura.inicio
-            : await inicioDoProximoCiclo(
-                tx,
-                c.fuso_horario,
-                assinatura?.ciclo_dia ?? (await this.diaDeHoje(tx, c.fuso_horario)),
-              );
-
         // Primeiro a transição: o gatilho confere o estado de partida e as exigências do destino.
         const transicao = await tx
           .insertInto('transicao_gestao')
@@ -73,7 +56,6 @@ export class GestaoServico {
             administradora_id: administradora,
             autoridade_solicitante: e.autoridade_solicitante,
             representacao_verificada: e.representacao_verificada,
-            comercial_vigente_desde: comercial,
             registrado_por_id: usuarioId,
           })
           .returning(['id', 'acesso_vigente_desde'])
@@ -103,27 +85,15 @@ export class GestaoServico {
             })
             .execute();
         }
-        if (anterior === 'gestao_suporte' && nova !== 'gestao_suporte') {
-          // A já começada termina agora; a futura é cancelada (fim = início).
-          await tx
-            .updateTable('autorizacao_suporte')
-            .set({ fim: sql<Date>`greatest(inicio, now())` })
-            .where('condominio_id', '=', c.id)
-            .where('fim', 'is', null)
-            .execute();
-        }
-
-        const plano = planoDa(nova);
-        // Condomínio antigo sem assinatura ganha a primeira.
+        // Condomínio antigo sem assinatura ganha a primeira: o banco a exige no commit.
         let precoNovo: string | undefined;
-        if (mudaPlano || !assinatura) {
+        if (!assinatura) {
           const unidades = await this.unidades(tx, c.id);
-          const preco = await precoVigente(tx, plano, unidades, comercial ?? sql<Date>`now()`);
-          precoNovo = preco.id;
+          precoNovo = (await precoVigente(tx, unidades, sql<Date>`now()`)).id;
           await this.substituir(tx, c.id, {
-            preco_plano_id: preco.id,
-            inicio: comercial ?? sql<Date>`now()`,
-            ciclo_dia: assinatura?.ciclo_dia ?? (await this.diaDeHoje(tx, c.fuso_horario)),
+            preco_plano_id: precoNovo,
+            inicio: sql<Date>`now()`,
+            ciclo_dia: await this.diaDeHoje(tx, c.fuso_horario),
           });
         }
 
@@ -140,38 +110,26 @@ export class GestaoServico {
             autoridade_solicitante: e.autoridade_solicitante,
             representacao_verificada: e.representacao_verificada,
             acesso_vigente_desde: transicao.acesso_vigente_desde.toISOString(),
-            comercial_vigente_desde: comercial?.toISOString() ?? null,
             ...(precoNovo && { preco_plano_id: precoNovo }),
           },
         });
-        const { nome } = await tx
-          .selectFrom('plano')
-          .where('codigo', '=', plano)
-          .select('nome')
-          .executeTakeFirstOrThrow();
         return {
           id: transicao.id,
           condominio_id: c.id,
           modalidade_anterior: anterior,
           modalidade_gestao: nova,
           administradora_id: administradora,
-          plano: { codigo: plano, nome },
           acesso_vigente_desde: transicao.acesso_vigente_desde.toISOString(),
-          comercial_vigente_desde: comercial?.toISOString() ?? null,
         } satisfies Transicao;
       })
       .catch(traduzir);
   }
 
-  /** Só valor e franquia negociados; plano, faixa e ciclo ficam. Vale no ciclo seguinte. */
+  /** Só o valor negociado; faixa e ciclo ficam. Vale no ciclo seguinte. */
   alterarAssinatura(usuarioId: string, id: string, e: EntradaDeAssinatura): Promise<Assinatura> {
     const valor = e.valor_negociado_centavos;
-    const franquia = e.franquia_negociada;
     if (valor != null && !(Number.isSafeInteger(valor) && valor > 0)) {
       throw invalido('valor_negociado_centavos');
-    }
-    if (franquia != null && !(franquia > 0 && franquia <= 2_147_483_647)) {
-      throw invalido('franquia_negociada');
     }
     return this.tenant
       .executarComoPlataforma({ usuarioId }, async (tx) => {
@@ -179,12 +137,8 @@ export class GestaoServico {
         const c = await this.condominio(tx, id);
         const atual = await this.assinaturaAberta(tx, c.id);
         if (!atual) throw new RecursoNaoEncontrado();
-        if (valor != null || franquia != null) {
-          const unidades = await this.unidades(tx, c.id);
-          if (valor != null && unidades <= 600) throw invalido('valor_negociado_centavos');
-          if (franquia != null && (unidades <= 600 || atual.plano_codigo !== 'gestao_suporte')) {
-            throw invalido('franquia_negociada');
-          }
+        if (valor != null && (await this.unidades(tx, c.id)) <= 600) {
+          throw invalido('valor_negociado_centavos');
         }
         const inicio = atual.agendada
           ? atual.inicio
@@ -194,7 +148,6 @@ export class GestaoServico {
           inicio,
           ciclo_dia: atual.ciclo_dia,
           valor_negociado_centavos: valor,
-          franquia_negociada: franquia,
         });
         await this.auditoria.registrarPlataforma(tx, {
           atorUsuarioId: usuarioId,
@@ -206,7 +159,6 @@ export class GestaoServico {
             preco_plano_id: atual.preco_plano_id,
             efetiva_a_partir_de: inicio.toISOString(),
             valor_negociado_centavos: valor,
-            franquia_negociada: franquia,
           },
         });
         return {
@@ -216,7 +168,6 @@ export class GestaoServico {
           ciclo_dia: atual.ciclo_dia,
           efetiva_a_partir_de: inicio.toISOString(),
           valor_negociado_centavos: valor,
-          franquia_negociada: franquia,
         } satisfies Assinatura;
       })
       .catch(traduzir);
@@ -276,7 +227,6 @@ export class GestaoServico {
       inicio: Date | ReturnType<typeof sql<Date>>;
       ciclo_dia: number;
       valor_negociado_centavos?: number | null;
-      franquia_negociada?: number | null;
     },
   ): Promise<string> {
     await tx

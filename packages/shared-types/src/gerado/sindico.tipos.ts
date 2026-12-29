@@ -1,25 +1,5 @@
 // Gerado por scripts/gerar.mjs a partir dos contratos. Não editar.
 export interface paths {
-    "/v1/sindico/solicitacoes/franquia": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Consulta o contador da franquia de solicitações
-         * @description O síndico vê o contador antes de enviar; a franquia depende da faixa de unidades e não acumula (RN-PL-04, RN-PL-05). **Subsíndico:** só em substituição. Fora da substituição a resposta é `403` (RN-CD-27, RN-CD-28). `usadas_no_mes` conta só as atendidas, e só elas geram custo; as pendentes contam para o aviso e para exigir `confirmou_excedente`; `restantes` é incluídas menos usadas menos pendentes, no mínimo 0 (decisão de Pedro de 28/12/2026). Fora do Gestão + Suporte, inclusive na autogestão, `aplica_franquia` é `false` e os demais campos são nulos (decisão de Pedro de 28/12/2026).
-         */
-        get: operations["sindicoObterFranquiaSolicitacoes"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/sindico/solicitacoes": {
         parameters: {
             query?: never;
@@ -35,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Envia uma solicitação de cadastro, alteração ou remoção
-         * @description O síndico nunca cadastra direto: a administradora ou o suporte atende ou recusa com motivo; só as atendidas contam na franquia (RN-CD-06, RN-PL-03). No Gestão + Suporte, quando atendidas e pendentes já somam a franquia, exige `confirmou_excedente` (RN-PL-05); o custo só incide sobre atendidas; nenhuma fatura é gerada nesta fase. Nesta fase só aceita `cadastro`, `alteracao` e `remocao`: `cobranca_extra` e os tipos de inquilino respondem `400`. `unidade_id` de fora do condomínio responde `400` no campo (decisão de Pedro de 28/12/2026). Repetir a `Idempotency-Key` não cria outra solicitação e devolve o estado atual (decisão de Pedro de 28/12/2026: a descrição não é guardada pela idempotência). **Subsíndico:** só em substituição. Fora da substituição a resposta é `403` (RN-CD-27, RN-CD-28). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06, RN-PL-08).
+         * @description O síndico nunca cadastra direto: a administradora atende ou recusa com motivo (RN-CD-06). Nesta fase só aceita `cadastro`, `alteracao` e `remocao`: `cobranca_extra` e os tipos de inquilino respondem `400`. `unidade_id` de fora do condomínio responde `400` no campo (decisão de Pedro de 28/12/2026). Repetir a `Idempotency-Key` não cria outra solicitação e devolve o estado atual (decisão de Pedro de 28/12/2026: a descrição não é guardada pela idempotência). **Subsíndico:** só em substituição. Fora da substituição a resposta é `403` (RN-CD-27, RN-CD-28). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06, RN-PL-08).
          */
         post: operations["sindicoCriarSolicitacao"];
         delete?: never;
@@ -113,13 +93,13 @@ export interface paths {
         };
         /**
          * Lista os blocos do condomínio
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarBlocos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarBlocos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         get: operations["sindicoAutogestaoListarBlocos"];
         put?: never;
         /**
          * Cadastra um bloco
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarBloco; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarBloco; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoCriarBloco"];
         delete?: never;
@@ -138,7 +118,7 @@ export interface paths {
         get?: never;
         /**
          * Atualiza um bloco
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarBloco; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarBloco; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         put: operations["sindicoAutogestaoAtualizarBloco"];
         post?: never;
@@ -157,13 +137,13 @@ export interface paths {
         };
         /**
          * Lista as portarias
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarPortarias; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarPortarias; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         get: operations["sindicoAutogestaoListarPortarias"];
         put?: never;
         /**
          * Cadastra uma portaria
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarPortaria; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarPortaria; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoCriarPortaria"];
         delete?: never;
@@ -182,7 +162,7 @@ export interface paths {
         get?: never;
         /**
          * Atualiza uma portaria
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarPortaria; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarPortaria; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         put: operations["sindicoAutogestaoAtualizarPortaria"];
         post?: never;
@@ -201,13 +181,13 @@ export interface paths {
         };
         /**
          * Lista as unidades
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarUnidades; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarUnidades; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         get: operations["sindicoAutogestaoListarUnidades"];
         put?: never;
         /**
          * Cadastra uma unidade
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCriarUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoCriarUnidade"];
         delete?: never;
@@ -225,12 +205,12 @@ export interface paths {
         };
         /**
          * Detalha uma unidade
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraObterUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraObterUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         get: operations["sindicoAutogestaoObterUnidade"];
         /**
          * Atualiza uma unidade
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraAtualizarUnidade; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         put: operations["sindicoAutogestaoAtualizarUnidade"];
         post?: never;
@@ -250,7 +230,7 @@ export interface paths {
         get?: never;
         /**
          * Define o morador habilitado da unidade
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraDefinirMoradorHabilitado; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraDefinirMoradorHabilitado; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         put: operations["sindicoAutogestaoDefinirMoradorHabilitado"];
         post?: never;
@@ -271,7 +251,7 @@ export interface paths {
         put?: never;
         /**
          * Registra a mudança de um morador
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRegistrarMudancaDeMorador; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRegistrarMudancaDeMorador; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoRegistrarMudancaDeMorador"];
         delete?: never;
@@ -291,7 +271,7 @@ export interface paths {
         put?: never;
         /**
          * Marca a unidade como desocupada
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraMarcarUnidadeDesocupada; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraMarcarUnidadeDesocupada; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoMarcarUnidadeDesocupada"];
         delete?: never;
@@ -311,7 +291,7 @@ export interface paths {
         put?: never;
         /**
          * Registra o retorno do proprietário à unidade
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRegistrarRetornoDoProprietario; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRegistrarRetornoDoProprietario; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoRegistrarRetornoDoProprietario"];
         delete?: never;
@@ -329,7 +309,7 @@ export interface paths {
         };
         /**
          * Lista as pessoas com vínculo no condomínio
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarVinculos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10). Devolve só vínculos vigentes; quem saiu não aparece, e o histórico fica no banco (decisão de Pedro em 26/12/2026).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarVinculos; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10). Devolve só vínculos vigentes; quem saiu não aparece, e o histórico fica no banco (decisão de Pedro em 26/12/2026).
          */
         get: operations["sindicoAutogestaoListarVinculos"];
         put?: never;
@@ -351,7 +331,7 @@ export interface paths {
         put?: never;
         /**
          * Pré-cadastra uma pessoa
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraPreCadastrarPessoa; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraPreCadastrarPessoa; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoPreCadastrarPessoa"];
         delete?: never;
@@ -369,7 +349,7 @@ export interface paths {
         };
         /**
          * Lista os funcionários
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarFuncionarios; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarFuncionarios; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         get: operations["sindicoAutogestaoListarFuncionarios"];
         put?: never;
@@ -391,7 +371,7 @@ export interface paths {
         put?: never;
         /**
          * Desliga um funcionário
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraDesligarFuncionario; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraDesligarFuncionario; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoDesligarFuncionario"];
         delete?: never;
@@ -409,7 +389,7 @@ export interface paths {
         };
         /**
          * Lista os contratos de locação
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarContratosDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraListarContratosDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         get: operations["sindicoAutogestaoListarContratosDeLocacao"];
         put?: never;
@@ -431,7 +411,7 @@ export interface paths {
         put?: never;
         /**
          * Cadastra o inquilino com o contrato de locação
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCadastrarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraCadastrarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoCadastrarContratoDeLocacao"];
         delete?: never;
@@ -451,7 +431,7 @@ export interface paths {
         put?: never;
         /**
          * Renova o contrato de locação
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRenovarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraRenovarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoRenovarContratoDeLocacao"];
         delete?: never;
@@ -471,7 +451,7 @@ export interface paths {
         put?: never;
         /**
          * Encerra o contrato de locação
-         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral e suporte; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraEncerrarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora ou Gestão + Suporte responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
+         * @description Proposta de interface de 13/11/2026 para RN-PL-08 e RN-FI-29. Exige Essencial em autogestão, síndico vigente ou subsíndico em substituição válida, tenant e finalidade da ação. Recusar conselho, proprietário eleitoral; não atribuir papel Administradora ao executor. Mantém validações, campos e projeções da operação administradoraEncerrarContratoDeLocacao; nenhuma fonte financeira individual fora de finalidade autorizada. Distribuição de produto aprovada em 17/11/2026; DTOs e controles sujeitos à revisão técnica do recorte. Sem concessão inicial ou alteração da própria autoridade. Em condomínio com administradora responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-CD-06; C21-09). Aceites pendentes respondem `403 ACEITES_PENDENTES` antes do contexto (C21-10).
          */
         post: operations["sindicoAutogestaoEncerrarContratoDeLocacao"];
         delete?: never;
@@ -490,45 +470,6 @@ export interface components {
          * @example 3f6c1a52-8b1e-4d3a-9a0e-5c1d2b7e9f10
          */
         Uuid: string;
-        FranquiaSolicitacoesSindico: {
-            /** @description Só no plano Gestão + Suporte (RN-PL-03). */
-            aplica_franquia: boolean;
-            incluidas_no_mes: number | null;
-            /** @description Só as atendidas no mês; recusadas não contam. */
-            usadas_no_mes: number | null;
-            /** @description Enviadas e ainda não decididas. */
-            pendentes: number | null;
-            /** @description Incluídas menos usadas menos pendentes, no mínimo 0. */
-            restantes: number | null;
-            /** @description R$ 15 por solicitação além da franquia (RN-PL-05), em centavos. */
-            valor_excedente_centavos: number | null;
-        };
-        /**
-         * @description Formato único de erro (Proposta; `01-backend.md` 4.5). O texto de `mensagem` é o que o
-         *     cliente pode mostrar ao usuário; os valores de `codigo` estão no guia, seção 8. O erro nunca
-         *     devolve corpo de reclamação, avaliação ou voto (ADR-010).
-         */
-        Erro: {
-            /**
-             * @description Código estável em `SNAKE_MAIUSCULO`, definido em `shared-types`. O cliente decide por ele, não pela mensagem.
-             * @example SESSAO_EXPIRADA
-             */
-            codigo: string;
-            /** @description Texto em português do Brasil, pronto para exibição. */
-            mensagem: string;
-            /** @description Detalhes por campo ou por regra, quando houver (entrada inválida, faixa de parâmetro). */
-            detalhes?: {
-                /** @description Nome do campo do corpo ou do parâmetro, em `snake_case`. */
-                campo?: string;
-                mensagem: string;
-                codigo?: string;
-            }[];
-            /**
-             * @description Mesmo valor do cabeçalho `X-Request-Id` da resposta. Serve para suporte e para o Sentry.
-             * @example req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
-             */
-            request_id: string;
-        };
         SolicitacaoSindico: {
             id: components["schemas"]["Uuid"];
             /** @description `cadastro`, `alteracao` ou `remocao` (UF 4.2) ou `cobranca_extra` (nome Proposto). */
@@ -576,6 +517,32 @@ export interface components {
             /** @description Indica se há mais itens depois desta página. */
             tem_mais: boolean;
         };
+        /**
+         * @description Formato único de erro (Proposta; `01-backend.md` 4.5). O texto de `mensagem` é o que o
+         *     cliente pode mostrar ao usuário; os valores de `codigo` estão no guia, seção 8. O erro nunca
+         *     devolve corpo de reclamação, avaliação ou voto (ADR-010).
+         */
+        Erro: {
+            /**
+             * @description Código estável em `SNAKE_MAIUSCULO`, definido em `shared-types`. O cliente decide por ele, não pela mensagem.
+             * @example SESSAO_EXPIRADA
+             */
+            codigo: string;
+            /** @description Texto em português do Brasil, pronto para exibição. */
+            mensagem: string;
+            /** @description Detalhes por campo ou por regra, quando houver (entrada inválida, faixa de parâmetro). */
+            detalhes?: {
+                /** @description Nome do campo do corpo ou do parâmetro, em `snake_case`. */
+                campo?: string;
+                mensagem: string;
+                codigo?: string;
+            }[];
+            /**
+             * @description Mesmo valor do cabeçalho `X-Request-Id` da resposta. Serve para suporte e para o Sentry.
+             * @example req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+             */
+            request_id: string;
+        };
         CriarSolicitacaoSindico: {
             /**
              * @description Recorte desta fase (decisão de Pedro de 28/12/2026); `cobranca_extra` e os tipos de inquilino não são aceitos aqui.
@@ -585,11 +552,6 @@ export interface components {
             unidade_id?: components["schemas"]["Uuid"] | null;
             /** @description Texto livre; não vai para auditoria nem log (limite decidido por Pedro em 28/12/2026). */
             descricao: string;
-            /**
-             * @description Confirma que a solicitação além da franquia pode custar R$ 15 na fatura seguinte (RN-PL-05).
-             * @default false
-             */
-            confirmou_excedente: boolean;
         };
         SubstituicaoAdministradora: {
             /**
@@ -1000,6 +962,16 @@ export interface components {
                 "application/json": components["schemas"]["Erro"];
             };
         };
+        /** @description Entrada inválida (validação pelo Ajv gerado do contrato). Corpo ou parâmetro fora do esquema. */
+        Erro400: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
         /** @description Sessão expirada, inválida ou revogada. O cliente volta ao login e depois à tela onde estava (UF 15). */
         Erro401: {
             headers: {
@@ -1010,8 +982,8 @@ export interface components {
                 "application/json": components["schemas"]["Erro"];
             };
         };
-        /** @description Subsíndico fora da substituição (RN-CD-27, RN-CD-28). Outros `403` seguem o componente comum. */
-        Erro403ForaDaSubstituicao: {
+        /** @description 403 das solicitações do síndico: autogestão, subsíndico fora da substituição, aceite pendente ou sem vínculo. */
+        Erro403Solicitacoes: {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];
                 [name: string]: unknown;
@@ -1056,26 +1028,6 @@ export interface components {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];
                 "Retry-After": components["headers"]["RetryAfter"];
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Erro"];
-            };
-        };
-        /** @description Entrada inválida (validação pelo Ajv gerado do contrato). Corpo ou parâmetro fora do esquema. */
-        Erro400: {
-            headers: {
-                "X-Request-Id": components["headers"]["XRequestId"];
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Erro"];
-            };
-        };
-        /** @description 403 das solicitações do síndico: autogestão, subsíndico fora da substituição, aceite pendente ou sem vínculo. */
-        Erro403Solicitacoes: {
-            headers: {
-                "X-Request-Id": components["headers"]["XRequestId"];
                 [name: string]: unknown;
             };
             content: {
@@ -1132,7 +1084,7 @@ export interface components {
                 "application/json": components["schemas"]["Erro"];
             };
         };
-        /** @description 403 das rotas `/v1/sindico/gestao/*` (decisão de Pedro em 29/11/2026, C21-09): modalidade que não é o Essencial em autogestão (`MODALIDADE_NAO_PERMITE_ACAO`, RN-CD-06, RN-PL-08), aceite pendente (`ACEITES_PENDENTES`, RN-CD-03), sem vínculo (`VINCULO_INVALIDO`, E8) ou papel sem permissão: conselho, subsíndico fora da substituição, suporte (`SEM_PERMISSAO`). */
+        /** @description 403 das rotas `/v1/sindico/gestao/*` (decisão de Pedro em 29/11/2026, C21-09): modalidade que não é o Essencial em autogestão (`MODALIDADE_NAO_PERMITE_ACAO`, RN-CD-06, RN-PL-08), aceite pendente (`ACEITES_PENDENTES`, RN-CD-03), sem vínculo (`VINCULO_INVALIDO`, E8) ou papel sem permissão: conselho, subsíndico fora da substituição (`SEM_PERMISSAO`). */
         Erro403Gestao: {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];
@@ -2146,57 +2098,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    sindicoObterFranquiaSolicitacoes: {
-        parameters: {
-            query?: never;
-            header: {
-                /**
-                 * @description **Proposta.** Condomínio ativo da requisição. Obrigatório nas operações que o declaram;
-                 *     não vale para `/v1/acesso/*` nem para `/v1/eu/*` (guia, seção 3). A API valida que o usuário tem vínculo válido com ele;
-                 *     senão responde `403` (guard de contexto). Recurso de outro condomínio responde `404`.
-                 *     Corpo idêntico (`VINCULO_INVALIDO`) para condomínio existente e inexistente (E8).
-                 */
-                "X-Condominio-Id": components["parameters"]["CondominioId"];
-                /**
-                 * @description Versão do app que chama. Abaixo do mínimo, a API responde `426` (Proposta). A política de
-                 *     versão mínima é lacuna: nenhum número está definido, e o comportamento quando o cabeçalho
-                 *     falta também (lacuna).
-                 */
-                "X-App-Version"?: components["parameters"]["AppVersion"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Franquia do mês. */
-            200: {
-                headers: {
-                    "X-Request-Id": components["headers"]["XRequestId"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "aplica_franquia": true,
-                     *       "incluidas_no_mes": 10,
-                     *       "usadas_no_mes": 8,
-                     *       "pendentes": 2,
-                     *       "restantes": 0,
-                     *       "valor_excedente_centavos": 1500
-                     *     }
-                     */
-                    "application/json": components["schemas"]["FranquiaSolicitacoesSindico"];
-                };
-            };
-            401: components["responses"]["Erro401"];
-            403: components["responses"]["Erro403ForaDaSubstituicao"];
-            426: components["responses"]["Erro426"];
-            429: components["responses"]["Erro429"];
-            500: components["responses"]["Erro500"];
-            503: components["responses"]["Erro503"];
-        };
-    };
     sindicoListarSolicitacoes: {
         parameters: {
             query?: {
@@ -2300,8 +2201,7 @@ export interface operations {
                  * @example {
                  *       "tipo": "cadastro",
                  *       "unidade_id": "00000384-1111-4222-8333-000000000384",
-                 *       "descricao": "Incluir morador na unidade 302",
-                 *       "confirmou_excedente": false
+                 *       "descricao": "Incluir morador na unidade 302"
                  *     }
                  */
                 "application/json": components["schemas"]["CriarSolicitacaoSindico"];

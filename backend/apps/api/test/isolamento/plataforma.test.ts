@@ -1,4 +1,4 @@
-// RM-22: planos, assinatura, administradoras, suporte, solicitação e transição, como app_user real.
+// RM-22: planos, assinatura, administradoras, solicitação e transição, como app_user real.
 // Cada teste roda numa transação desfeita no fim; os de concorrência usam condomínios próprios e
 // deixam as linhas no banco descartável.
 import { randomUUID } from 'node:crypto';
@@ -23,7 +23,7 @@ const CENARIO = 'plataforma-rm22';
 const cond = (chave: string, modalidade_gestao: ModalidadeGestao) =>
   condominio(CENARIO, chave, { modalidade_gestao });
 const ADM = cond('adm', 'com_administradora');
-const SUP = cond('sup', 'gestao_suporte');
+const OUTRO = cond('outro', 'com_administradora');
 const AUTO = cond('auto', 'autogestao_essencial');
 const VAZIO = cond('vazio', 'com_administradora'); // sem unidades nem síndico
 const corrida = (n: number) => cond(`corrida-${n}`, 'com_administradora');
@@ -34,23 +34,16 @@ const C4 = corrida(4);
 const C5 = corrida(5);
 const C6 = corrida(6);
 const C7 = corrida(7);
-const IDA_E_VOLTA = cond('ida-e-volta', 'gestao_suporte');
-const COM_GENTE = [ADM, SUP, AUTO, C1, C2, C3, C4, C5, C6, C7, IDA_E_VOLTA];
+const IDA_E_VOLTA = cond('ida-e-volta', 'com_administradora');
+const COM_GENTE = [ADM, OUTRO, AUTO, C1, C2, C3, C4, C5, C6, C7, IDA_E_VOLTA];
 const TODOS = [...COM_GENTE, VAZIO];
 
 const gente = COM_GENTE.map((c) => moradores(CENARIO, c, { comBlocos: false }));
 const gestao = COM_GENTE.map((c, i) => governanca(CENARIO, c, gente[i]!));
 const P = plataforma(CENARIO, TODOS);
-const [admin, revisor, suporte, equipe] = P.usuarios.map((u) => u.id) as [
-  string,
-  string,
-  string,
-  string,
-];
+const [admin, revisor, equipe] = P.usuarios.map((u) => u.id) as [string, string, string];
 const administradora1 = P.administradoras[0]!.id;
 const administradora2 = randomUUID();
-const outroSuporte = usuario(CENARIO, 'outro-suporte');
-const atribuicaoDoOutro = randomUUID();
 const outraEquipe = usuario(CENARIO, 'outra-equipe');
 const sindicoDe = (c: { id: string }) =>
   gente[COM_GENTE.findIndex((x) => x.id === c.id)]!.usuarios[0]!.id;
@@ -68,7 +61,7 @@ beforeAll(async () => {
       ...gestao,
       P,
       {
-        usuarios: [outroSuporte, outraEquipe],
+        usuarios: [outraEquipe],
         administradoras: [
           {
             id: administradora2,
@@ -84,17 +77,6 @@ beforeAll(async () => {
             usuario_id: outraEquipe.id,
             inicio: DESDE,
             fim: null,
-          },
-        ],
-        atribuicoesPlataforma: [
-          {
-            id: atribuicaoDoOutro,
-            usuario_id: outroSuporte.id,
-            papel: 'suporte',
-            inicio: DESDE,
-            fim: null,
-            concedente_usuario_id: admin,
-            concedida_em: DESDE,
           },
         ],
       },
@@ -203,35 +185,29 @@ const decidir = (tx: Tx, id: string, executor: string, motivo: string | null = n
 test('carga de preços igual à tabela da RN 11; acima de 600 é sob consulta, com nulos', async () => {
   const linhas = await app`
     select p.codigo, p.nome, pp.unidades_de as de, pp.unidades_ate as ate,
-           pp.valor_centavos::int as valor, pp.franquia_solicitacoes as franquia,
-           pp.extra_centavos::int as extra, pp.sob_consulta, pp.vigente_ate, pp.versao_migracao
+           pp.valor_centavos::int as valor, pp.sob_consulta, pp.vigente_ate, pp.versao_migracao
     from condomifacil.preco_plano pp join condomifacil.plano p on p.id = pp.plano_id
-    order by p.codigo, pp.unidades_de`;
+    order by pp.unidades_de`;
   const faixas = [
-    [1, 30, 9900, 24900, 10],
-    [31, 80, 17900, 32900, 10],
-    [81, 150, 29900, 44900, 10],
-    [151, 300, 49900, 64900, 25],
-    [301, 600, 79900, 94900, 50],
-    [601, null, null, null, null],
+    [1, 30, 9900],
+    [31, 80, 17900],
+    [81, 150, 29900],
+    [151, 300, 49900],
+    [301, 600, 79900],
+    [601, null, null],
   ] as const;
-  const esperadas = (codigo: string, nome: string, coluna: 2 | 3) =>
-    faixas.map((f) => ({
-      codigo,
-      nome,
-      de: f[0],
-      ate: f[1],
-      valor: f[coluna],
-      franquia: coluna === 3 ? f[4] : null,
-      extra: 1500,
-      sob_consulta: f[1] === null,
+  expect(linhas.map((l) => ({ ...l }))).toEqual(
+    faixas.map(([de, ate, valor]) => ({
+      codigo: 'essencial',
+      nome: 'Essencial',
+      de,
+      ate,
+      valor,
+      sob_consulta: ate === null,
       vigente_ate: null,
       versao_migracao: '202612280002',
-    }));
-  expect(linhas.map((l) => ({ ...l }))).toEqual([
-    ...esperadas('essencial', 'Essencial', 2),
-    ...esperadas('gestao_suporte', 'Gestão + Suporte', 3),
-  ]);
+    })),
+  );
 });
 
 test('preço: sobreposição, zero e valor nulo fora do sob consulta são recusados; app_user só lê', async () => {
@@ -247,7 +223,6 @@ test('preço: sobreposição, zero e valor nulo fora do sob consulta são recusa
             unidades_de: 20,
             unidades_ate: 40,
             valor_centavos: 100,
-            extra_centavos: 1500,
             vigente_desde: '2027-01-01T00:00:00Z',
             origem: 'carga_versionada',
             versao_migracao: 'teste',
@@ -297,8 +272,6 @@ const GESTAO = [
 const CADASTRO = [
   'administradora',
   'usuario_administradora',
-  'autorizacao_suporte',
-  'acesso_suporte',
   'transicao_gestao',
   'atribuicao_plataforma',
 ];
@@ -373,7 +346,7 @@ test('usuario na plataforma: equipe, plataforma e e-mail exato; morador só pelo
   const email = 'pessoa.nova@exemplo.test';
   await desfeita({ ...PLATAFORMA, email }, async (tx) => {
     const ids = (await tx`select id from condomifacil.usuario`).map((u) => u.id);
-    expect(ids).toEqual(expect.arrayContaining([admin, suporte, equipe, outraEquipe.id]));
+    expect(ids).toEqual(expect.arrayContaining([admin, revisor, equipe, outraEquipe.id]));
     expect(ids).not.toContain(sindicoDe(ADM));
     const criar = (e: string) =>
       tentar(tx, (sp) =>
@@ -473,101 +446,43 @@ test('administradora: CNPJ, pessoa única, sem autoconcessão; encerrar encerra 
   });
 });
 
-// suporte ----------------------------------------------------------------------------------------
+// papel de plataforma ---------------------------------------------------------------------------
 
-const autorizacao = P.autorizacoesSuporte[0]!.id;
-const autorizar = (tx: Tx, condominio_id: string, usuario_id: string, extra: Linha = {}) =>
-  tentar(tx, (sp) =>
-    inserir(sp, 'autorizacao_suporte', {
-      condominio_id,
-      usuario_id,
-      atribuicao_plataforma_id: P.atribuicoesPlataforma[2]!.id,
-      inicio: DESDE,
-      concedido_por_id: admin,
-      ...extra,
-    }),
+test('atribuição de plataforma: cada um lê só a própria; nenhuma nasce pela API nem por autoconcessão', async () => {
+  await desfeita({ usuario: revisor }, async (tx) => {
+    const r = await tx`select usuario_id as u from condomifacil.atribuicao_plataforma`;
+    expect(r.map((l) => l.u)).toEqual([revisor]);
+  });
+  await desfeita({ usuario: equipe }, async (tx) =>
+    expect(await contar(tx, 'atribuicao_plataforma')).toBe(0),
   );
-const abrirAcesso = (tx: Tx, extra: Linha = {}) =>
-  tentar(tx, (sp) =>
-    inserir(sp, 'acesso_suporte', {
-      condominio_id: SUP.id,
-      autorizacao_id: autorizacao,
-      finalidade: 'Atendimento fictício',
-      ...extra,
-    }),
-  );
-
-test('suporte: só no Gestão + Suporte, com atribuição própria, uma vigente e sem autoconcessão', async () => {
-  await desfeita(PLATAFORMA, async (tx) => {
-    expect(await autorizar(tx, SUP.id, suporte)).toBe('autorizacao_suporte_vigente');
-    for (const c of [ADM, AUTO])
-      expect(await autorizar(tx, c.id, suporte)).toBe('autorizacao_suporte_modalidade');
-    expect(
-      await autorizar(tx, SUP.id, revisor, {
-        atribuicao_plataforma_id: P.atribuicoesPlataforma[1]!.id, // de Admin
-      }),
-    ).toBe('autorizacao_suporte_atribuicao');
-    expect(await autorizar(tx, SUP.id, outraEquipe.id)).toMatch(/fkey/); // atribuição alheia
-    expect(await autorizar(tx, SUP.id, suporte, { concedido_por_id: equipe })).toBe('42501');
-    // Nenhuma atribuição nasce pela API (E5).
-    expect(
-      await tentar(tx, (sp) =>
-        inserir(sp, 'atribuicao_plataforma', { usuario_id: equipe, papel: 'admin', inicio: DESDE }),
-      ),
-    ).toBe('42501');
-  });
-  // Com atribuição própria e sem autorização: só a autoconcessão impede.
-  const propria = { atribuicao_plataforma_id: atribuicaoDoOutro };
-  await desfeita({ usuario: outroSuporte.id, escopo: 'plataforma' }, async (tx) => {
-    await tx`update condomifacil.autorizacao_suporte set fim = now()
-      where condominio_id = ${SUP.id} and fim is null`;
-    expect(
-      await autorizar(tx, SUP.id, outroSuporte.id, {
-        ...propria,
-        concedido_por_id: outroSuporte.id,
-      }),
-    ).toBe('autorizacao_suporte_sem_autoconcessao');
-    await abrirContexto(tx, PLATAFORMA);
-    expect(await autorizar(tx, SUP.id, outroSuporte.id, propria)).toBe('ok');
-  });
-});
-
-test('suporte: vê só a própria autorização; acesso único, finalidade imutável, encerrado com a autorização', async () => {
-  await desfeita({ usuario: outroSuporte.id }, async (tx) => {
-    expect(await contar(tx, 'autorizacao_suporte')).toBe(0);
-    expect(await abrirAcesso(tx)).toBe('42501');
-  });
-  await desfeita(PLATAFORMA, async (tx) => expect(await abrirAcesso(tx)).toBe('42501'));
-  await desfeita({ usuario: suporte }, async (tx) => {
-    const vistas = await tx`select condominio_id as c from condomifacil.autorizacao_suporte`;
-    expect(vistas.map((v) => v.c).sort()).toEqual([SUP.id, IDA_E_VOLTA.id].sort());
-    expect(await contar(tx, 'condominio')).toBe(0);
-    for (const finalidade of ['', 'x'.repeat(501), null])
-      expect(await abrirAcesso(tx, { finalidade })).not.toBe('ok');
-    expect(await abrirAcesso(tx)).toBe('ok');
-    expect(await abrirAcesso(tx)).toBe('acesso_suporte_aberto');
-    expect(await executar(tx, "update condomifacil.acesso_suporte set finalidade = 'x'")).toBe(
+  const atribuicao = {
+    usuario_id: equipe,
+    papel: 'admin',
+    inicio: DESDE,
+    concedente_usuario_id: admin,
+  };
+  await desfeita(PLATAFORMA, async (tx) =>
+    expect(await tentar(tx, (sp) => inserir(sp, 'atribuicao_plataforma', atribuicao))).toBe(
       '42501',
-    );
-    const vistos: [Contexto, number][] = [
-      [no(SUP, suporte), 1],
-      [no(ADM, suporte), 0],
-      [no(SUP, sindicoDe(SUP)), 0],
-      [{ usuario: outroSuporte.id }, 0],
-    ];
-    for (const [ctx, n] of vistos) {
-      await abrirContexto(tx, ctx);
-      expect(await contar(tx, 'acesso_suporte')).toBe(n);
-    }
-
-    await abrirContexto(tx, PLATAFORMA);
-    await tx`update condomifacil.autorizacao_suporte set fim = now() where id = ${autorizacao}`;
-    const abertos = await tx`select from condomifacil.acesso_suporte where encerrado_em is null`;
-    expect(abertos).toHaveLength(0);
-    await abrirContexto(tx, { usuario: suporte });
-    expect(await abrirAcesso(tx)).toBe('42501');
-    expect((await tx`update condomifacil.acesso_suporte set encerrado_em = now()`).count).toBe(0);
-  });
+    ),
+  );
+  // As restrições valem também para a fixture, única origem da primeira atribuição (E5).
+  const fx = conectar(amb, 'fixtures', BANCO_TESTE);
+  try {
+    const incluir = (extra: Linha) =>
+      resultado(
+        fx.begin(async (tx) => {
+          await inserir(tx, 'atribuicao_plataforma', { ...atribuicao, ...extra });
+          throw ROLLBACK;
+        }),
+      );
+    expect(await incluir({})).toBe(String(ROLLBACK));
+    expect(await incluir({ concedente_usuario_id: equipe })).toBe('atribuicao_sem_autoconcessao');
+    expect(await incluir({ usuario_id: revisor })).toBe('atribuicao_plataforma_vigente');
+  } finally {
+    await fx.end();
+  }
 });
 
 // solicitação ------------------------------------------------------------------------------------
@@ -581,7 +496,7 @@ test('solicitação: limites, quem pediu não decide, decisão única e motivo s
       [{ tipo: 'cobranca_extra' }, /tipo/],
       [{ unidade_id: gente[1]!.unidades[0]!.id }, /unidade_id/], // de outro condomínio
       [{ solicitante_id: equipe }, '42501'],
-      [{ condominio_id: SUP.id }, '42501'],
+      [{ condominio_id: OUTRO.id }, '42501'],
     ];
     for (const [extra, esperado] of casos)
       expect(await tentar(tx, (sp) => pedir(sp, ADM.id, sindico, extra))).toMatch(esperado);
@@ -592,7 +507,7 @@ test('solicitação: limites, quem pediu não decide, decisão única e motivo s
     expect(await tentar(tx, (sp) => decidir(sp, a, equipe))).toBe('42501'); // executor forjado
     expect(await executar(tx, "update condomifacil.solicitacao set descricao = 'x'")).toBe('42501');
 
-    await abrirContexto(tx, no(SUP, equipe));
+    await abrirContexto(tx, no(OUTRO, equipe));
     expect(await contar(tx, 'solicitacao')).toBe(0);
     expect((await decidir(tx, a, equipe)).count).toBe(0);
 
@@ -622,7 +537,7 @@ test('solicitação: limites, quem pediu não decide, decisão única e motivo s
 
 test('assinatura: a agendada convive com a vigente; fora da transição só muda o negociado', async () => {
   const id = ADM.id;
-  const mesma = precoPlanoId('essencial');
+  const mesma = precoPlanoId();
   await desfeita(PLATAFORMA, async (tx) => {
     expect(
       await tentar(tx, (sp) =>
@@ -635,9 +550,8 @@ test('assinatura: a agendada convive com a vigente; fora da transição só muda
       ),
     ).toBe('assinatura_condominio_uma_vigente');
     const recusas: [string, Linha, string | RegExp][] = [
-      [precoPlanoId('essencial', 31), {}, 'assinatura_so_valor_negociado'],
+      [precoPlanoId(31), {}, 'assinatura_so_valor_negociado'],
       [mesma, { ciclo_dia: 11 }, 'assinatura_so_valor_negociado'],
-      [precoPlanoId('gestao_suporte'), {}, 'assinatura_coerente_com_modalidade'],
       [mesma, { ciclo_dia: 29 }, /ciclo_dia/],
       [mesma, { valor_negociado_centavos: 0 }, /valor_negociado/],
     ];
@@ -649,7 +563,7 @@ test('assinatura: a agendada convive com a vigente; fora da transição só muda
         `update condomifacil.assinatura_condominio set ${set}
          where condominio_id = '${id}' and fim is null`,
       );
-    expect(await alterar(`fim = '${CICLO}'`)).toBe('assinatura_coerente_com_modalidade');
+    expect(await alterar(`fim = '${CICLO}'`)).toBe('assinatura_aberta');
     expect(await alterar('fim = now()')).toBe('42501'); // retroativo
     expect(await alterar('valor_negociado_centavos = 1')).toBe('42501');
 
@@ -690,15 +604,16 @@ test('transição: modalidade e administradora só mudam por ela, completa e na 
       [{ ...auto, autoridade_solicitante: 'morador' }, /autoridade_solicitante/],
       [{ ...auto, representacao_verificada: 'outra' }, /representacao_verificada/],
       [{ ...auto, registrado_por_id: equipe }, '42501'],
-      [{ ...auto, modalidade_anterior: 'gestao_suporte' }, 'transicao_gestao_sem_mudanca'],
+      [
+        {
+          ...mesma,
+          modalidade_anterior: 'autogestao_essencial',
+          administradora_id: administradora2,
+        },
+        'transicao_gestao_sem_mudanca',
+      ],
       [mesma, 'transicao_gestao_administradora'],
       [{ ...mesma, administradora_id: administradora1 }, 'transicao_gestao_sem_mudanca'],
-      [
-        { ...mesma, administradora_id: administradora2, comercial_vigente_desde: CICLO },
-        'transicao_gestao_comercial',
-      ],
-      [{ ...auto, comercial_vigente_desde: CICLO }, 'transicao_gestao_comercial'], // mesmo plano
-      [{ modalidade_nova: 'gestao_suporte' }, 'transicao_gestao_comercial'],
     ];
     for (const [linha, esperado] of casos)
       expect(await tentar(tx, (sp) => registrar(sp, id, linha))).toMatch(esperado);
@@ -716,46 +631,50 @@ test('transição: modalidade e administradora só mudam por ela, completa e na 
   );
 });
 
-test('transição entre planos: acesso agora, plano no próximo ciclo; sair do suporte exige autorização encerrada', async () => {
+test('transição não muda faixa, ciclo nem valor da assinatura, e exige uma aberta no commit', async () => {
   await desfeita(PLATAFORMA, async (tx) => {
-    const paraSuporte = (preco: string, comercial = CICLO) =>
-      tentar(tx, async (sp) => {
-        await registrar(sp, ADM.id, {
-          modalidade_nova: 'gestao_suporte',
-          comercial_vigente_desde: comercial,
-        });
-        await encerrarAdministracao(sp, ADM.id);
-        await mudarModalidade(sp, ADM.id, 'gestao_suporte');
-        await agendar(sp, ADM.id, preco);
-      });
-    const incoerente = 'assinatura_coerente_com_modalidade';
-    expect(await paraSuporte(precoPlanoId('essencial'))).toBe(incoerente);
-    expect(await paraSuporte(precoPlanoId('gestao_suporte'), '2900-02-10T03:00:00Z')).toBe(
-      incoerente,
-    );
-    expect(await paraSuporte(precoPlanoId('gestao_suporte'))).toBe('ok');
-    const vigentes = await tx`select preco_plano_id as p from condomifacil.assinatura_condominio
-      where condominio_id = ${ADM.id} and now() <@ tstzrange(inicio, fim)`;
-    expect(vigentes.map((v) => v.p)).toEqual([precoPlanoId('essencial')]);
+    const trocas: [string, Linha][] = [
+      [precoPlanoId(31), {}],
+      [precoPlanoId(), { ciclo_dia: 11 }],
+      [precoPlanoId(), { valor_negociado_centavos: 150000 }],
+    ];
+    for (const [preco, extra] of trocas)
+      expect(
+        await tentar(tx, async (sp) => {
+          await paraAutogestao(sp, ADM.id);
+          await agendar(sp, ADM.id, preco, extra);
+        }),
+      ).toBe('assinatura_so_valor_negociado');
+    expect(
+      await tentar(tx, async (sp) => {
+        await paraAutogestao(sp, ADM.id);
+        await sp`update condomifacil.assinatura_condominio set fim = ${CICLO}
+          where condominio_id = ${ADM.id}`;
+      }),
+    ).toBe('assinatura_aberta');
+  });
+});
 
-    const sair = (encerra: boolean, comercial: string | null = CICLO) =>
+test('transição de condomínio antigo, sem assinatura: exige a primeira na mesma transação', async () => {
+  const id = randomUUID();
+  await desfeita(PLATAFORMA, async (tx) => {
+    await criarCondominio(tx, { id });
+    const adotar = (comAssinatura: boolean) =>
       tentar(tx, async (sp) => {
-        await registrar(sp, SUP.id, {
-          modalidade_anterior: 'gestao_suporte',
+        await registrar(sp, id, {
+          modalidade_anterior: 'autogestao_essencial',
           modalidade_nova: 'com_administradora',
           administradora_id: administradora2,
-          comercial_vigente_desde: comercial,
         });
-        if (encerra)
-          await sp`update condomifacil.autorizacao_suporte set fim = now()
-            where condominio_id = ${SUP.id} and fim is null`;
-        await mudarModalidade(sp, SUP.id, 'com_administradora');
-        await administrar(sp, SUP.id, administradora2);
-        await agendar(sp, SUP.id, precoPlanoId('essencial'));
+        await mudarModalidade(sp, id, 'com_administradora');
+        await administrar(sp, id, administradora2);
+        if (comAssinatura)
+          await sp`insert into condomifacil.assinatura_condominio
+              (condominio_id, preco_plano_id, inicio, ciclo_dia)
+            values (${id}, ${precoPlanoId(81)}, now(), 15)`;
       });
-    expect(await sair(false)).toBe('gestao_do_condominio_coerente');
-    expect(await sair(true, null)).toBe('transicao_gestao_comercial'); // o plano muda
-    expect(await sair(true)).toBe('ok');
+    expect(await adotar(false)).toBe('assinatura_aberta');
+    expect(await adotar(true)).toBe('ok');
   });
 });
 
@@ -907,58 +826,34 @@ test('concorrência: incluir unidades e transicionar não gera impasse, nas duas
   });
 });
 
-test('transição desfeita antes do ciclo: a assinatura agendada é trocada e a vigente não muda', async () => {
+test('ida e volta antes do ciclo: a vigente e a agendada por ajuste não mudam', async () => {
   const id = IDA_E_VOLTA.id;
   const assinaturas = async () => {
     let linhas: unknown[] = [];
     await desfeita(PLATAFORMA, async (tx) => {
       linhas = (
-        await tx`select p.codigo, a.fim is null as aberta, a.fim = a.inicio as cancelada,
-                   valor_negociado_centavos::int as negociado
-          from condomifacil.assinatura_condominio a
-          join condomifacil.preco_plano pp on pp.id = a.preco_plano_id
-          join condomifacil.plano p on p.id = pp.plano_id
-          where a.condominio_id = ${id} order by a.inicio, a.fim nulls last, p.codigo`
+        await tx`select * from condomifacil.assinatura_condominio
+          where condominio_id = ${id} order by inicio`
       ).map((l) => ({ ...l }));
     });
     return linhas;
   };
-  const vigente = { codigo: 'gestao_suporte', aberta: false, cancelada: false, negociado: null };
-  const agendada = { codigo: 'essencial', aberta: true, cancelada: null, negociado: null };
-  // Cada transição é uma transação própria, como na API.
+  // Cada passo é uma transação própria, como na API.
+  await comitar(PLATAFORMA, (tx) =>
+    agendar(tx, id, precoPlanoId(), { valor_negociado_centavos: 150000 }),
+  );
+  const antes = await assinaturas();
+  expect(antes).toHaveLength(2);
+  await comitar(PLATAFORMA, (tx) => paraAutogestao(tx, id));
+  expect(await assinaturas()).toEqual(antes);
   await comitar(PLATAFORMA, async (tx) => {
     await registrar(tx, id, {
-      modalidade_anterior: 'gestao_suporte',
-      modalidade_nova: 'autogestao_essencial',
-      comercial_vigente_desde: CICLO,
-    });
-    await tx`update condomifacil.autorizacao_suporte set fim = now()
-      where condominio_id = ${id} and fim is null`;
-    await mudarModalidade(tx, id, 'autogestao_essencial');
-    await agendar(tx, id, precoPlanoId('essencial'));
-  });
-  expect(await assinaturas()).toEqual([vigente, agendada]);
-
-  // Mudar o negociado da agendada, ainda antes do ciclo.
-  await comitar(PLATAFORMA, (tx) =>
-    agendar(tx, id, precoPlanoId('essencial'), { valor_negociado_centavos: 150000 }),
-  );
-  const cancelada = { ...agendada, aberta: false, cancelada: true };
-  expect(await assinaturas()).toEqual([vigente, cancelada, { ...agendada, negociado: 150000 }]);
-
-  const voltar = (comercial: string | null) => async (tx: Tx) => {
-    await registrar(tx, id, {
       modalidade_anterior: 'autogestao_essencial',
-      modalidade_nova: 'gestao_suporte',
-      comercial_vigente_desde: comercial,
+      modalidade_nova: 'com_administradora',
+      administradora_id: administradora1,
     });
-    await mudarModalidade(tx, id, 'gestao_suporte');
-    await agendar(tx, id, precoPlanoId('gestao_suporte'));
-  };
-  await comitar(PLATAFORMA, voltar(CICLO));
-  const fim = await assinaturas();
-  expect(fim).toHaveLength(4);
-  expect(fim[0]).toEqual(vigente);
-  expect(fim).toContainEqual({ ...agendada, codigo: 'gestao_suporte' });
-  expect(fim.filter((l) => (l as { cancelada: boolean }).cancelada)).toHaveLength(2);
+    await mudarModalidade(tx, id, 'com_administradora');
+    await administrar(tx, id, administradora1);
+  });
+  expect(await assinaturas()).toEqual(antes);
 });

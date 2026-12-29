@@ -1,5 +1,5 @@
 // Mandatos: listar, registrar e encerrar (RN-CD-10, RN-CD-13, RN-VO-04, RN-VO-06, RN-VO-15). Só a
-// administradora (e o suporte); a sobreposição é decidida pelas restrições do banco.
+// administradora; a sobreposição é decidida pelas restrições do banco.
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ComponentesAdministradora } from '@condomifacil/shared-types/administradora';

@@ -166,7 +166,7 @@ class SemProtecaoDaPlataforma {
 
   @Get('invertida')
   @UseGuards(PlataformaGuard, AutenticadoGuard)
-  @ExigePlataforma('admin')
+  @ExigePlataforma()
   invertida() {}
 
   @Get('guard-de-condominio')
@@ -176,7 +176,7 @@ class SemProtecaoDaPlataforma {
 
   @Get('certa')
   @UseGuards(AutenticadoGuard, PlataformaGuard)
-  @ExigePlataforma('suporte')
+  @ExigePlataforma()
   certa() {}
 }
 

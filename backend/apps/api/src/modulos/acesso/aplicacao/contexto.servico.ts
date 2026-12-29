@@ -13,7 +13,6 @@ import {
   FONTE_PAPEL_ADMINISTRADORA,
   type FontePapelAdministradora,
 } from '../portas/fonte-papel-administradora.js';
-import { FONTE_PAPEL_SUPORTE, type FontePapelSuporte } from '../portas/fonte-papel-suporte.js';
 
 const CARENCIA = 'locacao.carencia_fim_contrato_dias';
 
@@ -39,22 +38,13 @@ export class ContextoServico {
     @Inject(RELOGIO) private readonly relogio: Relogio,
     @Inject(FONTE_PAPEL_ADMINISTRADORA)
     private readonly administradora: FontePapelAdministradora,
-    @Inject(FONTE_PAPEL_SUPORTE) private readonly suporte: FontePapelSuporte,
   ) {}
 
-  /** null: nenhum papel no condomínio. É o que o guard usa: suporte só com acesso aberto. */
+  /** null: nenhum papel no condomínio. */
   resolver(usuarioId: string, condominioId: string): Promise<ContextoDoCondominio | null> {
-    return this.montar(usuarioId, condominioId, false);
-  }
-
-  private montar(
-    usuarioId: string,
-    condominioId: string,
-    suporteSemAcesso: boolean,
-  ): Promise<ContextoDoCondominio | null> {
     const agora = this.relogio.agora();
     return this.tenant.executar({ condominioId, usuarioId }, async (tx) => {
-      // O vínculo é opcional: administradora e suporte entram sem morar nem trabalhar ali.
+      // O vínculo é opcional: a administradora entra sem morar nem trabalhar ali.
       const c = await tx
         .selectFrom('condominio as c')
         .leftJoin('vinculo_condominio as vc', (j) =>
@@ -98,10 +88,6 @@ export class ContextoServico {
       if (await this.administradora.ehDaAdministradora(tx, usuarioId, condominioId, agora)) {
         papeis.push(efetivo('administradora'));
       }
-      const suporte = await this.suporte.situacaoDoSuporte(tx, usuarioId, condominioId, agora);
-      if (suporte === 'com_acesso' || (suporte === 'autorizado' && suporteSemAcesso)) {
-        papeis.push(efetivo('suporte'));
-      }
       if (!papeis.length) return null;
       return {
         condominioId,
@@ -124,7 +110,7 @@ export class ContextoServico {
     limite: number,
     depoisDe?: string,
   ): Promise<ContextoDoCondominio[]> {
-    // Só candidatos: quem decide o papel é `montar`. Sem condomínio aberto, a RLS mostra ao titular
+    // Só candidatos: quem decide o papel é `resolver`. Sem condomínio aberto, a RLS mostra ao titular
     // as próprias linhas e as administrações vigentes da sua administradora.
     const candidatos = await this.tenant.executarComoUsuario({ usuarioId }, (tx) => {
       const agora = this.relogio.agora();
@@ -140,14 +126,6 @@ export class ContextoServico {
             .where('inicio', '<=', agora)
             .where('fim', 'is', null)
             .select('condominio_id'),
-        )
-        .union(
-          tx
-            .selectFrom('autorizacao_suporte')
-            .where('usuario_id', '=', usuarioId)
-            .where('inicio', '<=', agora)
-            .where('fim', 'is', null)
-            .select('condominio_id'),
         );
       let q = tx.selectFrom(origens.as('o')).select('condominio_id').orderBy('condominio_id');
       if (depoisDe) q = q.where('condominio_id', '>', depoisDe);
@@ -155,7 +133,7 @@ export class ContextoServico {
     });
     const itens: ContextoDoCondominio[] = [];
     for (const { condominio_id } of candidatos) {
-      const c = await this.montar(usuarioId, condominio_id, true);
+      const c = await this.resolver(usuarioId, condominio_id);
       if (c?.modalidadeGestao) itens.push(c);
       if (itens.length > limite) break;
     }

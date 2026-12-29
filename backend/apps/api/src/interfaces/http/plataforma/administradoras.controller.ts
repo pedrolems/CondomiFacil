@@ -26,7 +26,7 @@ import { validar } from './validar.js';
 
 @Controller('v1/plataforma/administradoras')
 @UseGuards(AutenticadoGuard, PlataformaGuard)
-@ExigePlataforma('admin')
+@ExigePlataforma()
 export class AdministradorasPlataformaController {
   constructor(
     @Inject(AdministradorasServico) private readonly administradoras: AdministradorasServico,

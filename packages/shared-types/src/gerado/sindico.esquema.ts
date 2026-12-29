@@ -11,110 +11,6 @@ export const esquemaSindico = {
         "3f6c1a52-8b1e-4d3a-9a0e-5c1d2b7e9f10"
       ]
     },
-    "FranquiaSolicitacoesSindico": {
-      "type": "object",
-      "required": [
-        "aplica_franquia",
-        "incluidas_no_mes",
-        "usadas_no_mes",
-        "pendentes",
-        "restantes",
-        "valor_excedente_centavos"
-      ],
-      "properties": {
-        "aplica_franquia": {
-          "type": "boolean",
-          "description": "Só no plano Gestão + Suporte (RN-PL-03)."
-        },
-        "incluidas_no_mes": {
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "usadas_no_mes": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "Só as atendidas no mês; recusadas não contam."
-        },
-        "pendentes": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "Enviadas e ainda não decididas."
-        },
-        "restantes": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "Incluídas menos usadas menos pendentes, no mínimo 0."
-        },
-        "valor_excedente_centavos": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "R$ 15 por solicitação além da franquia (RN-PL-05), em centavos."
-        }
-      }
-    },
-    "Erro": {
-      "type": "object",
-      "description": "Formato único de erro (Proposta; `01-backend.md` 4.5). O texto de `mensagem` é o que o\ncliente pode mostrar ao usuário; os valores de `codigo` estão no guia, seção 8. O erro nunca\ndevolve corpo de reclamação, avaliação ou voto (ADR-010).\n",
-      "required": [
-        "codigo",
-        "mensagem",
-        "request_id"
-      ],
-      "properties": {
-        "codigo": {
-          "type": "string",
-          "pattern": "^[A-Z][A-Z0-9_]*$",
-          "description": "Código estável em `SNAKE_MAIUSCULO`, definido em `shared-types`. O cliente decide por ele, não pela mensagem.",
-          "examples": [
-            "SESSAO_EXPIRADA"
-          ]
-        },
-        "mensagem": {
-          "type": "string",
-          "description": "Texto em português do Brasil, pronto para exibição."
-        },
-        "detalhes": {
-          "type": "array",
-          "description": "Detalhes por campo ou por regra, quando houver (entrada inválida, faixa de parâmetro).",
-          "items": {
-            "type": "object",
-            "required": [
-              "mensagem"
-            ],
-            "properties": {
-              "campo": {
-                "type": "string",
-                "description": "Nome do campo do corpo ou do parâmetro, em `snake_case`."
-              },
-              "mensagem": {
-                "type": "string"
-              },
-              "codigo": {
-                "type": "string",
-                "pattern": "^[A-Z][A-Z0-9_]*$"
-              }
-            }
-          }
-        },
-        "request_id": {
-          "type": "string",
-          "description": "Mesmo valor do cabeçalho `X-Request-Id` da resposta. Serve para suporte e para o Sentry.",
-          "examples": [
-            "req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC"
-          ]
-        }
-      }
-    },
     "SolicitacaoSindico": {
       "type": "object",
       "required": [
@@ -233,6 +129,59 @@ export const esquemaSindico = {
         }
       ]
     },
+    "Erro": {
+      "type": "object",
+      "description": "Formato único de erro (Proposta; `01-backend.md` 4.5). O texto de `mensagem` é o que o\ncliente pode mostrar ao usuário; os valores de `codigo` estão no guia, seção 8. O erro nunca\ndevolve corpo de reclamação, avaliação ou voto (ADR-010).\n",
+      "required": [
+        "codigo",
+        "mensagem",
+        "request_id"
+      ],
+      "properties": {
+        "codigo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "Código estável em `SNAKE_MAIUSCULO`, definido em `shared-types`. O cliente decide por ele, não pela mensagem.",
+          "examples": [
+            "SESSAO_EXPIRADA"
+          ]
+        },
+        "mensagem": {
+          "type": "string",
+          "description": "Texto em português do Brasil, pronto para exibição."
+        },
+        "detalhes": {
+          "type": "array",
+          "description": "Detalhes por campo ou por regra, quando houver (entrada inválida, faixa de parâmetro).",
+          "items": {
+            "type": "object",
+            "required": [
+              "mensagem"
+            ],
+            "properties": {
+              "campo": {
+                "type": "string",
+                "description": "Nome do campo do corpo ou do parâmetro, em `snake_case`."
+              },
+              "mensagem": {
+                "type": "string"
+              },
+              "codigo": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]*$"
+              }
+            }
+          }
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Mesmo valor do cabeçalho `X-Request-Id` da resposta. Serve para suporte e para o Sentry.",
+          "examples": [
+            "req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC"
+          ]
+        }
+      }
+    },
     "CriarSolicitacaoSindico": {
       "type": "object",
       "required": [
@@ -264,11 +213,6 @@ export const esquemaSindico = {
           "minLength": 1,
           "maxLength": 1000,
           "description": "Texto livre; não vai para auditoria nem log (limite decidido por Pedro em 28/12/2026)."
-        },
-        "confirmou_excedente": {
-          "type": "boolean",
-          "description": "Confirma que a solicitação além da franquia pode custar R$ 15 na fatura seguinte (RN-PL-05).",
-          "default": false
         }
       }
     },
@@ -1341,27 +1285,6 @@ export const esquemaSindico = {
           ]
         }
       }
-    },
-    "res_sindicoObterFranquiaSolicitacoes_200": {
-      "$ref": "#/$defs/FranquiaSolicitacoesSindico"
-    },
-    "res_sindicoObterFranquiaSolicitacoes_401": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_sindicoObterFranquiaSolicitacoes_403": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_sindicoObterFranquiaSolicitacoes_426": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_sindicoObterFranquiaSolicitacoes_429": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_sindicoObterFranquiaSolicitacoes_500": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_sindicoObterFranquiaSolicitacoes_503": {
-      "$ref": "#/$defs/Erro"
     },
     "res_sindicoListarSolicitacoes_200": {
       "type": "object",

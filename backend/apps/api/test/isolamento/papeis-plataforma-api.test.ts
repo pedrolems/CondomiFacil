@@ -1,4 +1,4 @@
-// RM-22, etapa 3, entrega 1: papéis da administradora e do suporte pelas fontes reais, sem override.
+// RM-22, etapa 3, entrega 1: papel da administradora pela fonte real, sem override.
 // Banco próprio e descartável; a API conecta como app_user. Só dados fictícios.
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
@@ -81,29 +81,6 @@ async function administrado() {
   return { c, adm, p };
 }
 
-async function suporteNovo() {
-  const p = await pessoa();
-  return { p, atribuicao: await atribuir(p, 'suporte', admin) };
-}
-async function autorizar(c: string, s: { p: Pessoa; atribuicao: string }, inicio = DESDE) {
-  const id = randomUUID();
-  await fx`insert into condomifacil.autorizacao_suporte
-      (id, condominio_id, usuario_id, atribuicao_plataforma_id, inicio, concedido_por_id)
-    values (${id}, ${c}, ${s.p.id}, ${s.atribuicao}, ${inicio}, ${admin.id})`;
-  return id;
-}
-const abrirAcesso = (c: string, autorizacao: string) =>
-  fx`insert into condomifacil.acesso_suporte (condominio_id, autorizacao_id, finalidade)
-    values (${c}, ${autorizacao}, 'Atendimento fictício')`;
-/** Suporte com autorização e acesso aberto num condomínio Gestão + Suporte. */
-async function atendido() {
-  const c = await condominio('gestao_suporte');
-  const s = await suporteNovo();
-  const autorizacao = await autorizar(c, s);
-  await abrirAcesso(c, autorizacao);
-  return { c, ...s, autorizacao };
-}
-
 const SUBSTITUICAO = '/v1/administradora/substituicao';
 const ausencia = () => ({ fim_previsto: FUTURO });
 /** Síndico profissional e subsíndico, para haver o que substituir; devolve o síndico. */
@@ -127,10 +104,10 @@ const semGatilhos = (fn: (tx: TransactionSql) => Promise<unknown>) =>
     await fn(tx);
   });
 
-const assinar = (c: string, plano: 'essencial' | 'gestao_suporte', inicio: string) =>
+const assinar = (c: string, inicio: string) =>
   fx`insert into condomifacil.assinatura_condominio
       (condominio_id, preco_plano_id, inicio, ciclo_dia)
-    values (${c}, ${precoPlanoId(plano)}, ${inicio}, 10)`;
+    values (${c}, ${precoPlanoId()}, ${inicio}, 10)`;
 
 /** Transição completa, na mesma transação, com os gatilhos ligados. */
 async function transitar(
@@ -139,16 +116,12 @@ async function transitar(
   para: ModalidadeGestao,
   administradora: string | null = null,
 ) {
-  const comercial = [de, para].includes('gestao_suporte')
-    ? new Date(Date.now() + 30 * 86_400_000)
-    : null;
   await su.begin(async (tx) => {
     await tx`insert into condomifacil.transicao_gestao
         (condominio_id, modalidade_anterior, modalidade_nova, administradora_id,
-         autoridade_solicitante, representacao_verificada, comercial_vigente_desde,
-         registrado_por_id)
+         autoridade_solicitante, representacao_verificada, registrado_por_id)
       values (${c}, ${de}, ${para}, ${administradora}, 'assembleia', 'habilitacao_aprovada',
-        ${comercial}, ${admin.id})`;
+        ${admin.id})`;
     await tx`update condomifacil.condominio set modalidade_gestao = ${para} where id = ${c}`;
     await tx`update condomifacil.administracao_condominio set fim = now()
       where condominio_id = ${c} and fim is null`;
@@ -157,16 +130,6 @@ async function transitar(
           (condominio_id, administradora_id, inicio)
         values (${c}, ${administradora}, now())`;
     }
-    if (comercial) {
-      await tx`update condomifacil.assinatura_condominio set fim = ${comercial}
-        where condominio_id = ${c} and fim is null`;
-      await tx`insert into condomifacil.assinatura_condominio
-          (condominio_id, preco_plano_id, inicio, ciclo_dia)
-        values (${c}, ${precoPlanoId(para === 'gestao_suporte' ? 'gestao_suporte' : 'essencial')},
-          ${comercial}, 10)`;
-    }
-    await tx`update condomifacil.autorizacao_suporte set fim = now()
-      where condominio_id = ${c} and fim is null`;
   });
 }
 
@@ -248,49 +211,9 @@ const gravados = async (c: string) =>
           where condominio_id = ${c}) as guardas`
   )[0]!;
 
-describe('suporte', () => {
-  test('autorizado sem acesso aparece na lista e não opera; com acesso, lê e escreve', async () => {
-    const c = await condominio('gestao_suporte');
-    const s = await suporteNovo();
-    const autorizacao = await autorizar(c, s);
-    expect(await resumo(s.p)).toEqual([soComo(c, 'suporte')]);
-    expect(codigo(await pedir(s.p, MANDATOS, c))).toEqual([403, 'VINCULO_INVALIDO']);
-
-    await abrirAcesso(c, autorizacao);
-    expect((await pedir(s.p, MANDATOS, c)).status).toBe(200);
-    const alvo = await vinculo(c, await pessoa());
-    expect((await escrever(s.p, c, MANDATOS, conselheiro(alvo))).status).toBe(201);
-    expect(await resumo(s.p)).toEqual([soComo(c, 'suporte')]);
-  });
-
-  test('autorização futura não aparece nem opera, mesmo com acesso gravado', async () => {
-    const c = await condominio('gestao_suporte');
-    const s = await suporteNovo();
-    await abrirAcesso(c, await autorizar(c, s, FUTURO));
-    expect(await resumo(s.p)).toEqual([]);
-    expect(codigo(await pedir(s.p, MANDATOS, c))).toEqual([403, 'VINCULO_INVALIDO']);
-  });
-
-  test('só em gestao_suporte: o banco recusa a autorização nas outras e a API também nega', async () => {
-    const s = await suporteNovo();
-    for (const modalidade of ['com_administradora', 'autogestao_essencial'] as const) {
-      const c = await condominio(modalidade);
-      expect(await resultado(autorizar(c, s)), modalidade).toBe('autorizacao_suporte_modalidade');
-      const id = randomUUID();
-      await semGatilhos(async (tx) => {
-        await tx`insert into condomifacil.autorizacao_suporte
-            (id, condominio_id, usuario_id, atribuicao_plataforma_id, inicio, concedido_por_id)
-          values (${id}, ${c}, ${s.p.id}, ${s.atribuicao}, ${DESDE}, ${admin.id})`;
-        await tx`insert into condomifacil.acesso_suporte (condominio_id, autorizacao_id, finalidade)
-          values (${c}, ${id}, 'Forçado no teste')`;
-      });
-      expect(codigo(await pedir(s.p, MANDATOS, c)), modalidade).toEqual([403, 'VINCULO_INVALIDO']);
-    }
-    expect(await resumo(s.p)).toEqual([]);
-  });
-
+describe('admin da plataforma', () => {
   test('o Admin da plataforma não aparece nem opera', async () => {
-    const { c } = await atendido();
+    const { c } = await administrado();
     expect(await resumo(admin)).toEqual([]);
     expect(codigo(await pedir(admin, MANDATOS, c))).toEqual([403, 'VINCULO_INVALIDO']);
   });
@@ -327,15 +250,13 @@ describe('administradora', () => {
 
   test('só em com_administradora: o banco recusa a administração nas outras e a API nega', async () => {
     const { adm, p } = await administrado();
-    for (const modalidade of ['autogestao_essencial', 'gestao_suporte'] as const) {
-      const c = await condominio(modalidade);
-      expect(await resultado(administrar(c, adm)), modalidade).toBe('gestao_so_pela_transicao');
-      await semGatilhos(
-        (tx) => tx`insert into condomifacil.administracao_condominio
-            (condominio_id, administradora_id, inicio) values (${c}, ${adm}, ${DESDE})`,
-      );
-      expect(codigo(await pedir(p, MANDATOS, c)), modalidade).toEqual([403, 'VINCULO_INVALIDO']);
-    }
+    const c = await condominio('autogestao_essencial');
+    expect(await resultado(administrar(c, adm))).toBe('gestao_so_pela_transicao');
+    await semGatilhos(
+      (tx) => tx`insert into condomifacil.administracao_condominio
+          (condominio_id, administradora_id, inicio) values (${c}, ${adm}, ${DESDE})`,
+    );
+    expect(codigo(await pedir(p, MANDATOS, c))).toEqual([403, 'VINCULO_INVALIDO']);
     expect(await resumo(p)).toHaveLength(1);
   });
 });
@@ -349,19 +270,6 @@ describe('quem também mora no condomínio', () => {
     ]);
     expect((await pedir(a.p, MANDATOS, a.c)).status).toBe(200);
     expect((await pedir(a.p, '/v1/morador/unidade', a.c, casa.u)).status).toBe(200);
-
-    const c = await condominio('gestao_suporte');
-    const s = await suporteNovo();
-    const autorizacao = await autorizar(c, s);
-    const lar = await morar(c, s.p);
-    expect(await resumo(s.p)).toEqual([
-      { condominio: c, vinculo: lar.v, papeis: ['morador', 'suporte'], unidades: 1 },
-    ]);
-    // Sem acesso aberto o guard só enxerga o morador.
-    expect(codigo(await pedir(s.p, MANDATOS, c))).toEqual([403, 'SEM_PERMISSAO']);
-    expect((await pedir(s.p, '/v1/morador/unidade', c, lar.u)).status).toBe(200);
-    await abrirAcesso(c, autorizacao);
-    expect((await pedir(s.p, MANDATOS, c)).status).toBe(200);
   });
 });
 
@@ -390,7 +298,7 @@ describe('perda de acesso vale na requisição seguinte', () => {
 
   test('administração encerrada (troca de administradora) e administradora encerrada', async () => {
     const a = await administrado();
-    await assinar(a.c, 'essencial', DESDE);
+    await assinar(a.c, DESDE);
     const [nova, outra] = [await novaAdministradora(), await pessoa()];
     await naEquipe(nova, outra);
     // Encerrar a administradora com administração vigente é recusado: só depois da troca.
@@ -417,7 +325,7 @@ describe('perda de acesso vale na requisição seguinte', () => {
 
   test('saída para a autogestão', async () => {
     const a = await administrado();
-    await assinar(a.c, 'essencial', DESDE);
+    await assinar(a.c, DESDE);
     const sindico = await vinculo(a.c, await pessoa());
     await fx`insert into condomifacil.mandato
         (condominio_id, vinculo_condominio_id, funcao, inicio, registrado_por_id)
@@ -425,63 +333,19 @@ describe('perda de acesso vale na requisição seguinte', () => {
     await provar(a.p, a.c, () => transitar(a.c, 'com_administradora', 'autogestao_essencial'));
     expect(await listados(a.p)).toEqual([]);
   });
-
-  test('autorização encerrada', async () => {
-    const s = await atendido();
-    await provar(
-      s.p,
-      s.c,
-      () => su`update condomifacil.autorizacao_suporte set fim = now()
-        where id = ${s.autorizacao}`,
-    );
-    expect(await listados(s.p)).toEqual([]);
-  });
-
-  test('acesso encerrado: continua na lista, sem operar', async () => {
-    const s = await atendido();
-    await provar(
-      s.p,
-      s.c,
-      () => su`update condomifacil.acesso_suporte set encerrado_em = now()
-        where autorizacao_id = ${s.autorizacao}`,
-    );
-    expect(await listados(s.p)).toEqual([s.c]);
-  });
-
-  test('atribuição de suporte encerrada, com autorização e acesso ainda abertos', async () => {
-    const s = await atendido();
-    await provar(
-      s.p,
-      s.c,
-      () => su`update condomifacil.atribuicao_plataforma set fim = now()
-        where id = ${s.atribuicao}`,
-    );
-    expect(await listados(s.p)).toEqual([]);
-  });
-
-  test('saída do Gestão + Suporte', async () => {
-    const s = await atendido();
-    await assinar(s.c, 'gestao_suporte', DESDE);
-    const adm = await novaAdministradora();
-    await provar(s.p, s.c, () => transitar(s.c, 'gestao_suporte', 'com_administradora', adm));
-    expect(await listados(s.p)).toEqual([]);
-  });
 });
 
 test('lista paginada com origens misturadas, sem repetir nem pular', async () => {
   const p = await pessoa();
   const adm = await novaAdministradora();
   await naEquipe(adm, p);
-  const s = { p, atribuicao: await atribuir(p, 'suporte', admin) };
   const esperados: string[] = [];
   for (let i = 0; i < 3; i++) {
     const morador = await condominio('autogestao_essencial');
     await morar(morador, p);
     const gerido = await condominio('com_administradora');
     await administrar(gerido, adm);
-    const atende = await condominio('gestao_suporte');
-    await autorizar(atende, s);
-    esperados.push(morador, gerido, atende);
+    esperados.push(morador, gerido);
   }
   // Duas origens no mesmo condomínio: aparece uma vez.
   const ambos = await condominio('com_administradora');
@@ -544,13 +408,6 @@ describe('mandatos: o papel perdido na espera da trava não grava', () => {
         su`update condomifacil.usuario_administradora set fim = now() where usuario_id = ${a.p.id}`;
       return { p: a.p, c: a.c, revogar };
     },
-    suporte: async () => {
-      const s = await atendido();
-      const revogar = () =>
-        su`update condomifacil.acesso_suporte set encerrado_em = now()
-          where autorizacao_id = ${s.autorizacao}`;
-      return { p: s.p, c: s.c, revogar };
-    },
   };
 
   for (const [papel, montar] of Object.entries(cenarios)) {
@@ -610,9 +467,9 @@ describe('mandatos: o papel perdido na espera da trava não grava', () => {
 });
 
 describe('substituição ativada por quem não tem vínculo', () => {
-  for (const papel of ['administradora', 'suporte'] as const) {
+  for (const papel of ['administradora'] as const) {
     test(`${papel}: o síndico e quem ativou leem o nome, e desativa`, async () => {
-      const { p, c } = papel === 'suporte' ? await atendido() : await administrado();
+      const { p, c } = await administrado();
       const sindico = await comCargos(c);
       const ativada = await escrever(p, c, `${SUBSTITUICAO}/ativacao`, ausencia());
       expect(ativada.status, JSON.stringify(ativada.body)).toBe(201);
@@ -650,9 +507,9 @@ describe('demais rotas da administradora por quem não tem vínculo', () => {
         where unidade_id = ${u} and tipo = ${tipo} and fim is null`
     )[0]!.id;
 
-  for (const papel of ['administradora', 'suporte'] as const) {
+  for (const papel of ['administradora'] as const) {
     test(`${papel}: escreve e lê de volta em estrutura, pessoas, ocupação e funcionários`, async () => {
-      const { p, c } = papel === 'suporte' ? await atendido() : await administrado();
+      const { p, c } = await administrado();
 
       const conforme = (operacao: string, status: number, r: request.Response) => {
         expect(r.status, `${operacao} ${JSON.stringify(r.body)}`).toBe(status);

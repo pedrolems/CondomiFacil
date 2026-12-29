@@ -197,7 +197,8 @@ test('sem DELETE (exceto portaria_bloco) e UPDATE só nas colunas que mudam; app
     for (const p of proibidas)
       await falha(tx, '42501', (sp) => sp.unsafe(`update condomifacil.${p}`));
     // RM-22: o grant existe para o escopo 'plataforma'; com condomínio aberto nenhuma linha casa.
-    const r = await tx`update condomifacil.condominio set modalidade_gestao = 'gestao_suporte'`;
+    const r =
+      await tx`update condomifacil.condominio set modalidade_gestao = 'autogestao_essencial'`;
     expect(r.count).toBe(0);
   });
 });

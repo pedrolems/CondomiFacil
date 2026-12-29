@@ -24,7 +24,7 @@ test('(c) toda tabela de condomifacil passa na auditoria do catálogo; exceçõe
   const [{ n }] = await app<
     [{ n: number }]
   >`select count(*)::int as n from pg_tables where schemaname = 'condomifacil'`;
-  expect(n).toBe(45);
+  expect(n).toBe(43);
   expect(await auditarCatalogo(app)).toEqual([]);
   expect(await auditarCatalogo(verificacao)).toEqual([]);
 });

@@ -31,7 +31,6 @@ test('(a) db:instalar aplica todas as migrations do zero e termina com validate 
       where schemaname = 'condomifacil' order by 1`;
     expect(tabelas.map((t) => t.t)).toEqual([
       'aceite',
-      'acesso_suporte',
       'administracao_condominio',
       'administradora',
       'apuracao_condominio',
@@ -40,7 +39,6 @@ test('(a) db:instalar aplica todas as migrations do zero e termina com validate 
       'atribuicao_plataforma',
       'auditoria',
       'auditoria_plataforma',
-      'autorizacao_suporte',
       'bloco',
       'comprovante_verificacao',
       'condominio',
@@ -106,12 +104,11 @@ test('(g) recriar o banco e recarregar o cenário dá o mesmo inventário', asyn
   expect(primeira['condomifacil.mandato']).toMatch(/^9:/);
   expect(primeira['condomifacil.substituicao']).toMatch(/^1:/);
   expect(primeira['condomifacil.funcionario']).toMatch(/^6:/);
-  // RM-22: dois planos com seis faixas; um condomínio por modalidade.
-  expect(primeira['condomifacil.plano']).toMatch(/^2:/);
-  expect(primeira['condomifacil.preco_plano']).toMatch(/^12:/);
+  // RM-22: um plano com seis faixas.
+  expect(primeira['condomifacil.plano']).toMatch(/^1:/);
+  expect(primeira['condomifacil.preco_plano']).toMatch(/^6:/);
   expect(primeira['condomifacil.assinatura_condominio']).toMatch(/^3:/);
   expect(primeira['condomifacil.administracao_condominio']).toMatch(/^1:/);
-  expect(primeira['condomifacil.autorizacao_suporte']).toMatch(/^1:/);
   expect(primeira['condomifacil.apuracao_condominio']).toMatch(/^3:/);
   expect(primeira['condomifacil.vigencia_sindico']).toMatch(/^3:/);
   expect(segunda).toEqual(primeira);

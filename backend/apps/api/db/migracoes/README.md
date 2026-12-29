@@ -28,6 +28,7 @@ Migrations SQL versionadas do Flyway 13.12.2 OSS (ADR-008, aceito com ressalvas 
 | `V202612280006__assinatura_e_transicao_de_gestao.sql` | RM-22: `assinatura_condominio` (uma por período, agendável) e `transicao_gestao` (imutável); coerência verificada no commit |
 | `V202612280007__verificacao_e_comprovantes.sql` | RM-22: `arquivo`, `pedido_verificacao`, `comprovante_verificacao` e `decisao_verificacao`, só para o `app_verificacao` com titular Admin vigente |
 | `V202612290001__usuario_que_ativou_substituicao.sql` | RM-22: com condomínio aberto, o `app_user` lê em `usuario` também quem ativou uma substituição daquele condomínio, mesmo sem vínculo (administradora e suporte); quem só desativou não aparece |
+| `V202612290002__retirar_gestao_suporte.sql` | RM-22: retira o plano Gestão + Suporte e o perfil Suporte (decisão de Pedro de 29/12/2026): `autorizacao_suporte`, `acesso_suporte`, franquia, custo extra, data comercial da transição, importação inicial e os valores `gestao_suporte`, `suporte` e `contrato_gestao_suporte`. Falha, sem mudar nada, se houver dado do que sai |
 
 Exceções sem RLS (ADR-007): só `sessao`, `desafio_acesso` e `controle_login`, listadas em `test/isolamento/apoio.ts`; o `app_user` não tem privilégio nelas.
 
@@ -39,10 +40,10 @@ RM-21, decisões de modelagem:
 - `mandato.usuario_id` não está no MER: é cópia do usuário do vínculo, preenchida só por gatilho, para as regras por pessoa.
 - `estado` de `condominio`, `bloco`, `portaria`, `vinculo_condominio` e `contrato_locacao` ficou fora: os valores não estão enumerados na documentação.
 
-RM-22, decisões de modelagem:
+RM-22, decisões de modelagem (as linhas de `V202612280002`, `0004`, `0005` e `0006` acima descrevem o que cada uma criou; o estado atual é o de depois de `V202612290002`, com um plano, duas modalidades e só o papel `admin` na plataforma):
 
 - A plataforma não lê gestão. O que ela precisa (quantas unidades e solicitações pendentes, e se há síndico) vem de `apuracao_condominio` e `vigencia_sindico`, mantidas por gatilho e recusadas em escrita direta (`projecao_so_por_gatilho`). Uma view com direitos do dono equivaleria a `SECURITY DEFINER` (E7).
-- Modalidade e administradora só mudam com uma `transicao_gestao` na mesma transação: incluir a transição primeiro (trava o condomínio) e depois os efeitos. `comercial_vigente_desde` é preenchido se, e só se, `gestao_suporte` entra ou sai, porque só aí o plano muda.
+- Modalidade e administradora só mudam com uma `transicao_gestao` na mesma transação: incluir a transição primeiro (trava o condomínio) e depois os efeitos. Ela só muda o acesso: não troca faixa, ciclo nem valor da assinatura, e exige uma aberta no commit (o condomínio antigo sem assinatura ganha a primeira ali).
 - A transição para a autogestão trava, nesta ordem, `condominio`, `apuracao_condominio` e `vigencia_sindico`. Espera a solicitação, a unidade ou o encerramento de mandato em curso e relê o resultado.
 - `assinatura_condominio.fim` pode ser futuro. Trocar a agendada = cancelar (`fim = inicio`) e incluir outra no mesmo ciclo.
 - Inserir a decisão muda o estado do pedido; o último comprovante exigido leva a `em_analise`. Comprovante e decisão são imutáveis.

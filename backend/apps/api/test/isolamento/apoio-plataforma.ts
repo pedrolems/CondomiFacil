@@ -11,8 +11,6 @@ export const DESDE = '2025-01-01T00:00:00Z';
 export const BASE = '/v1/plataforma';
 export const CONDOMINIOS = `${BASE}/condominios`;
 export const ADMINISTRADORAS = `${BASE}/administradoras`;
-export const AUTORIZACOES = `${BASE}/autorizacoes-suporte`;
-export const ACESSOS = `${BASE}/acessos-suporte`;
 export const MANDATOS = '/v1/administradora/mandatos';
 
 export type Verbo = 'get' | 'post' | 'put';
@@ -76,13 +74,12 @@ export function ambienteDaPlataforma(banco: string) {
   const entradaDeCondominio = (modalidade: string, extra: object = {}) => ({
     nome: `Condomínio Fictício ${proximo()}`,
     documento: cnpj(),
-    plano_codigo: modalidade === 'gestao_suporte' ? 'gestao_suporte' : 'essencial',
     modalidade_gestao: modalidade,
     ...extra,
   });
   const cadastrar = (entrada: object) =>
     op('CadastrarCondominio', admin, 'post', CONDOMINIOS, entrada);
-  async function novoCondominio(modalidade = 'gestao_suporte', extra: object = {}) {
+  async function novoCondominio(modalidade = 'autogestao_essencial', extra: object = {}) {
     const r = await cadastrar(entradaDeCondominio(modalidade, extra));
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     return r.body.id as string;
@@ -92,23 +89,6 @@ export function ambienteDaPlataforma(banco: string) {
       nome: p.nome,
       email: p.email,
     });
-  async function suporte() {
-    const p = await pessoa();
-    return { p, atribuicao: await atribuir(p, 'suporte', admin) };
-  }
-  const conceder = (p: { email: string }, c: string, extra: object = {}) =>
-    op('ConcederAcessoDeSuporte', admin, 'post', AUTORIZACOES, {
-      email: p.email,
-      condominio_id: c,
-      ...extra,
-    });
-  const encerrarAutorizacao = (id: string, corpo?: object) =>
-    op('EncerrarAcessoDeSuporte', admin, 'post', `${AUTORIZACOES}/${id}/encerramento`, corpo);
-  const abrir = (p: Pessoa, c: string, finalidade = 'Atendimento fictício') =>
-    op('AbrirContextoDeSuporte', p, 'post', `${CONDOMINIOS}/${c}/contexto-suporte`, { finalidade });
-  const encerrarAcesso = (p: Pessoa, id: string) =>
-    op('EncerrarContextoDeSuporte', p, 'post', `${ACESSOS}/${id}/encerramento`);
-
   const listar = async (operacao: string, rota: string) => {
     const r = await op(operacao, admin, 'get', rota);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
@@ -143,8 +123,6 @@ export function ambienteDaPlataforma(banco: string) {
       (select count(*)::int from condomifacil.administradora) as administradoras,
       (select count(*)::int from condomifacil.usuario) as usuarios,
       (select count(*)::int from condomifacil.usuario_administradora) as equipe,
-      (select count(*)::int from condomifacil.autorizacao_suporte) as autorizacoes,
-      (select count(*)::int from condomifacil.acesso_suporte) as acessos,
       (select count(*)::int from condomifacil.auditoria_plataforma) as auditorias`
     )[0]!;
   /** O ato recusado não grava nada: nem linha, nem conta, nem auditoria. */
@@ -180,11 +158,6 @@ export function ambienteDaPlataforma(banco: string) {
     cadastrar,
     novoCondominio,
     adicionar,
-    suporte,
-    conceder,
-    encerrarAutorizacao,
-    abrir,
-    encerrarAcesso,
     listar,
     paginas,
     contagens,

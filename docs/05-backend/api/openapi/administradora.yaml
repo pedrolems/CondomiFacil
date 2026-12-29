@@ -5,7 +5,7 @@ info:
   description: '**Proposta de 10/11/2026, atualizada em 26/12/2026**, não aceita pelo Pedro. Tudo o que não vem de decisão do Pedro nem do PRD (caminhos, nomes de campos de entrada, códigos de erro, valores de enumerações de entrada) é Proposta. Estados e regras vêm das Regras de Negócio e do MER/DER.
 
 
-    Interface do painel web da administradora, em `/v1/administradora/*` (pasta `administradora/`, `01-backend.md` 3.3). O Suporte da plataforma usa as mesmas rotas nos condomínios do plano Gestão + Suporte (PRD 3, RN-CD-16, RN-PL-02), depois de abrir o contexto em `/v1/plataforma/condominios/{condominio_id}/contexto-suporte`. As operações de reclamações recusam o suporte com `403` (PRD 3, `01-backend.md` 3.3); a pasta organiza, a recusa é de guard e de RLS.
+    Interface do painel web da administradora, em `/v1/administradora/*` (pasta `administradora/`, `01-backend.md` 3.3).
 
 
     O painel opera vários condomínios: toda rota leva `X-Condominio-Id` e nenhuma leva `X-Unidade-Id` (guia, seção 3). A situação financeira da unidade (SEG-17) só aparece aqui, para a administradora. Receitas de cobrança e de reservas entram sozinhas e agregadas, sem unidade: não existe operação para criá-las à mão (RN-FI-22). As taxas do gateway viram despesa "Administração" sozinhas (RN-PG-05, RN-FI-23). O julgamento do recurso de reclamação é de `comum.yaml` (`/v1/recursos`, RN-RC-07), não desta interface. Ações sensíveis são auditadas (SEG-08).
@@ -26,7 +26,7 @@ tags:
 - name: financas
   description: Receitas e despesas gerenciais do condomínio.
 - name: convivencia
-  description: 'Reclamações. O suporte da plataforma recebe 403. Score de funcionários: `GET /v1/score` com `escopo=funcionarios`, em `comum.yaml`.'
+  description: 'Reclamações. Score de funcionários: `GET /v1/score` com `escopo=funcionarios`, em `comum.yaml`.'
 - name: chamados
   description: Avaliações do atendimento, só o agregado por funcionário e por empresa.
 - name: comunicados
@@ -50,7 +50,7 @@ paths:
       operationId: administradoraListarCatalogoRelatorios
       summary: Lista os nove relatórios gerenciais do MVP
       description: >-
-        Exclusivo da administradora vinculada ao condomínio, sem herança de suporte/autogestão/outros perfis.
+        Exclusivo da administradora vinculada ao condomínio, sem herança de autogestão/outros perfis.
         Validar função vigente e tenant; recurso de outro contexto não revela existência. Jobs são do
         solicitante; worker revalida acesso antes de processar e a entrega revalida novamente. Não ampliar
         RF-FI-15/22 por consequência. Catálogo com formatos e projeções permitidos; regras RN-RL-01 a 08.
@@ -186,7 +186,7 @@ paths:
       operationId: administradoraConsultarRelatorio
       summary: Consulta projeção filtrada de um relatório
       description: >-
-        Exclusivo da administradora vinculada ao condomínio, sem herança de suporte/autogestão/outros perfis.
+        Exclusivo da administradora vinculada ao condomínio, sem herança de autogestão/outros perfis.
         Validar função vigente e tenant; recurso de outro contexto não revela existência. Jobs são do
         solicitante; worker revalida acesso antes de processar e a entrega revalida novamente. Não ampliar
         RF-FI-15/22 por consequência. Leitura sem efeito de negócio. Paginação pelos parâmetros comuns
@@ -281,7 +281,7 @@ paths:
       operationId: administradoraSolicitarExportacaoRelatorio
       summary: Solicita exportação gerencial privada
       description: >-
-        Exclusivo da administradora vinculada ao condomínio, sem herança de suporte/autogestão/outros perfis.
+        Exclusivo da administradora vinculada ao condomínio, sem herança de autogestão/outros perfis.
         Validar função vigente e tenant; recurso de outro contexto não revela existência. Jobs são do
         solicitante; worker revalida acesso antes de processar e a entrega revalida novamente. Não ampliar
         RF-FI-15/22 por consequência. Assíncrona; conjunto completo filtrado em referência consistente; valida
@@ -359,7 +359,7 @@ paths:
       operationId: administradoraListarExportacoesRelatorios
       summary: Lista pedidos próprios de exportação
       description: >-
-        Exclusivo da administradora vinculada ao condomínio, sem herança de suporte/autogestão/outros perfis.
+        Exclusivo da administradora vinculada ao condomínio, sem herança de autogestão/outros perfis.
         Validar função vigente e tenant; recurso de outro contexto não revela existência. Jobs são do
         solicitante; worker revalida acesso antes de processar e a entrega revalida novamente. Não ampliar
         RF-FI-15/22 por consequência. Somente solicitante e condomínio correntes. Não vazar filtros/arquivos de
@@ -442,7 +442,7 @@ paths:
       operationId: administradoraObterExportacaoRelatorio
       summary: Consulta um pedido próprio de exportação
       description: >-
-        Exclusivo da administradora vinculada ao condomínio, sem herança de suporte/autogestão/outros perfis.
+        Exclusivo da administradora vinculada ao condomínio, sem herança de autogestão/outros perfis.
         Validar função vigente e tenant; recurso de outro contexto não revela existência. Jobs são do
         solicitante; worker revalida acesso antes de processar e a entrega revalida novamente. Não ampliar
         RF-FI-15/22 por consequência. Somente o solicitante no condomínio autorizado. Estados mapeiam
@@ -512,7 +512,7 @@ paths:
       operationId: administradoraAutorizarDownloadRelatorio
       summary: Autoriza download temporário de exportação pronta
       description: >-
-        Exclusivo da administradora vinculada ao condomínio, sem herança de suporte/autogestão/outros perfis.
+        Exclusivo da administradora vinculada ao condomínio, sem herança de autogestão/outros perfis.
         Validar função vigente e tenant; recurso de outro contexto não revela existência. Jobs são do
         solicitante; worker revalida acesso antes de processar e a entrega revalida novamente. Não ampliar
         RF-FI-15/22 por consequência. Revalida solicitante, tenant e função vigente. Somente pronta e arquivo
@@ -569,7 +569,7 @@ paths:
     get:
       operationId: administradoraListarBlocos
       summary: Lista os blocos do condomínio
-      description: Lista blocos (torres ou quadras) do condomínio do contexto (RN-CD-17). Suporte da plataforma usa a mesma rota no plano Gestão + Suporte.
+      description: Lista blocos (torres ou quadras) do condomínio do contexto (RN-CD-17).
       tags:
       - condominio
       security:
@@ -1890,7 +1890,7 @@ paths:
     post:
       operationId: administradoraPreCadastrarPessoa
       summary: Pré-cadastra uma pessoa
-      description: 'Ninguém se cadastra sozinho: a administradora (ou o suporte no plano Gestão + Suporte) pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `setor` é obrigatório para `tipo` `funcionario` (`400` sem ele) e é gravado em minúsculas (Proposta, 26/12/2026). Proprietário representante já vigente na unidade, pessoa já vinculada à unidade ou funcionário já cadastrado respondem `409 CONFLITO_DADO_ALTERADO` (Proposta, 26/12/2026). `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, o proprietário representante não habilitado entra com `tipo` `proprietario_nao_residente`, e a pessoa pode ser pré-cadastrada como dependente; `tipo` `morador` com `tipo_vinculo` `proprietario_representante` responde `422 UNIDADE_JA_TEM_MORADOR_HABILITADO` (Proposta, 26/12/2026); o habilitado muda só por mudança de morador ou retorno (RN-CD-04). Durante a carência não se pré-cadastra outro morador responsável na unidade: antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário (`422 UNIDADE_JA_TEM_MORADOR_HABILITADO`, RN-CD-21). O dependente do proprietário só tem acesso de morador enquanto o proprietário residir na unidade, e não se pré-cadastra dependente de proprietário que não reside nela (`422 VINCULO_PROPRIETARIO_NAO_RESIDENTE`, código aprovado por Pedro em 26/12/2026; RN-CD-19, RN-CD-24; decisões de Pedro em 25/12/2026). O pré-cadastro procura a conta pelo e-mail exato (normalizado) e a cria se não existir; conta existente é reaproveitada sem alterar nome nem outro dado dela (RN-CD-01). Durante a carência do inquilino, dá para pré-cadastrar o proprietário, tenha ou não conta no app, sem torná-lo morador responsável (RN-CD-21; decisões de Pedro em 26/12/2026).'
+      description: 'Ninguém se cadastra sozinho: a administradora pré-cadastra moradores, funcionários, síndico, subsíndico e conselho fiscal (RN-CD-01). A pessoa recebe o código de primeiro acesso por e-mail (RN-CD-02). Para `tipo` `morador`, `tipo_vinculo` e `unidade_id` são obrigatórios (`400` sem eles); inquilino só entra por `administradoraCadastrarContratoDeLocacao`. `setor` é obrigatório para `tipo` `funcionario` (`400` sem ele) e é gravado em minúsculas (Proposta, 26/12/2026). Proprietário representante já vigente na unidade, pessoa já vinculada à unidade ou funcionário já cadastrado respondem `409 CONFLITO_DADO_ALTERADO` (Proposta, 26/12/2026). `empresa_nome` só vale para `tipo` `funcionario` e marca o terceirizado (RN-CD-09); preenchido em outro tipo responde `400`. Com a unidade ocupada por outro morador habilitado, o proprietário representante não habilitado entra com `tipo` `proprietario_nao_residente`, e a pessoa pode ser pré-cadastrada como dependente; `tipo` `morador` com `tipo_vinculo` `proprietario_representante` responde `422 UNIDADE_JA_TEM_MORADOR_HABILITADO` (Proposta, 26/12/2026); o habilitado muda só por mudança de morador ou retorno (RN-CD-04). Durante a carência não se pré-cadastra outro morador responsável na unidade: antes é preciso desocupar, cadastrar novo contrato ou registrar o retorno do proprietário (`422 UNIDADE_JA_TEM_MORADOR_HABILITADO`, RN-CD-21). O dependente do proprietário só tem acesso de morador enquanto o proprietário residir na unidade, e não se pré-cadastra dependente de proprietário que não reside nela (`422 VINCULO_PROPRIETARIO_NAO_RESIDENTE`, código aprovado por Pedro em 26/12/2026; RN-CD-19, RN-CD-24; decisões de Pedro em 25/12/2026). O pré-cadastro procura a conta pelo e-mail exato (normalizado) e a cria se não existir; conta existente é reaproveitada sem alterar nome nem outro dado dela (RN-CD-01). Durante a carência do inquilino, dá para pré-cadastrar o proprietário, tenha ou não conta no app, sem torná-lo morador responsável (RN-CD-21; decisões de Pedro em 26/12/2026).'
       tags:
       - condominio
       security:
@@ -2026,7 +2026,7 @@ paths:
     post:
       operationId: administradoraPreCadastrarEmLote
       summary: Pré-cadastra pessoas em lote (planilha)
-      description: 'Importação por planilha, com prévia de erros antes de gravar (RF-AD-01, arquitetura 3.2). A importação inicial da implantação não conta na franquia (RN-PL-03). O formato do arquivo da planilha é lacuna: o cliente envia os itens já lidos.'
+      description: 'Importação por planilha, com prévia de erros antes de gravar (RF-AD-01, arquitetura 3.2). O formato do arquivo da planilha é lacuna: o cliente envia os itens já lidos.'
       tags:
       - condominio
       security:
@@ -2042,7 +2042,6 @@ paths:
               $ref: '#/components/schemas/PreCadastroLoteEntradaAdministradora'
             example:
               somente_previa: true
-              importacao_inicial: true
               itens:
               - nome: Ana Souza
                 email: ana.souza@exemplo.com.br
@@ -2472,7 +2471,7 @@ paths:
     get:
       operationId: administradoraListarSolicitacoesDeCadastro
       summary: Lista as solicitações de cadastro
-      description: 'Fila de pedidos (RN-CD-06, RN-CD-23); nesta fase só há pedidos do síndico. Atendida pela administradora ou, no Gestão + Suporte, pelo suporte. Pedido atendido conta como solicitação no Gestão + Suporte; recusado não conta (RN-PL-03). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).'
+      description: 'Fila de pedidos (RN-CD-06, RN-CD-23); nesta fase só há pedidos do síndico. Atendida pela administradora. Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).'
       tags:
       - condominio
       security:
@@ -2553,7 +2552,6 @@ paths:
                   enviada_em: '2026-11-09T10:15:00-03:00'
                   atendida_em: null
                   motivo_recusa: null
-                  importacao_inicial: false
                 paginacao:
                   proximo_cursor: null
                   tem_mais: false
@@ -2577,13 +2575,12 @@ paths:
       - RF-AD-19
       - RN-CD-06
       - RN-CD-23
-      - RN-PL-03
       - US-AD-02
   /v1/administradora/solicitacoes-de-cadastro/{solicitacao_id}/atendimento:
     post:
       operationId: administradoraAtenderSolicitacaoDeCadastro
       summary: Atende uma solicitação
-      description: 'Marca o pedido como concluída depois do cadastro feito; sem corpo (decisão de Pedro de 28/12/2026); o síndico vê o resultado na lista, sem notificação nesta fase (RF-AD-03). Conta na franquia do Gestão + Suporte (RN-PL-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).'
+      description: 'Marca o pedido como concluída depois do cadastro feito; sem corpo (decisão de Pedro de 28/12/2026); o síndico vê o resultado na lista, sem notificação nesta fase (RF-AD-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).'
       tags:
       - condominio
       security:
@@ -2620,7 +2617,6 @@ paths:
                 enviada_em: '2026-11-09T10:15:00-03:00'
                 atendida_em: '2026-11-10T09:00:00-03:00'
                 motivo_recusa: null
-                importacao_inicial: false
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -2656,13 +2652,12 @@ paths:
       x-rastreabilidade:
       - RF-AD-03
       - RN-CD-06
-      - RN-PL-03
       - US-AD-02
   /v1/administradora/solicitacoes-de-cadastro/{solicitacao_id}/recusa:
     post:
       operationId: administradoraRecusarSolicitacaoDeCadastro
       summary: Recusa uma solicitação
-      description: 'Recusa com motivo obrigatório; o síndico vê o motivo na lista, sem notificação nesta fase, e o pedido não conta na franquia (RF-AD-03, RN-PL-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).'
+      description: 'Recusa com motivo obrigatório; o síndico vê o motivo na lista, sem notificação nesta fase (RF-AD-03). Quem enviou a solicitação não a decide (`403 SOLICITACAO_PROPRIA`). Decisão única. Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual (decisão de Pedro de 28/12/2026). Na autogestão responde `403 MODALIDADE_NAO_PERMITE_ACAO` (RN-PL-08).'
       tags:
       - condominio
       security:
@@ -2707,7 +2702,6 @@ paths:
                 enviada_em: '2026-11-09T10:15:00-03:00'
                 atendida_em: '2026-11-10T09:00:00-03:00'
                 motivo_recusa: Documento do contrato ilegível.
-                importacao_inicial: false
         '400':
           $ref: ./componentes/comum.yaml#/components/responses/Erro400
         '401':
@@ -2743,7 +2737,6 @@ paths:
       x-rastreabilidade:
       - RF-AD-03
       - RN-CD-06
-      - RN-PL-03
       - US-AD-02
   /v1/administradora/contratos-de-locacao:
     get:
@@ -8027,7 +8020,7 @@ paths:
     get:
       operationId: administradoraListarReclamacoes
       summary: Consulta todas as reclamações
-      description: 'A administradora vê todas as reclamações, inclusive contra síndico e subsíndico, com identidade e score do reclamante e do alvo (RN-RC-08, RN-SC-02). Dados protegidos: só para ela e para quem julga. O suporte da plataforma não vê reclamações nem scores e recebe `403` nesta operação (PRD 3, `01-backend.md` 3.3, SEG-13).'
+      description: 'A administradora vê todas as reclamações, inclusive contra síndico e subsíndico, com identidade e score do reclamante e do alvo (RN-RC-08, RN-SC-02). Dados protegidos: só para ela e para quem julga.'
       tags:
       - convivencia
       security:
@@ -8153,7 +8146,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Outro papel recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para administradora.
@@ -8176,7 +8169,7 @@ paths:
     get:
       operationId: administradoraObterReclamacao
       summary: Detalha uma reclamação
-      description: Reclamação com conversa, decisão e semáforo do prazo (RN-RC-17). O suporte da plataforma não vê reclamações nem scores e recebe `403` nesta operação (PRD 3, `01-backend.md` 3.3, SEG-13).
+      description: Reclamação com conversa, decisão e semáforo do prazo (RN-RC-17).
       tags:
       - convivencia
       security:
@@ -8238,7 +8231,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Outro papel recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para administradora.
@@ -8264,7 +8257,7 @@ paths:
     post:
       operationId: administradoraIniciarConversaComAlvo
       summary: Inicia a conversa com o alvo da reclamação
-      description: 'Quando a administradora é a julgadora (RN-RC-03), inicia a conversa antes de decidir: comunicado individual vinculado à reclamação, exceção a RN-CO-01. Com alvo unidade, a conversa é com o morador habilitado; em unidade desocupada, com o proprietário (RN-RC-04, RN-CO-04). A reclamação passa a Em conversa com o alvo. O suporte da plataforma não vê reclamações nem scores e recebe `403` nesta operação (PRD 3, `01-backend.md` 3.3, SEG-13).'
+      description: 'Quando a administradora é a julgadora (RN-RC-03), inicia a conversa antes de decidir: comunicado individual vinculado à reclamação, exceção a RN-CO-01. Com alvo unidade, a conversa é com o morador habilitado; em unidade desocupada, com o proprietário (RN-RC-04, RN-CO-04). A reclamação passa a Em conversa com o alvo.'
       tags:
       - comunicados
       security:
@@ -8316,7 +8309,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Outro papel recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para administradora.
@@ -8375,7 +8368,7 @@ paths:
     post:
       operationId: administradoraDecidirReclamacao
       summary: Valida ou nega uma reclamação
-      description: Só quando a tabela 5.1 atribui à administradora (por exemplo, síndico alvo sem subsíndico, RN-RC-03). Liberada com a resposta do alvo ou após o prazo sem resposta (RN-RC-04). Negativa exige motivo da lista; motivo com penalidade exige justificativa (RN-RC-05). A decisão aplica pontos (RN-SC-03) e notifica o alvo sem revelar o reclamante (RN-RC-10). Decisão da administradora não tem recurso no app (RN 5.3). O recurso de quem perdeu pontos é decidido em `comum.yaml` (`/v1/recursos`, RN-RC-07). Ação auditada (SEG-08). O suporte da plataforma não vê reclamações nem scores e recebe `403` nesta operação (PRD 3, `01-backend.md` 3.3, SEG-13).
+      description: Só quando a tabela 5.1 atribui à administradora (por exemplo, síndico alvo sem subsíndico, RN-RC-03). Liberada com a resposta do alvo ou após o prazo sem resposta (RN-RC-04). Negativa exige motivo da lista; motivo com penalidade exige justificativa (RN-RC-05). A decisão aplica pontos (RN-SC-03) e notifica o alvo sem revelar o reclamante (RN-RC-10). Decisão da administradora não tem recurso no app (RN 5.3). O recurso de quem perdeu pontos é decidido em `comum.yaml` (`/v1/recursos`, RN-RC-07). Ação auditada (SEG-08).
       tags:
       - convivencia
       security:
@@ -8430,7 +8423,7 @@ paths:
                 $ref: ./componentes/comum.yaml#/components/schemas/Erro
               examples:
                 semPermissao:
-                  summary: Suporte da plataforma recebe 403 (PRD 3)
+                  summary: Outro papel recebe 403 (PRD 3)
                   value:
                     codigo: SEM_PERMISSAO
                     mensagem: Esta área é só para administradora.
@@ -8493,7 +8486,7 @@ paths:
         A administradora vê só o agregado por funcionário de limpeza: média, quantidade e distribuição por estrelas, sem comentários, sem chamados e sem identificar quem avaliou (RF-CH-10, RN-CH-19).
         Quem tem menos de 3 avaliações aparece só com a quantidade, com `media` e `distribuicao` nulas (RN-CH-20; a regra dos 3 é da média e dos comentários, estender à distribuição é Proposta, porque com 1 ou 2 avaliações ela revela a média). Funcionário desligado some da lista e segue no agregado do setor (RN-CH-20).
         O comentário e a base da avaliação ficam só no detalhe do chamado, para o síndico (RN-CH-19). A avaliação não altera score (RN-CH-21).
-        Os agregados por funcionário e por empresa do síndico estão em `sindico.yaml`; os campos têm os mesmos nomes. O suporte da plataforma usa esta rota no plano Gestão + Suporte, como a administradora (PRD 3).
+        Os agregados por funcionário e por empresa do síndico estão em `sindico.yaml`; os campos têm os mesmos nomes.
       tags:
       - chamados
       security:
@@ -8584,7 +8577,7 @@ paths:
         A administradora vê só o agregado por empresa de manutenção: média, quantidade e distribuição por estrelas, sem comentários, sem chamados e sem identificar quem avaliou (RF-CH-10, RN-CH-19).
         Quem tem menos de 3 avaliações aparece só com a quantidade, com `media` e `distribuicao` nulas (RN-CH-20; a regra dos 3 é da média e dos comentários, estender à distribuição é Proposta, porque com 1 ou 2 avaliações ela revela a média).
         O comentário e a base da avaliação ficam só no detalhe do chamado, para o síndico (RN-CH-19). A avaliação não altera score (RN-CH-21).
-        Os agregados por funcionário e por empresa do síndico estão em `sindico.yaml`; os campos têm os mesmos nomes. O suporte da plataforma usa esta rota no plano Gestão + Suporte, como a administradora (PRD 3).
+        Os agregados por funcionário e por empresa do síndico estão em `sindico.yaml`; os campos têm os mesmos nomes.
       tags:
       - chamados
       security:
@@ -8671,7 +8664,7 @@ paths:
     post:
       operationId: administradoraAbrirEleicao
       summary: Abre a eleição de síndico e subsíndico com prazo de candidaturas
-      description: "Decisão de 13/11/2026: administradora vinculada ou suporte autorizado também podem conduzir; o suporte só no Gestão + Suporte (`403` no Essencial). A eleição funciona em qualquer plano pela sequência síndico, subsíndico, conselho fiscal e proprietário designado, em comum.yaml, conforme RN-VO-13. Caminho e campos continuam proposta; RF-VO-05 e RN-VO-13."
+      description: "Decisão de 13/11/2026: a administradora vinculada também pode conduzir. A eleição funciona em qualquer plano pela sequência síndico, subsíndico, conselho fiscal e proprietário designado, em comum.yaml, conforme RN-VO-13. Caminho e campos continuam proposta; RF-VO-05 e RN-VO-13."
       tags:
       - governanca
       security:
@@ -8731,7 +8724,7 @@ paths:
     get:
       operationId: administradoraListarEleicoes
       summary: Lista as eleições
-      description: "Consulta de eleição por administradora ou suporte autorizado no Gestão + Suporte, no próprio condomínio; suporte no plano Essencial recebe `403`. Resultado somente após encerramento; sem voto individual. Decisão de 12/11/2026, RN-VO-13 e RF-VO-05/07."
+      description: "Consulta de eleição pela administradora, no próprio condomínio. Resultado somente após encerramento; sem voto individual. Decisão de 12/11/2026, RN-VO-13 e RF-VO-05/07."
       tags:
       - governanca
       security:
@@ -8813,7 +8806,7 @@ paths:
     post:
       operationId: administradoraCancelarReservaPeloCondominio
       summary: Cancela reserva pelo condomínio
-      description: 'Decisão de 12/11/2026, RN-CA-05. Cancela inclusive Aguardando pagamento como Cancelada pelo condomínio, com motivo, autoria e auditoria. Só devolve integralmente se houve recebimento; sem dinheiro recebido não cria devolução. Cancela visitas futuras vinculadas, preservando quem entrou. Revalida função e entidade na TX; recebimento posterior abre pendência sem recuperar horário. Administradora ou suporte com plano e autorização vigentes.'
+      description: 'Decisão de 12/11/2026, RN-CA-05. Cancela inclusive Aguardando pagamento como Cancelada pelo condomínio, com motivo, autoria e auditoria. Só devolve integralmente se houve recebimento; sem dinheiro recebido não cria devolução. Cancela visitas futuras vinculadas, preservando quem entrou. Revalida função e entidade na TX; recebimento posterior abre pendência sem recuperar horário. Administradora com vínculo vigente.'
       tags: [configuracao]
       security:
       - bearerJwt: []
@@ -8865,7 +8858,7 @@ paths:
     post:
       operationId: administradoraEncerrarEleicao
       summary: Encerra e apura eleição regular
-      description: 'Decisão de 13/11/2026, RN-VO-07/13. Esta interface atende administradora vinculada ou suporte autorizado (este só no Gestão + Suporte; `403` no Essencial); a interface comum atende os demais condutores elegíveis. Encerramento serializa com votos; resultado só publicado após fechar. Primeiro empate gera segundo turno em até sete dias; segundo empate ou ausência de elegível é inconclusivo, sem vencedor automático, encaminhado ao condutor autorizado vigente, sem exigir administradora ou suporte pago. Sigilo e substituição continuam bloqueados para implementação até proposta de segurança e jurídica.'
+      description: 'Decisão de 13/11/2026, RN-VO-07/13. Esta interface atende a administradora vinculada; a interface comum atende os demais condutores elegíveis. Encerramento serializa com votos; resultado só publicado após fechar. Primeiro empate gera segundo turno em até sete dias; segundo empate ou ausência de elegível é inconclusivo, sem vencedor automático, encaminhado ao condutor autorizado vigente, sem exigir administradora. Sigilo e substituição continuam bloqueados para implementação até proposta de segurança e jurídica.'
       tags: [governanca]
       security:
       - bearerJwt: []
@@ -8905,7 +8898,7 @@ paths:
     get:
       operationId: administradoraObterEleicao
       summary: Detalha uma eleição
-      description: "Consulta de eleição por administradora ou suporte autorizado no Gestão + Suporte, no próprio condomínio; suporte no plano Essencial recebe `403`. Resultado somente após encerramento; sem voto individual. Decisão de 12/11/2026, RN-VO-13 e RF-VO-05/07."
+      description: "Consulta de eleição pela administradora, no próprio condomínio. Resultado somente após encerramento; sem voto individual. Decisão de 12/11/2026, RN-VO-13 e RF-VO-05/07."
       tags:
       - governanca
       security:
@@ -8962,7 +8955,7 @@ paths:
     get:
       operationId: administradoraListarReservasCancelaveis
       summary: Lista reservas elegíveis ao cancelamento pelo condomínio
-      description: 'Consulta mínima para RN-CA-05. Apenas Confirmada e Aguardando pagamento no condomínio autorizado, com área, unidade e horário; sem valores, meios, score ou identidade do reservante. Síndico/sub em substituição ou administradora/suporte autorizado usam sua própria interface. Revalidar elegibilidade e função ao cancelar; a consulta não bloqueia intervalo nem garante estado futuro.'
+      description: 'Consulta mínima para RN-CA-05. Apenas Confirmada e Aguardando pagamento no condomínio autorizado, com área, unidade e horário; sem valores, meios, score ou identidade do reservante. Síndico/sub em substituição ou administradora usam sua própria interface. Revalidar elegibilidade e função ao cancelar; a consulta não bloqueia intervalo nem garante estado futuro.'
       tags: [configuracao]
       security:
       - bearerJwt: []
@@ -11245,11 +11238,6 @@ components:
           description: Verdadeiro devolve só a prévia de erros, sem gravar (arquitetura 3.2).
           examples:
           - true
-        importacao_inicial:
-          type: boolean
-          description: Marca a importação da implantação, que não conta na franquia (RN-PL-03).
-          examples:
-          - false
         itens:
           type: array
           items:
@@ -11469,10 +11457,6 @@ components:
           type:
           - string
           - 'null'
-        importacao_inicial:
-          type: boolean
-          examples:
-          - false
     RecusarSolicitacaoEntradaAdministradora:
       type: object
       required:
@@ -12136,7 +12120,7 @@ components:
           - true
         alerta_sem_subsindico:
           type: boolean
-          description: 'O encerrado é de síndico, já tinha começado e não há subsíndico vigente. Sem subsíndico, a condução eleitoral segue conselho fiscal e, sem este, proprietário designado; administradora também pode conduzir, e o suporte autorizado só no Gestão + Suporte (RN-CD-13, RN-VO-13).'
+          description: 'O encerrado é de síndico, já tinha começado e não há subsíndico vigente. Sem subsíndico, a condução eleitoral segue conselho fiscal e, sem este, proprietário designado; administradora também pode conduzir (RN-CD-13, RN-VO-13).'
           examples:
           - false
     SubstituicaoAdministradora:
@@ -14152,7 +14136,7 @@ x-lacunas:
 - 'Valor da cobrança extra: o MER/DER guarda `valor_centavos` no lote; se é por unidade ou total a ratear é lacuna.'
 - 'Lista completa de finalidades de cobrança extra além de rateio, fundo de reserva, obras e multa por infração: lacuna (RN-FI-20).'
 - 'Lista de motivos de negativa de reclamação: lacuna (RF-RS-06 cita lista, sem conteúdo nas fontes).'
-- 'RN-CA-05: ator e ação resolvidos em 12/11/2026; administradora/suporte autorizado e síndico/sub em substituição têm operações próprias com motivo/auditoria, inclusive para Aguardando pagamento sem devolução se não recebeu.'
+- 'RN-CA-05: ator e ação resolvidos em 12/11/2026; administradora e síndico/sub em substituição têm operações próprias com motivo/auditoria, inclusive para Aguardando pagamento sem devolução se não recebeu.'
 - 'Comunicados gerais e individuais: a matriz não dá envio à administradora; só a conversa com o alvo da reclamação (RN-CO-04) e a publicação do regimento.'
 - 'Limites de taxa e política de versão mínima do app: lacunas do guia. A guarda da `Idempotency-Key` é de 24 h (E17, 20/11/2026).'
 - 'Código `RECEITA_AVULSA_COM_COBRANCA_ATIVA` (receita avulsa fora de `outras_receitas` com o módulo de cobrança ligado): Proposta, as fontes só dizem que a regra vale com o módulo desligado (RN-FI-24).'
@@ -14165,6 +14149,6 @@ x-lacunas:
 
 x-decisoes-12-11-2026:
 - "RN-CA-05: cancelar reserva pelo condomínio exige motivo/auditoria, inclusive Aguardando pagamento; sem recebimento não há devolução."
-- "Eleição regular abre/encerra por administradora ou suporte autorizado (este só no Gestão + Suporte); segundo empate/sem elegível fica inconclusivo sem vencedor automático."
+- "Eleição regular abre/encerra pela administradora; segundo empate/sem elegível fica inconclusivo sem vencedor automático."
 - "Fontes financeiras individuais restritas e projeções por dia/categoria; exportações assíncronas."
 - "Recebimentos em reserva expirada/cancelada e cobrança cancelada abrem pendência assistida sem reativação; Paga com atraso considera instante efetivo."

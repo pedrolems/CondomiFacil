@@ -7,7 +7,7 @@ import { validarCorpo } from '../comum/validacao.js';
 
 @Controller('v1/administradora')
 @UseGuards(AutenticadoGuard, ContextoGuard)
-@Exige({ papeis: ['administradora', 'suporte'] })
+@Exige({ papeis: ['administradora'] })
 export class EstruturaAdministradoraController extends EstruturaController {
   protected validar<T>(operacao: Escrita, corpo: unknown): T {
     return validarCorpo<T, Parameters<typeof validarAdministradora>[0]>(

@@ -177,7 +177,7 @@ export interface paths {
         };
         /**
          * Lista os contextos disponíveis do usuário
-         * @description Devolve, por condomínio, os papéis efetivos hoje (mandatos e substituição vigentes são dado, RN-CD-12 e RN-CD-28) e as unidades vinculadas, para o cliente montar o seletor de condomínio e de unidade e saber quais cabeçalhos `X-Condominio-Id` e `X-Unidade-Id` enviar. Quem tem uma única unidade não vê seletor (RN-CD-05). A lista é informativa: a autorização é validada a cada requisição pelos guards e pela RLS, nunca por esta resposta. Exige `Authorization`, sem cabeçalhos de contexto. A administradora aparece nos condomínios `com_administradora` com administração vigente, com `vinculo_condominio_id` nulo e `unidades` vazia. O suporte aparece, do mesmo modo, nos condomínios `gestao_suporte` em que tem autorização vigente, já antes de abrir o acesso, e só opera com o acesso aberto pelas rotas de `plataforma`; sem ele, `403 VINCULO_INVALIDO` (decisão de Pedro de 28/12/2026). O Admin da plataforma não aparece. Esta rota não está entre as liberadas do guard de aceites pendentes (`/v1/acesso/*`, `/v1/eu` perfil e tema, `/v1/eu/sessoes*`, `/v1/eu/senha`, saúde): com aceite pendente responde `403 ACEITES_PENDENTES`, e o cliente aceita os documentos em `/v1/acesso/aceites` (C21-10).
+         * @description Devolve, por condomínio, os papéis efetivos hoje (mandatos e substituição vigentes são dado, RN-CD-12 e RN-CD-28) e as unidades vinculadas, para o cliente montar o seletor de condomínio e de unidade e saber quais cabeçalhos `X-Condominio-Id` e `X-Unidade-Id` enviar. Quem tem uma única unidade não vê seletor (RN-CD-05). A lista é informativa: a autorização é validada a cada requisição pelos guards e pela RLS, nunca por esta resposta. Exige `Authorization`, sem cabeçalhos de contexto. A administradora aparece nos condomínios `com_administradora` com administração vigente, com `vinculo_condominio_id` nulo e `unidades` vazia. O Admin da plataforma não aparece. Esta rota não está entre as liberadas do guard de aceites pendentes (`/v1/acesso/*`, `/v1/eu` perfil e tema, `/v1/eu/sessoes*`, `/v1/eu/senha`, saúde): com aceite pendente responde `403 ACEITES_PENDENTES`, e o cliente aceita os documentos em `/v1/acesso/aceites` (C21-10).
          */
         get: operations["comumListarContextos"];
         put?: never;
@@ -425,7 +425,7 @@ export interface paths {
         };
         /**
          * Obtém um score, conforme a visibilidade do chamador
-         * @description Endpoint único de score: nenhum outro endpoint devolve score (ADR-010, SEG-07). O servidor aplica a tabela de visibilidade e recusa o que o chamador não pode ver. `proprio`: o próprio score, do vínculo da unidade ativa para moradores (exige `X-Unidade-Id`) e funcional por condomínio para funcionário e síndico profissional sem unidade (RN-SC-13, RN-SC-14). `sindico`: o score público do síndico, aberto a todos ("ver score do síndico", matriz do PRD 3, RF-RS-12); do vínculo da unidade de referência do mandato quando morador, funcional quando profissional (RN-SC-02); nesse escopo `unidade` vem nula, porque RF-RS-11 só autoriza identificar a unidade no próprio score. `funcionario`: o score de um funcionário, só para a administradora ou, sem administradora, síndico e subsíndico (RN-SC-02). `funcionarios` (Proposta): a lista paginada dos scores funcionais dos funcionários do condomínio, com as mesmas permissões de `funcionario` (administradora ou, sem administradora, síndico e subsíndico; matriz do PRD 3, "Ver score dos funcionários", RN-SC-02); responde `403` ao suporte da plataforma (não vê scores, PRD 3 e ADR-010) e a qualquer outro perfil que a matriz não autoriza, inclusive síndico e subsíndico quando o condomínio tem administradora. A lista não traz nome, só `funcionario_id`, saldo e situação, e nenhum dado de quem reclamou ou avaliou (RN-SC-12, SEG-07); a forma do `200` é `oneOf` (objeto único nos demais escopos, lista nesse). `reclamacao`: o score do reclamante ou do alvo no contexto de uma reclamação, só para quem julga e a administradora (RN-SC-02, RN-RC-08); a resposta traz só o saldo, nunca a identidade do reclamante. `404` se `funcionario_id` ou `reclamacao_id` não existe ou é de outro condomínio. Sem score: visitantes, administradora, suporte, admin da plataforma, proprietário não residente e empresas de manutenção (RN-SC-01); o suporte não recebe score nem reclamação. O estado vai em texto, nunca por cor.
+         * @description Endpoint único de score: nenhum outro endpoint devolve score (ADR-010, SEG-07). O servidor aplica a tabela de visibilidade e recusa o que o chamador não pode ver. `proprio`: o próprio score, do vínculo da unidade ativa para moradores (exige `X-Unidade-Id`) e funcional por condomínio para funcionário e síndico profissional sem unidade (RN-SC-13, RN-SC-14). `sindico`: o score público do síndico, aberto a todos ("ver score do síndico", matriz do PRD 3, RF-RS-12); do vínculo da unidade de referência do mandato quando morador, funcional quando profissional (RN-SC-02); nesse escopo `unidade` vem nula, porque RF-RS-11 só autoriza identificar a unidade no próprio score. `funcionario`: o score de um funcionário, só para a administradora ou, sem administradora, síndico e subsíndico (RN-SC-02). `funcionarios` (Proposta): a lista paginada dos scores funcionais dos funcionários do condomínio, com as mesmas permissões de `funcionario` (administradora ou, sem administradora, síndico e subsíndico; matriz do PRD 3, "Ver score dos funcionários", RN-SC-02); responde `403` a qualquer outro perfil que a matriz não autoriza, inclusive síndico e subsíndico quando o condomínio tem administradora. A lista não traz nome, só `funcionario_id`, saldo e situação, e nenhum dado de quem reclamou ou avaliou (RN-SC-12, SEG-07); a forma do `200` é `oneOf` (objeto único nos demais escopos, lista nesse). `reclamacao`: o score do reclamante ou do alvo no contexto de uma reclamação, só para quem julga e a administradora (RN-SC-02, RN-RC-08); a resposta traz só o saldo, nunca a identidade do reclamante. `404` se `funcionario_id` ou `reclamacao_id` não existe ou é de outro condomínio. Sem score: visitantes, administradora, admin da plataforma, proprietário não residente e empresas de manutenção (RN-SC-01). O estado vai em texto, nunca por cor.
          */
         get: operations["comumObterScore"];
         put?: never;
@@ -565,7 +565,7 @@ export interface paths {
         };
         /**
          * Lista denúncias atribuídas ao destinatário autorizado
-         * @description RN-RC-13, decisão de 12/11/2026. Resolve destinatário pela tabela vigente e conflito. Devolve projeção mínima sem identidade de reclamante/avaliador, sem score nem acesso irrestrito à origem. Suporte não recebe reclamações/scores. Encaminhamento não concede leitura de conteúdo protegido. Caminho e códigos são proposta.
+         * @description RN-RC-13, decisão de 12/11/2026. Resolve destinatário pela tabela vigente e conflito. Devolve projeção mínima sem identidade de reclamante/avaliador, sem score nem acesso irrestrito à origem. Encaminhamento não concede leitura de conteúdo protegido. Caminho e códigos são proposta.
          */
         get: operations["comumListarDenunciasRecebidas"];
         put?: never;
@@ -587,7 +587,7 @@ export interface paths {
         put?: never;
         /**
          * Decide denúncia atribuída
-         * @description RN-RC-13, decisão de 12/11/2026. Revalida atribuição atual e acesso à projeção protegida. Encerra sem ação ou oculta conteúdo com motivo, autoria, momento e histórico, sem apagar prova restrita nem aplicar score. Não revela identidade de reclamante ou avaliador. Nunca autoriza suporte a reclamações/scores. Decisão concorrente incompatível recebe 409; replay idempotente recupera recibo.
+         * @description RN-RC-13, decisão de 12/11/2026. Revalida atribuição atual e acesso à projeção protegida. Encerra sem ação ou oculta conteúdo com motivo, autoria, momento e histórico, sem apagar prova restrita nem aplicar score. Não revela identidade de reclamante ou avaliador. Decisão concorrente incompatível recebe 409; replay idempotente recupera recibo.
          */
         post: operations["comumDecidirDenuncia"];
         delete?: never;
@@ -611,7 +611,7 @@ export interface paths {
         put?: never;
         /**
          * Abre a eleição de síndico e subsíndico com prazo de candidaturas
-         * @description Decisão de 13/11/2026: qualquer plano admite síndico em exercício; na ausência ou vacância, subsíndico; sem ambos, conselho fiscal; sem todos, proprietário designado com permissão temporária restrita à eleição. Administradora vinculada também pode conduzir; suporte autorizado só no Gestão + Suporte (`403` no Essencial). Concessão inicial e prova de ausência pendentes, sem autoconcessão. Caminho e campos continuam proposta; RF-VO-05 e RN-VO-13.
+         * @description Decisão de 13/11/2026: qualquer plano admite síndico em exercício; na ausência ou vacância, subsíndico; sem ambos, conselho fiscal; sem todos, proprietário designado com permissão temporária restrita à eleição. Administradora vinculada também pode conduzir. Concessão inicial e prova de ausência pendentes, sem autoconcessão. Caminho e campos continuam proposta; RF-VO-05 e RN-VO-13.
          */
         post: operations["comumAbrirEleicao"];
         delete?: never;
@@ -631,7 +631,7 @@ export interface paths {
         put?: never;
         /**
          * Encerra e apura eleição regular
-         * @description Decisão de 13/11/2026, RN-VO-07/13. Condutor legitimado pela sequência de RN-VO-13, em qualquer plano, ou administradora vinculada ou suporte autorizado (este só no Gestão + Suporte; `403` no Essencial). Revalidar vigência, ausência e concessão a cada ação; produto de concessão inicial/prova de ausência aprovado no registro 06, seção 2.1; desenho estrutural pendente, sem autoconcessão. Encerramento serializa com votos; resultado só publicado após fechar. Primeiro empate gera segundo turno em até sete dias; segundo empate ou ausência de elegível é inconclusivo, sem vencedor automático, encaminhado ao condutor autorizado vigente, sem exigir administradora ou suporte pago. Sigilo e substituição de voto continuam bloqueados até desenho de segurança validado; parecer jurídico pulado por inacessibilidade conforme roadmap de 17/11/2026.
+         * @description Decisão de 13/11/2026, RN-VO-07/13. Condutor legitimado pela sequência de RN-VO-13, em qualquer plano, ou administradora vinculada. Revalidar vigência, ausência e concessão a cada ação; produto de concessão inicial/prova de ausência aprovado no registro 06, seção 2.1; desenho estrutural pendente, sem autoconcessão. Encerramento serializa com votos; resultado só publicado após fechar. Primeiro empate gera segundo turno em até sete dias; segundo empate ou ausência de elegível é inconclusivo, sem vencedor automático, encaminhado ao condutor autorizado vigente, sem exigir administradora. Sigilo e substituição de voto continuam bloqueados até desenho de segurança validado; parecer jurídico pulado por inacessibilidade conforme roadmap de 17/11/2026.
          */
         post: operations["comumEncerrarEleicao"];
         delete?: never;
@@ -837,7 +837,7 @@ export interface components {
              * @description Papel efetivo hoje naquele condomínio (Proposta de nomenclatura; perfis do PRD 3). Síndico morador e profissional se distinguem em `funcao_mandato`.
              * @enum {string}
              */
-            papel: "morador" | "proprietario_nao_residente" | "sindico" | "subsindico" | "conselho_fiscal" | "portaria" | "limpeza" | "administradora" | "suporte" | "admin_plataforma";
+            papel: "morador" | "proprietario_nao_residente" | "sindico" | "subsindico" | "conselho_fiscal" | "portaria" | "limpeza" | "administradora" | "admin_plataforma";
             /**
              * @description Prefixo de caminho que o cliente usa para este papel (`/v1/<interface>/...`; guia, seção 4).
              * @enum {string}
@@ -877,7 +877,7 @@ export interface components {
              * @example America/Sao_Paulo
              */
             fuso_horario: string;
-            /** @description Nulo para administradora e suporte, que não têm vínculo com o condomínio (RM-22). A chave vem sempre. */
+            /** @description Nulo para a administradora, que não tem vínculo com o condomínio (RM-22). A chave vem sempre. */
             vinculo_condominio_id: components["schemas"]["Uuid"] | null;
             /**
              * @description Forma de gestão do condomínio (RN-CD-06, RN-PL-08), informativa: o cliente a usa para decidir se o síndico opera `/v1/sindico/gestao/*` (autogestão) ou apenas solicita à administradora. O guard de papel e de modalidade continua sendo a verdade (C21-16).
@@ -1218,7 +1218,7 @@ export interface components {
          * @description Forma de gestão do condomínio (RN-CD-06, RN-PL-08, RN-PL-09; códigos Proposta, C21-16).
          * @enum {string}
          */
-        ModalidadeGestao: "com_administradora" | "autogestao_essencial" | "gestao_suporte";
+        ModalidadeGestao: "com_administradora" | "autogestao_essencial";
         /**
          * Format: date
          * @description Data em ISO 8601, sem hora (`aaaa-mm-dd`). Nos textos de interface vale dd/mm/aaaa.
@@ -1245,7 +1245,7 @@ export interface components {
             motivo_inelegibilidade: string | null;
         };
         EleicaoSindico: {
-            /** @description Somente após encerramento. Decisão de 12/11/2026: segundo empate ou ausência de elegível, sem vencedor automático; encaminhado ao condutor legitimado vigente de RN-VO-13, sem exigir administradora ou suporte pago (atualização de 13/11/2026). */
+            /** @description Somente após encerramento. Decisão de 12/11/2026: segundo empate ou ausência de elegível, sem vencedor automático; encaminhado ao condutor legitimado vigente de RN-VO-13, sem exigir administradora (atualização de 13/11/2026). */
             resultado_inconclusivo?: {
                 /**
                  * @description Códigos propostos; não enumera todo o ciclo eleitoral.

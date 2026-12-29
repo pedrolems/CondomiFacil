@@ -96,7 +96,7 @@ export function ambienteDeApi(banco: string) {
     return { id: u!.id, email, nome };
   }
 
-  async function atribuir(p: Pessoa, papel: 'admin' | 'suporte', concedente: Pessoa | null) {
+  async function atribuir(p: Pessoa, papel: 'admin', concedente: Pessoa | null) {
     const [a] = await fx<{ id: string }[]>`
       insert into condomifacil.atribuicao_plataforma
         (id, usuario_id, papel, inicio, concedente_usuario_id)

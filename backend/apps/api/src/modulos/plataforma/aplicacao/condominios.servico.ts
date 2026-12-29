@@ -1,9 +1,9 @@
 // Cadastro de condomínios pela plataforma (RF-AD-22, RN-PL-01, RN-PL-09). Só dados da plataforma:
-// nada da gestão é lido. Plano, ciclo e modalidade não mudam aqui.
+// nada da gestão é lido. Ciclo e modalidade não mudam aqui.
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ComponentesPlataforma } from '@condomifacil/shared-types/plataforma';
-import { RecursoNaoEncontrado, RegraDeNegocioViolada } from '../../../compartilhado/erros/index.js';
+import { RecursoNaoEncontrado } from '../../../compartilhado/erros/index.js';
 import { sql, TenantContext, type Transacao } from '../../../compartilhado/tenant/index.js';
 import { AuditoriaServico } from '../../auditoria/index.js';
 import { invalido, texto } from '../../condominio/index.js';
@@ -11,6 +11,7 @@ import {
   conferirAdministradora,
   exigirAdministradoraDaModalidade,
   mascarar,
+  PLANO,
   precoVigente,
   traduzir,
   valorDoCursor,
@@ -24,7 +25,6 @@ export type AtualizacaoDeCondominio = Esq['CondominioAtualizacaoPlataforma'];
 export interface FiltrosDeCondominio {
   limite: number;
   depoisDe?: string;
-  plano?: string;
   busca?: string;
   decrescente: boolean;
 }
@@ -54,7 +54,6 @@ export class CondominiosDaPlataformaServico {
         .orderBy('c.nome', ordem)
         .orderBy('c.id', ordem)
         .limit(f.limite + 1);
-      if (f.plano) q = q.where('p.codigo', '=', f.plano);
       // % e _ são texto na busca; a barra é o escape padrão do LIKE.
       if (f.busca) q = q.where('c.nome', 'ilike', `%${f.busca.replace(/[\\%_]/g, '\\$&')}%`);
       if (f.depoisDe) {
@@ -74,15 +73,8 @@ export class CondominiosDaPlataformaServico {
   cadastrar(usuarioId: string, e: EntradaDeCondominio): Promise<CondominioDaPlataforma> {
     const nome = texto('nome', e.nome);
     const modalidade = e.modalidade_gestao;
-    // Nasce sem unidades: valor e franquia negociados só existem acima de 600.
+    // Nasce sem unidades: o valor negociado só existe acima de 600.
     if (e.valor_negociado_centavos != null) throw invalido('valor_negociado_centavos');
-    if (e.franquia_negociada != null) throw invalido('franquia_negociada');
-    if ((modalidade === 'gestao_suporte') !== (e.plano_codigo === 'gestao_suporte')) {
-      throw new RegraDeNegocioViolada(
-        'PLANO_INCOERENTE_COM_MODALIDADE',
-        'O plano não combina com a forma de gestão escolhida.',
-      );
-    }
     const administradora = exigirAdministradoraDaModalidade(modalidade, e.administradora_id);
     return this.tenant
       .executarComoPlataforma({ usuarioId }, async (tx) => {
@@ -100,7 +92,7 @@ export class CondominiosDaPlataformaServico {
             ...(fuso != null && { fuso_horario: fuso }),
           })
           .execute();
-        const preco = await precoVigente(tx, e.plano_codigo, 0, sql<Date>`now()`);
+        const preco = await precoVigente(tx, 0, sql<Date>`now()`);
         const assinatura = await tx
           .insertInto('assinatura_condominio')
           .values({
@@ -132,7 +124,6 @@ export class CondominiosDaPlataformaServico {
           entidadeReferencia: id,
           depois: {
             modalidade_gestao: modalidade,
-            plano_codigo: e.plano_codigo,
             preco_plano_id: preco.id,
             assinatura_id: assinatura.id,
             ciclo_dia: assinatura.ciclo_dia,
@@ -194,22 +185,11 @@ export class CondominiosDaPlataformaServico {
   }
 
   // Linha antiga sem modalidade não cabe no contrato (campo obrigatório) e fica fora. A sem
-  // assinatura mostra o plano que a modalidade exige (o banco só aceita esse par).
+  // assinatura mostra o plano único.
   private consulta(tx: Transacao) {
     return tx
       .selectFrom('condominio as c')
-      .leftJoin('assinatura_condominio as s', (j) =>
-        j
-          .onRef('s.condominio_id', '=', 'c.id')
-          .on('s.inicio', '<=', sql<Date>`now()`)
-          .on((eb) => eb.or([eb('s.fim', 'is', null), eb('s.fim', '>', sql<Date>`now()`)])),
-      )
-      .leftJoin('preco_plano as pp', 'pp.id', 's.preco_plano_id')
-      .leftJoin('plano as assinado', 'assinado.id', 'pp.plano_id')
-      .innerJoin('plano as p', (j) =>
-        j.on(sql<boolean>`p.codigo = coalesce(assinado.codigo,
-          case c.modalidade_gestao when 'gestao_suporte' then 'gestao_suporte' else 'essencial' end)`),
-      )
+      .innerJoin('plano as p', (j) => j.on('p.codigo', '=', PLANO))
       .leftJoin('apuracao_condominio as u', 'u.condominio_id', 'c.id')
       .leftJoin('administracao_condominio as a', (j) =>
         j.onRef('a.condominio_id', '=', 'c.id').on('a.fim', 'is', null),

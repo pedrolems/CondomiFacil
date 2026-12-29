@@ -428,7 +428,6 @@ export const esquemaComum = {
             "portaria",
             "limpeza",
             "administradora",
-            "suporte",
             "admin_plataforma"
           ],
           "description": "Papel efetivo hoje naquele condomínio (Proposta de nomenclatura; perfis do PRD 3). Síndico morador e profissional se distinguem em `funcao_mandato`."
@@ -549,7 +548,7 @@ export const esquemaComum = {
               "type": "null"
             }
           ],
-          "description": "Nulo para administradora e suporte, que não têm vínculo com o condomínio (RM-22). A chave vem sempre."
+          "description": "Nulo para a administradora, que não tem vínculo com o condomínio (RM-22). A chave vem sempre."
         },
         "modalidade_gestao": {
           "$ref": "#/$defs/ModalidadeGestao",
@@ -1524,8 +1523,7 @@ export const esquemaComum = {
       "description": "Forma de gestão do condomínio (RN-CD-06, RN-PL-08, RN-PL-09; códigos Proposta, C21-16).",
       "enum": [
         "com_administradora",
-        "autogestao_essencial",
-        "gestao_suporte"
+        "autogestao_essencial"
       ]
     },
     "Data": {
@@ -1608,7 +1606,7 @@ export const esquemaComum = {
             "object",
             "null"
           ],
-          "description": "Somente após encerramento. Decisão de 12/11/2026: segundo empate ou ausência de elegível, sem vencedor automático; encaminhado ao condutor legitimado vigente de RN-VO-13, sem exigir administradora ou suporte pago (atualização de 13/11/2026).",
+          "description": "Somente após encerramento. Decisão de 12/11/2026: segundo empate ou ausência de elegível, sem vencedor automático; encaminhado ao condutor legitimado vigente de RN-VO-13, sem exigir administradora (atualização de 13/11/2026).",
           "required": [
             "motivo"
           ],

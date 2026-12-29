@@ -60,7 +60,7 @@ export const ator = (req: RequisicaoComContexto): Ator => ({
   correlacao: String(req.res!.getHeader('X-Request-Id')),
 });
 
-/** O papel de unidade já garante o vínculo; o tipo admite nulo por causa da administradora e suporte. */
+/** O papel de unidade já garante o vínculo; o tipo admite nulo por causa da administradora. */
 export function vinculoDoAtor(req: RequisicaoComContexto): string {
   if (!req.contexto.vinculoCondominioId) throw new VinculoInvalido();
   return req.contexto.vinculoCondominioId;

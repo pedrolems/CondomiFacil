@@ -12,7 +12,6 @@ import type { Pessoa } from './apoio-api.js';
 import { amb } from './apoio.js';
 import {
   ambienteDaPlataforma,
-  ACESSOS,
   ADMINISTRADORAS,
   CONDOMINIOS,
   DESDE,
@@ -35,9 +34,6 @@ const {
   novaAdministradora,
   novoCondominio,
   adicionar,
-  suporte,
-  conceder,
-  abrir,
   semGravar,
   auditoria,
 } = ambienteDaPlataforma(BANCO);
@@ -61,11 +57,9 @@ beforeAll(async () => {
 });
 afterAll(() => fechar());
 
-type Modalidade = 'com_administradora' | 'autogestao_essencial' | 'gestao_suporte';
+type Modalidade = 'com_administradora' | 'autogestao_essencial';
 const COM = 'com_administradora';
 const AUTO = 'autogestao_essencial';
-const SUP = 'gestao_suporte';
-const plano = (m: Modalidade) => (m === SUP ? 'gestao_suporte' : 'essencial');
 
 // ---- cenário ----
 const criar = (m: Modalidade) => novoCondominio(m, m === COM ? { administradora_id: a.id } : {});
@@ -91,10 +85,9 @@ const entrada = (m: Modalidade, extra: object = {}) => ({
 });
 const transicionar = (c: string, corpo: object) =>
   op('TransicionarGestao', admin, 'post', `${CONDOMINIOS}/${c}/transicao`, corpo);
-const assinar = (c: string, valor: number | null, franquia: number | null) =>
+const assinar = (c: string, valor: number | null) =>
   op('AlterarAssinatura', admin, 'put', `${CONDOMINIOS}/${c}/assinatura`, {
     valor_negociado_centavos: valor,
-    franquia_negociada: franquia,
   });
 async function ok(r: Promise<request.Response>, status = 201) {
   const x = await r;
@@ -108,7 +101,7 @@ const assinaturas = async (c: string) =>
     await su`select p.codigo as plano, pp.unidades_de as faixa, s.ciclo_dia as dia,
         s.inicio, s.fim, s.fim is not distinct from s.inicio as cancelada,
         s.fim is null as aberta, now() <@ tstzrange(s.inicio, s.fim) as vigente,
-        s.valor_negociado_centavos::int as valor, s.franquia_negociada as franquia
+        s.valor_negociado_centavos::int as valor
       from condomifacil.assinatura_condominio s
       join condomifacil.preco_plano pp on pp.id = s.preco_plano_id
       join condomifacil.plano p on p.id = pp.plano_id
@@ -121,17 +114,10 @@ async function estado(c: string) {
   const [x] = await su`select modalidade_gestao as modalidade,
       (select administradora_id from condomifacil.administracao_condominio
         where condominio_id = c.id and fim is null) as administradora,
-      (select count(*)::int from condomifacil.autorizacao_suporte
-        where condominio_id = c.id and fim is null) as autorizacoes,
-      (select count(*)::int from condomifacil.acesso_suporte
-        where condominio_id = c.id and encerrado_em is null) as acessos,
       (select count(*)::int from condomifacil.transicao_gestao where condominio_id = c.id)
         as transicoes
     from condomifacil.condominio c where id = ${c}`;
-  const dados = x as Record<
-    'modalidade' | 'administradora' | 'autorizacoes' | 'acessos' | 'transicoes',
-    unknown
-  >;
+  const dados = x as Record<'modalidade' | 'administradora' | 'transicoes', unknown>;
   return { ...dados, assinaturas: await assinaturas(c) };
 }
 /** Recusada: código do contrato e nada muda. */
@@ -145,52 +131,28 @@ async function recusa(c: string, pedido: () => Promise<request.Response>) {
 describe('transição', () => {
   test.each<[Modalidade, Modalidade]>([
     [COM, AUTO],
-    [COM, SUP],
     [COM, COM],
     [AUTO, COM],
-    [AUTO, SUP],
-    [SUP, COM],
-    [SUP, AUTO],
   ])('%s -> %s', async (de, para) => {
     const c = await criar(de);
     await sindico(c);
-    if (de === SUP) {
-      // Uma já começada, com acesso aberto, e uma futura, que só é cancelada.
-      const atual = await suporte();
-      await ok(conceder(atual.p, c));
-      await ok(abrir(atual.p, c));
-      await ok(conceder((await suporte()).p, c, { inicio: '2099-01-01T00:00:00Z' }));
-    }
-    const antes = await vigente(c);
+    const antes = await assinaturas(c);
     const r = await ok(transicionar(c, entrada(para)));
-    const mudaPlano = (de === SUP) !== (para === SUP);
     expect(r).toMatchObject({
       condominio_id: c,
       modalidade_anterior: de,
       modalidade_gestao: para,
       administradora_id: para === COM ? b.id : null,
-      plano: { codigo: plano(para) },
     });
-    const depois = await estado(c);
-    expect(depois).toMatchObject({
+    expect(r).not.toHaveProperty('plano');
+    expect(r).not.toHaveProperty('comercial_vigente_desde');
+    // Plano e preço não mudam: a assinatura é a mesma.
+    expect(await estado(c)).toEqual({
       modalidade: para,
       administradora: para === COM ? b.id : null,
-      autorizacoes: 0,
-      acessos: 0,
       transicoes: 1,
+      assinaturas: antes,
     });
-    if (!mudaPlano) {
-      expect(r.comercial_vigente_desde).toBeNull();
-      expect(depois.assinaturas).toEqual([expect.objectContaining({ inicio: antes.inicio })]);
-      expect(depois.assinaturas[0]!.aberta).toBe(true);
-    } else {
-      const inicio = new Date(r.comercial_vigente_desde);
-      expect(inicio.getTime()).toBeGreaterThan(Date.now());
-      expect(depois.assinaturas).toMatchObject([
-        { plano: plano(de), vigente: true, aberta: false, fim: inicio },
-        { plano: plano(para), vigente: false, aberta: true, inicio, dia: antes.dia },
-      ]);
-    }
     const [linha] = await auditoria(c).then((l) =>
       l.filter((x) => x.acao === 'condominio.transicionar_gestao'),
     );
@@ -207,11 +169,9 @@ describe('transição', () => {
   test('cada recusa com o código do contrato, sem efeito parcial', async () => {
     const c = await criar(COM);
     const auto = await criar(AUTO);
-    const sup = await criar(SUP);
     for (const [alvo, corpo] of [
       [c, entrada(COM, { administradora_id: a.id })],
       [auto, entrada(AUTO)],
-      [sup, entrada(SUP)],
     ] as const) {
       expect(codigo(await recusa(alvo, () => transicionar(alvo, corpo)))).toEqual([
         409,
@@ -239,6 +199,8 @@ describe('transição', () => {
       {},
       entrada(AUTO, { autoridade_solicitante: 'morador' }),
       entrada(AUTO, { representacao_verificada: 'outra' }),
+      entrada(AUTO, { representacao_verificada: 'contrato_gestao_suporte' }),
+      { ...entrada(AUTO), modalidade_gestao: 'gestao_suporte' },
       entrada(AUTO, { extra: 1 }),
       entrada(COM, { administradora_id: 'x' }),
     ]) {
@@ -253,7 +215,7 @@ describe('transição', () => {
     ]);
     const nada = randomUUID();
     expect((await transicionar(nada, entrada(AUTO))).status).toBe(404);
-    expect((await assinar(nada, null, null)).status).toBe(404);
+    expect((await assinar(nada, null)).status).toBe(404);
   });
 
   test('condomínio antigo: sem modalidade dá 404; sem assinatura ganha a primeira', async () => {
@@ -269,24 +231,23 @@ describe('transição', () => {
         add constraint condominio_modalidade_obrigatoria
           check (modalidade_gestao is not null) not valid`);
     });
-    expect((await transicionar(semModalidade, entrada(SUP))).status).toBe(404);
-    expect((await assinar(semModalidade, null, null)).status).toBe(404);
+    expect((await transicionar(semModalidade, entrada(AUTO))).status).toBe(404);
+    expect((await assinar(semModalidade, null)).status).toBe(404);
 
-    for (const [para, codigoDoPlano] of [
-      [COM, 'essencial'],
-      [SUP, 'gestao_suporte'],
+    for (const [de, para] of [
+      [AUTO, COM],
+      [COM, AUTO],
     ] as const) {
-      const c = await criar(AUTO);
+      const c = await criar(de);
+      await sindico(c);
       await su`delete from condomifacil.assinatura_condominio where condominio_id = ${c}`;
-      expect((await recusa(c, () => assinar(c, null, null))).status).toBe(404);
-      const r = await ok(transicionar(c, entrada(para)));
+      expect((await recusa(c, () => assinar(c, null))).status).toBe(404);
+      await ok(transicionar(c, entrada(para)));
       const [{ dia }] = (await su`select least(28, extract(day from now()
         at time zone 'America/Sao_Paulo'))::int as dia`) as unknown as [{ dia: number }];
       const [s, ...resto] = await assinaturas(c);
       expect(resto).toEqual([]);
-      expect(s).toMatchObject({ plano: codigoDoPlano, dia, aberta: true });
-      expect(s!.vigente).toBe(para === COM);
-      expect(r.comercial_vigente_desde === null).toBe(para === COM);
+      expect(s).toMatchObject({ plano: 'essencial', dia, aberta: true, vigente: true });
     }
   });
 
@@ -296,39 +257,23 @@ describe('transição', () => {
     [31, 31],
     [600, 301],
     [601, 601],
-  ])('%i unidades: faixa que começa em %i', async (n, faixa) => {
+  ])('%i unidades, sem assinatura: faixa que começa em %i', async (n, faixa) => {
     const c = await criar(COM);
+    await su`delete from condomifacil.assinatura_condominio where condominio_id = ${c}`;
     await unidades(c, n);
-    await ok(transicionar(c, entrada(SUP)));
-    expect(await agendada(c)).toMatchObject({ faixa, valor: null, franquia: null });
+    await ok(transicionar(c, entrada(COM)));
+    expect(await vigente(c)).toMatchObject({ faixa, valor: null });
   });
 
-  test('desfeita antes do ciclo: a agendada é trocada, a vigente não muda', async () => {
-    const c = await criar(SUP);
+  test('não toca na assinatura agendada por ajuste', async () => {
+    const c = await criar(COM);
     await sindico(c);
     await unidades(c, 601);
-    await ok(assinar(c, 500000, 60), 200);
-    const negociada = (await agendada(c))!;
-    const ida = await ok(transicionar(c, entrada(AUTO)));
-    // A agendada por ajuste é trocada na mesma data.
-    expect(new Date(ida.comercial_vigente_desde)).toEqual(negociada.inicio);
-    const atual = await vigente(c);
-    const volta = await ok(transicionar(c, entrada(SUP)));
-    expect(volta.comercial_vigente_desde).toBe(ida.comercial_vigente_desde);
-    const todas = await assinaturas(c);
-    expect(await vigente(c)).toEqual(atual);
-    expect(
-      todas
-        .filter((s) => s.cancelada)
-        .map((s) => s.plano)
-        .sort(),
-    ).toEqual(['essencial', 'gestao_suporte']);
-    expect(await agendada(c)).toMatchObject({
-      plano: 'gestao_suporte',
-      inicio: negociada.inicio,
-      valor: null,
-      franquia: null,
-    });
+    await ok(assinar(c, 500000), 200);
+    const antes = await assinaturas(c);
+    await ok(transicionar(c, entrada(AUTO)));
+    expect(await assinaturas(c)).toEqual(antes);
+    expect(await agendada(c)).toMatchObject({ valor: 500000 });
   });
 });
 
@@ -350,22 +295,6 @@ describe('acesso na requisição seguinte', () => {
     expect(await nova.acessar()).toEqual([200, undefined]);
   });
 
-  test('o suporte com acesso aberto perde', async () => {
-    const c = await criar(SUP);
-    await sindico(c);
-    const s = await suporte();
-    await ok(conceder(s.p, c));
-    const acesso = (await ok(abrir(s.p, c))).id as string;
-    await provarRevogacao(() => ok(transicionar(c, entrada(AUTO))), canal(s.p, c, MANDATOS));
-    const r = await op(
-      'EncerrarContextoDeSuporte',
-      s.p,
-      'post',
-      `${ACESSOS}/${acesso}/encerramento`,
-    );
-    expect(codigo(r)).toEqual([409, 'ACESSO_ESTADO_INVALIDO']);
-  });
-
   test('o síndico ganha a autogestão ao entrar e perde ao sair', async () => {
     const c = await criar(COM);
     const p = await sindico(c);
@@ -379,46 +308,36 @@ describe('acesso na requisição seguinte', () => {
 });
 
 describe('assinatura', () => {
-  test('aceita, remove e recusa conforme faixa e plano', async () => {
-    const c = await criar(SUP);
+  test('aceita, remove e recusa conforme a faixa', async () => {
+    const c = await criar(AUTO);
     await unidades(c, 600);
-    for (const [valor, franquia, campo] of [
-      [100, null, 'valor_negociado_centavos'],
-      [null, 10, 'franquia_negociada'],
-    ] as const) {
-      const r = await recusa(c, () => assinar(c, valor, franquia));
-      expect([r.status, campos(r)]).toEqual([400, [campo]]);
-    }
+    const r600 = await recusa(c, () => assinar(c, 100));
+    expect([r600.status, campos(r600)]).toEqual([400, ['valor_negociado_centavos']]);
     // Remover é sempre aceito.
-    await ok(assinar(c, null, null), 200);
+    await ok(assinar(c, null), 200);
     await su`insert into condomifacil.unidade (condominio_id, identificacao)
       values (${c}, 'extra')`;
-    for (const [valor, franquia] of [
-      [0, null],
-      [-1, null],
-      [1e30, null],
-      [null, 0],
-      [null, 3_000_000_000],
-    ] as const) {
-      expect((await recusa(c, () => assinar(c, valor, franquia))).status).toBe(400);
+    for (const valor of [0, -1, 1e30]) {
+      expect((await recusa(c, () => assinar(c, valor))).status).toBe(400);
     }
-    const semCampo = await recusa(c, () =>
-      op('AlterarAssinatura', admin, 'put', `${CONDOMINIOS}/${c}/assinatura`, {}),
-    );
-    expect(semCampo.status).toBe(400);
+    for (const corpo of [{}, { valor_negociado_centavos: null, franquia_negociada: null }]) {
+      const r = await recusa(c, () =>
+        op('AlterarAssinatura', admin, 'put', `${CONDOMINIOS}/${c}/assinatura`, corpo),
+      );
+      expect(r.status).toBe(400);
+    }
 
     const antes = await vigente(c);
-    const r = await ok(assinar(c, 120000, 40), 200);
+    const r = await ok(assinar(c, 120000), 200);
     expect(r).toMatchObject({
       condominio_id: c,
-      plano: { codigo: 'gestao_suporte' },
+      plano: { codigo: 'essencial' },
       ciclo_dia: antes.dia,
       valor_negociado_centavos: 120000,
-      franquia_negociada: 40,
     });
     const inicio = new Date(r.efetiva_a_partir_de);
     expect(await vigente(c)).toMatchObject({ fim: inicio, valor: null, faixa: antes.faixa });
-    expect(await agendada(c)).toMatchObject({ inicio, valor: 120000, franquia: 40, faixa: 1 });
+    expect(await agendada(c)).toMatchObject({ inicio, valor: 120000, faixa: 1 });
     const id = (
       await su`select id from condomifacil.assinatura_condominio
       where condominio_id = ${c} and fim is null`
@@ -426,29 +345,13 @@ describe('assinatura', () => {
     const [linha] = await auditoria(id);
     expect(linha).toMatchObject({
       acao: 'assinatura.alterar',
-      depois: { condominio_id: c, valor_negociado_centavos: 120000, franquia_negociada: 40 },
+      depois: { condominio_id: c, valor_negociado_centavos: 120000 },
     });
 
     // Outro ajuste recai sobre a agendada: mesma data.
-    const outro = await ok(assinar(c, null, null), 200);
+    const outro = await ok(assinar(c, null), 200);
     expect(outro.efetiva_a_partir_de).toBe(r.efetiva_a_partir_de);
-    expect(await agendada(c)).toMatchObject({ inicio, valor: null, franquia: null });
-  });
-
-  test('sobre a agendada por transição, sem perder a troca de plano', async () => {
-    const c = await criar(SUP);
-    await sindico(c);
-    await unidades(c, 601);
-    const t = await ok(transicionar(c, entrada(AUTO)));
-    const franquia = await recusa(c, () => assinar(c, null, 20));
-    expect([franquia.status, campos(franquia)]).toEqual([400, ['franquia_negociada']]);
-    const r = await ok(assinar(c, 90000, null), 200);
-    expect(r).toMatchObject({
-      plano: { codigo: 'essencial' },
-      efetiva_a_partir_de: t.comercial_vigente_desde,
-    });
-    expect(await vigente(c)).toMatchObject({ plano: 'gestao_suporte', aberta: false });
-    expect(await agendada(c)).toMatchObject({ plano: 'essencial', valor: 90000 });
+    expect(await agendada(c)).toMatchObject({ inicio, valor: null });
   });
 });
 
@@ -520,22 +423,13 @@ describe('concorrência', () => {
     expect(esperou, 'o pedido não esperou a trava').toBe(true);
     return r;
   }
-  const travaDoSuporte = (tx: TransactionSql, c: string) =>
-    tx`select pg_advisory_xact_lock(hashtextextended(${`suporte:${c}`}, 0))`;
-
   // Os mesmos comandos que a API executa, pela outra conexão.
   async function transicaoPorFora(tx: TransactionSql, c: string, de: Modalidade, para: Modalidade) {
-    await travaDoSuporte(tx, c);
-    const muda = (de === SUP) !== (para === SUP);
-    const [{ ciclo }] = (await tx`select coalesce((select inicio
-        from condomifacil.assinatura_condominio
-        where condominio_id = ${c} and fim is null and inicio > now()),
-        '2900-01-10T03:00:00Z') as ciclo`) as unknown as [{ ciclo: Date }];
     await tx`insert into condomifacil.transicao_gestao (condominio_id, modalidade_anterior,
         modalidade_nova, administradora_id, autoridade_solicitante, representacao_verificada,
-        comercial_vigente_desde, registrado_por_id)
+        registrado_por_id)
       values (${c}, ${de}, ${para}, ${para === COM ? b.id : null}, 'sindico', 'mandato_vigente',
-        ${muda ? ciclo : null}, ${admin.id})`;
+        ${admin.id})`;
     await tx`update condomifacil.condominio set modalidade_gestao = ${para} where id = ${c}`;
     await tx`update condomifacil.administracao_condominio set fim = now()
       where condominio_id = ${c} and fim is null`;
@@ -543,11 +437,8 @@ describe('concorrência', () => {
       await tx`insert into condomifacil.administracao_condominio
         (condominio_id, administradora_id, inicio) values (${c}, ${b.id}, now())`;
     }
-    await tx`update condomifacil.autorizacao_suporte set fim = now()
-      where condominio_id = ${c} and fim is null`;
-    if (muda) await ajustePorFora(tx, c, plano(para), ciclo);
   }
-  async function ajustePorFora(tx: TransactionSql, c: string, codigoDoPlano: string, ciclo: Date) {
+  async function ajustePorFora(tx: TransactionSql, c: string, ciclo: Date) {
     await tx`select from condomifacil.condominio where id = ${c} for no key update`;
     await tx`update condomifacil.assinatura_condominio
       set fim = case when inicio > now() then inicio else ${ciclo} end
@@ -558,121 +449,60 @@ describe('concorrência', () => {
         (select ciclo_dia from condomifacil.assinatura_condominio
          where condominio_id = ${c} limit 1) from condomifacil.preco_plano pp
       join condomifacil.plano p on p.id = pp.plano_id
-      where p.codigo = ${codigoDoPlano} and pp.unidades_de = 1`;
+      where p.codigo = 'essencial' and pp.unidades_de = 1`;
   }
   const CICLO = new Date('2900-01-10T03:00:00Z');
 
   test('duas transições iguais: uma vence', async () => {
     for (let rodada = 0; rodada < 3; rodada++) {
       const c = await criar(COM);
-      const r = await Promise.all([1, 2].map(() => transicionar(c, entrada(SUP))));
+      await sindico(c);
+      const r = await Promise.all([1, 2].map(() => transicionar(c, entrada(AUTO))));
       expect(r.map((x) => x.status).sort()).toEqual([201, 409]);
       expect(r.find((x) => x.status === 409)!.body.codigo).toBe('MODALIDADE_JA_VIGENTE');
       expect((await estado(c)).transicoes).toBe(1);
     }
     const c = await criar(COM);
+    await sindico(c);
     const r = await durante(
-      (tx) => transicaoPorFora(tx, c, COM, SUP),
-      () => transicionar(c, entrada(SUP)),
+      (tx) => transicaoPorFora(tx, c, COM, AUTO),
+      () => transicionar(c, entrada(AUTO)),
     );
     expect(codigo(r)).toEqual([409, 'MODALIDADE_JA_VIGENTE']);
   });
 
-  async function autorizado() {
-    const c = await criar(SUP);
-    await sindico(c);
-    const s = await suporte();
-    const autorizacao = (await ok(conceder(s.p, c))).id as string;
-    await token(s.p);
-    return { c, s, autorizacao };
-  }
-
-  test('o acesso abre primeiro: a transição espera e o encerra', async () => {
-    const { c, autorizacao } = await autorizado();
-    const r = await durante(
-      async (tx) => {
-        await travaDoSuporte(tx, c);
-        await tx`insert into condomifacil.acesso_suporte (condominio_id, autorizacao_id, finalidade)
-          values (${c}, ${autorizacao}, 'Atendimento fictício')`;
-      },
-      () => transicionar(c.toUpperCase(), entrada(AUTO)),
-    );
-    expect(r.status, JSON.stringify(r.body)).toBe(201);
-    expect(await estado(c)).toMatchObject({ autorizacoes: 0, acessos: 0 });
-  });
-
-  test('a transição vem primeiro: abrir acesso é negado', async () => {
-    const { c, s } = await autorizado();
-    const r = await durante(
-      (tx) => transicaoPorFora(tx, c, SUP, AUTO),
-      () => abrir(s.p, c),
-    );
-    expect(codigo(r)).toEqual([422, 'SUPORTE_SEM_AUTORIZACAO']);
-    expect((await estado(c)).acessos).toBe(0);
-  });
-
-  test('a concessão vem primeiro: a transição a encerra', async () => {
-    const c = await criar(SUP);
-    await sindico(c);
-    const s = await suporte();
-    const r = await durante(
-      async (tx) => {
-        await travaDoSuporte(tx, c);
-        await tx`insert into condomifacil.autorizacao_suporte
-            (condominio_id, usuario_id, atribuicao_plataforma_id, inicio, concedido_por_id)
-          values (${c}, ${s.p.id}, ${s.atribuicao}, now(), ${admin.id})`;
-      },
-      () => transicionar(c, entrada(AUTO)),
-    );
-    expect(r.status, JSON.stringify(r.body)).toBe(201);
-    expect((await estado(c)).autorizacoes).toBe(0);
-  });
-
-  test('a transição vem primeiro: conceder é recusado', async () => {
-    const c = await criar(SUP);
-    await sindico(c);
-    const s = await suporte();
-    const r = await durante(
-      (tx) => transicaoPorFora(tx, c, SUP, AUTO),
-      () => conceder(s.p, c),
-    );
-    expect(codigo(r)).toEqual([422, 'CONDOMINIO_FORA_DO_PLANO_GESTAO_SUPORTE']);
-    expect((await estado(c)).autorizacoes).toBe(0);
-  });
-
-  test('a transição vem primeiro: o ajuste recai sobre a agendada dela', async () => {
-    const c = await criar(SUP);
+  test('a transição vem primeiro: o ajuste espera e agenda no ciclo seguinte', async () => {
+    const c = await criar(COM);
     await sindico(c);
     const r = await durante(
-      (tx) => transicaoPorFora(tx, c, SUP, AUTO),
-      () => assinar(c, null, null),
+      (tx) => transicaoPorFora(tx, c, COM, AUTO),
+      () => assinar(c, null),
     );
     expect(r.status, JSON.stringify(r.body)).toBe(200);
-    expect(r.body).toMatchObject({ plano: { codigo: 'essencial' } });
-    expect(new Date(r.body.efetiva_a_partir_de)).toEqual(CICLO);
+    expect(await agendada(c)).toMatchObject({ inicio: new Date(r.body.efetiva_a_partir_de) });
+    expect(await estado(c)).toMatchObject({ modalidade: AUTO, transicoes: 1 });
   });
 
-  test('o ajuste vem primeiro: a transição troca a agendada dele', async () => {
-    const c = await criar(SUP);
+  test('o ajuste vem primeiro: a transição espera e preserva a agendada', async () => {
+    const c = await criar(COM);
     await sindico(c);
     const r = await durante(
-      (tx) => ajustePorFora(tx, c, 'gestao_suporte', CICLO),
+      (tx) => ajustePorFora(tx, c, CICLO),
       () => transicionar(c, entrada(AUTO)),
     );
     expect(r.status, JSON.stringify(r.body)).toBe(201);
-    expect(new Date(r.body.comercial_vigente_desde)).toEqual(CICLO);
-    expect(await agendada(c)).toMatchObject({ plano: 'essencial' });
+    expect(await agendada(c)).toMatchObject({ plano: 'essencial', inicio: CICLO });
   });
 
   test('dois ajustes: os dois valem, um de cada vez', async () => {
-    const c = await criar(SUP);
+    const c = await criar(AUTO);
     const r = await durante(
-      (tx) => ajustePorFora(tx, c, 'gestao_suporte', CICLO),
-      () => assinar(c, null, null),
+      (tx) => ajustePorFora(tx, c, CICLO),
+      () => assinar(c, null),
     );
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(new Date(r.body.efetiva_a_partir_de)).toEqual(CICLO);
-    const dois = await Promise.all([assinar(c, null, null), assinar(c, null, null)]);
+    const dois = await Promise.all([assinar(c, null), assinar(c, null)]);
     expect(dois.map((x) => x.status)).toEqual([200, 200]);
   });
 

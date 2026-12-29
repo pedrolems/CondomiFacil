@@ -97,8 +97,7 @@ export const esquemaPlataforma = {
       "description": "Forma de gestão do condomínio (RN-CD-06, RN-PL-08, RN-PL-09; códigos Proposta, C21-16).",
       "enum": [
         "com_administradora",
-        "autogestao_essencial",
-        "gestao_suporte"
+        "autogestao_essencial"
       ]
     },
     "Paginacao": {
@@ -189,7 +188,6 @@ export const esquemaPlataforma = {
       "required": [
         "nome",
         "documento",
-        "plano_codigo",
         "modalidade_gestao"
       ],
       "properties": {
@@ -219,16 +217,6 @@ export const esquemaPlataforma = {
             "America/Sao_Paulo"
           ]
         },
-        "plano_codigo": {
-          "type": "string",
-          "enum": [
-            "essencial",
-            "gestao_suporte"
-          ],
-          "examples": [
-            "essencial"
-          ]
-        },
         "ciclo_dia": {
           "type": "integer",
           "minimum": 1,
@@ -248,12 +236,6 @@ export const esquemaPlataforma = {
             }
           ],
           "description": "Só acima de 600 unidades (sob consulta)."
-        },
-        "franquia_negociada": {
-          "type": [
-            "integer",
-            "null"
-          ]
         },
         "modalidade_gestao": {
           "$ref": "#/$defs/ModalidadeGestao"
@@ -318,8 +300,7 @@ export const esquemaPlataforma = {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "valor_negociado_centavos",
-        "franquia_negociada"
+        "valor_negociado_centavos"
       ],
       "properties": {
         "valor_negociado_centavos": {
@@ -330,12 +311,6 @@ export const esquemaPlataforma = {
             {
               "type": "null"
             }
-          ]
-        },
-        "franquia_negociada": {
-          "type": [
-            "integer",
-            "null"
           ]
         }
       }
@@ -362,13 +337,13 @@ export const esquemaPlataforma = {
             "codigo": {
               "type": "string",
               "examples": [
-                "gestao_suporte"
+                "essencial"
               ]
             },
             "nome": {
               "type": "string",
               "examples": [
-                "Gestão + Suporte"
+                "Essencial"
               ]
             }
           }
@@ -388,7 +363,7 @@ export const esquemaPlataforma = {
               "$ref": "#/$defs/DataHora"
             }
           ],
-          "description": "Início do ciclo seguinte (RN-PL-01, RN-PL-06)."
+          "description": "Início do ciclo seguinte (RN-PL-01)."
         },
         "valor_negociado_centavos": {
           "oneOf": [
@@ -399,12 +374,6 @@ export const esquemaPlataforma = {
               "type": "null"
             }
           ]
-        },
-        "franquia_negociada": {
-          "type": [
-            "integer",
-            "null"
-          ]
         }
       }
     },
@@ -414,171 +383,6 @@ export const esquemaPlataforma = {
       "description": "Data e hora em ISO 8601 com deslocamento de fuso (Proposta).",
       "examples": [
         "2026-11-10T14:30:00-03:00"
-      ]
-    },
-    "AutorizacaoSuportePlataforma": {
-      "type": "object",
-      "required": [
-        "id",
-        "usuario",
-        "condominio_id",
-        "inicio",
-        "concedido_por"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/Uuid"
-        },
-        "usuario": {
-          "type": "object",
-          "required": [
-            "id",
-            "nome"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "#/$defs/Uuid"
-            },
-            "nome": {
-              "type": "string",
-              "examples": [
-                "Rita Campos"
-              ]
-            }
-          }
-        },
-        "condominio_id": {
-          "$ref": "#/$defs/Uuid"
-        },
-        "inicio": {
-          "$ref": "#/$defs/DataHora"
-        },
-        "fim": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/DataHora"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "concedido_por": {
-          "type": "object",
-          "required": [
-            "nome"
-          ],
-          "properties": {
-            "nome": {
-              "type": "string",
-              "examples": [
-                "Admin da Plataforma"
-              ]
-            }
-          }
-        }
-      }
-    },
-    "AutorizacaoSuporteEntradaPlataforma": {
-      "type": "object",
-      "required": [
-        "email",
-        "condominio_id"
-      ],
-      "properties": {
-        "email": {
-          "type": "string",
-          "format": "email",
-          "maxLength": 254,
-          "examples": [
-            "rita.campos@exemplo.com.br"
-          ]
-        },
-        "condominio_id": {
-          "$ref": "#/$defs/Uuid"
-        },
-        "inicio": {
-          "$ref": "#/$defs/DataHora"
-        }
-      },
-      "additionalProperties": false
-    },
-    "AbrirContextoSuporteEntradaPlataforma": {
-      "type": "object",
-      "required": [
-        "finalidade"
-      ],
-      "properties": {
-        "finalidade": {
-          "type": "string",
-          "description": "Motivo do acesso, registrado (SEG-13).",
-          "examples": [
-            "Atender solicitação de cadastro de moradores."
-          ],
-          "minLength": 1,
-          "maxLength": 500
-        }
-      }
-    },
-    "AcessoSuportePlataforma": {
-      "type": "object",
-      "description": "Registro do acesso. Nunca guarda conteúdo de reclamação nem de score (MER/DER 4.3).",
-      "required": [
-        "id",
-        "autorizacao_id",
-        "condominio_id",
-        "iniciado_em",
-        "finalidade"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/Uuid"
-        },
-        "autorizacao_id": {
-          "$ref": "#/$defs/Uuid"
-        },
-        "condominio_id": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/Uuid"
-            }
-          ],
-          "description": "Use este valor em `X-Condominio-Id` nas rotas de `/v1/administradora/*`."
-        },
-        "iniciado_em": {
-          "$ref": "#/$defs/DataHora"
-        },
-        "encerrado_em": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/DataHora"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "finalidade": {
-          "type": "string",
-          "examples": [
-            "Atender solicitação de cadastro de moradores."
-          ]
-        },
-        "recurso_acessado": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Tela ou recurso acessado, preenchido pelo servidor (arquitetura 4.4)."
-        }
-      }
-    },
-    "Data": {
-      "type": "string",
-      "format": "date",
-      "description": "Data em ISO 8601, sem hora (`aaaa-mm-dd`). Nos textos de interface vale dd/mm/aaaa.",
-      "examples": [
-        "2026-11-10"
       ]
     },
     "AdministradoraPlataforma": {
@@ -754,8 +558,7 @@ export const esquemaPlataforma = {
           "enum": [
             "mandato_vigente",
             "habilitacao_aprovada",
-            "contrato_administracao",
-            "contrato_gestao_suporte"
+            "contrato_administracao"
           ],
           "description": "Como se verificou a representação de quem assume (lista: decisão de Pedro de 28/12/2026)."
         }
@@ -763,16 +566,14 @@ export const esquemaPlataforma = {
     },
     "TransicaoPlataforma": {
       "type": "object",
-      "description": "`acesso_vigente_desde` é a efetivação; `comercial_vigente_desde`, o início do ciclo seguinte, quando mudam plano e preço (RN-PL-06), ou nulo quando só a administradora muda.",
+      "description": "`acesso_vigente_desde` é a efetivação; o plano e o preço não mudam na transição.",
       "required": [
         "id",
         "condominio_id",
         "modalidade_anterior",
         "modalidade_gestao",
         "administradora_id",
-        "plano",
-        "acesso_vigente_desde",
-        "comercial_vigente_desde"
+        "acesso_vigente_desde"
       ],
       "properties": {
         "id": {
@@ -797,37 +598,8 @@ export const esquemaPlataforma = {
             }
           ]
         },
-        "plano": {
-          "type": "object",
-          "required": [
-            "codigo",
-            "nome"
-          ],
-          "properties": {
-            "codigo": {
-              "type": "string",
-              "enum": [
-                "essencial",
-                "gestao_suporte"
-              ]
-            },
-            "nome": {
-              "type": "string"
-            }
-          }
-        },
         "acesso_vigente_desde": {
           "$ref": "#/$defs/DataHora"
-        },
-        "comercial_vigente_desde": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/DataHora"
-            },
-            {
-              "type": "null"
-            }
-          ]
         }
       }
     },
@@ -1085,6 +857,14 @@ export const esquemaPlataforma = {
           ]
         }
       }
+    },
+    "Data": {
+      "type": "string",
+      "format": "date",
+      "description": "Data em ISO 8601, sem hora (`aaaa-mm-dd`). Nos textos de interface vale dd/mm/aaaa.",
+      "examples": [
+        "2026-11-10"
+      ]
     },
     "UnidadeVerificacaoPlataforma": {
       "type": "object",
@@ -1452,218 +1232,6 @@ export const esquemaPlataforma = {
       "$ref": "#/$defs/Erro"
     },
     "res_plataformaAlterarAssinatura_503": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAutorizacoesDeSuporte_200": {
-      "type": "object",
-      "required": [
-        "dados",
-        "paginacao"
-      ],
-      "properties": {
-        "dados": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/AutorizacaoSuportePlataforma"
-          }
-        },
-        "paginacao": {
-          "$ref": "#/$defs/Paginacao"
-        }
-      }
-    },
-    "res_plataformaListarAutorizacoesDeSuporte_400": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAutorizacoesDeSuporte_401": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAutorizacoesDeSuporte_403": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAutorizacoesDeSuporte_426": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAutorizacoesDeSuporte_429": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAutorizacoesDeSuporte_500": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAutorizacoesDeSuporte_503": {
-      "$ref": "#/$defs/Erro"
-    },
-    "req_plataformaConcederAcessoDeSuporte": {
-      "$ref": "#/$defs/AutorizacaoSuporteEntradaPlataforma"
-    },
-    "res_plataformaConcederAcessoDeSuporte_201": {
-      "$ref": "#/$defs/AutorizacaoSuportePlataforma"
-    },
-    "res_plataformaConcederAcessoDeSuporte_400": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaConcederAcessoDeSuporte_401": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaConcederAcessoDeSuporte_403": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaConcederAcessoDeSuporte_409": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaConcederAcessoDeSuporte_422": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaConcederAcessoDeSuporte_426": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaConcederAcessoDeSuporte_429": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaConcederAcessoDeSuporte_500": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaConcederAcessoDeSuporte_503": {
-      "$ref": "#/$defs/Erro"
-    },
-    "req_plataformaEncerrarAcessoDeSuporte": {
-      "type": "object",
-      "properties": {
-        "fim": {
-          "$ref": "#/$defs/DataHora"
-        }
-      }
-    },
-    "res_plataformaEncerrarAcessoDeSuporte_200": {
-      "$ref": "#/$defs/AutorizacaoSuportePlataforma"
-    },
-    "res_plataformaEncerrarAcessoDeSuporte_400": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarAcessoDeSuporte_401": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarAcessoDeSuporte_403": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarAcessoDeSuporte_404": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarAcessoDeSuporte_409": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarAcessoDeSuporte_426": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarAcessoDeSuporte_429": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarAcessoDeSuporte_500": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarAcessoDeSuporte_503": {
-      "$ref": "#/$defs/Erro"
-    },
-    "req_plataformaAbrirContextoDeSuporte": {
-      "$ref": "#/$defs/AbrirContextoSuporteEntradaPlataforma"
-    },
-    "res_plataformaAbrirContextoDeSuporte_201": {
-      "$ref": "#/$defs/AcessoSuportePlataforma"
-    },
-    "res_plataformaAbrirContextoDeSuporte_400": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaAbrirContextoDeSuporte_401": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaAbrirContextoDeSuporte_403": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaAbrirContextoDeSuporte_404": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaAbrirContextoDeSuporte_409": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaAbrirContextoDeSuporte_422": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaAbrirContextoDeSuporte_426": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaAbrirContextoDeSuporte_429": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaAbrirContextoDeSuporte_500": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaAbrirContextoDeSuporte_503": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarContextoDeSuporte_200": {
-      "$ref": "#/$defs/AcessoSuportePlataforma"
-    },
-    "res_plataformaEncerrarContextoDeSuporte_401": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarContextoDeSuporte_403": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarContextoDeSuporte_404": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarContextoDeSuporte_409": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarContextoDeSuporte_426": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarContextoDeSuporte_429": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarContextoDeSuporte_500": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaEncerrarContextoDeSuporte_503": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAcessosDeSuporte_200": {
-      "type": "object",
-      "required": [
-        "dados",
-        "paginacao"
-      ],
-      "properties": {
-        "dados": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/AcessoSuportePlataforma"
-          }
-        },
-        "paginacao": {
-          "$ref": "#/$defs/Paginacao"
-        }
-      }
-    },
-    "res_plataformaListarAcessosDeSuporte_400": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAcessosDeSuporte_401": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAcessosDeSuporte_403": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAcessosDeSuporte_426": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAcessosDeSuporte_429": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAcessosDeSuporte_500": {
-      "$ref": "#/$defs/Erro"
-    },
-    "res_plataformaListarAcessosDeSuporte_503": {
       "$ref": "#/$defs/Erro"
     },
     "res_plataformaListarAdministradoras_200": {

@@ -34,13 +34,9 @@ beforeAll(async () => {
 afterAll(() => fechar());
 
 describe('condomínios', () => {
-  test('cadastra as três modalidades, com assinatura, administração e documento mascarado', async () => {
+  test('cadastra as duas modalidades, com assinatura, administração e documento mascarado', async () => {
     const adm = await novaAdministradora();
-    for (const modalidade of [
-      'com_administradora',
-      'autogestao_essencial',
-      'gestao_suporte',
-    ] as const) {
+    for (const modalidade of ['com_administradora', 'autogestao_essencial'] as const) {
       const entrada = entradaDeCondominio(
         modalidade,
         modalidade === 'com_administradora' ? { administradora_id: adm.id } : {},
@@ -52,10 +48,7 @@ describe('condomínios', () => {
         nome: entrada.nome,
         documento_mascarado: `**.***.***/${entrada.documento.slice(8, 12)}-**`,
         fuso_horario: 'America/Sao_Paulo',
-        plano:
-          modalidade === 'gestao_suporte'
-            ? { codigo: 'gestao_suporte', nome: 'Gestão + Suporte' }
-            : { codigo: 'essencial', nome: 'Essencial' },
+        plano: { codigo: 'essencial', nome: 'Essencial' },
         unidades_apuradas: 0,
         administradora_id: modalidade === 'com_administradora' ? adm.id : null,
         modalidade_gestao: modalidade,
@@ -80,7 +73,7 @@ describe('condomínios', () => {
         (await op('ObterCondominio', admin, 'get', `${CONDOMINIOS}/${r.body.id}`)).body,
       ).toEqual(r.body);
     }
-    const id = await novoCondominio('gestao_suporte', {
+    const id = await novoCondominio('autogestao_essencial', {
       ciclo_dia: 7,
       fuso_horario: 'America/Manaus',
     });
@@ -101,9 +94,9 @@ describe('condomínios', () => {
       'post',
       `${ADMINISTRADORAS}/${fechada.id}/encerramento`,
     );
-    const repetido = entradaDeCondominio('gestao_suporte');
+    const repetido = entradaDeCondominio('autogestao_essencial');
     expect((await cadastrar(repetido)).status).toBe(201);
-    const g = () => entradaDeCondominio('gestao_suporte');
+    const g = () => entradaDeCondominio('autogestao_essencial');
     const comAdm = (extra: object) => entradaDeCondominio('com_administradora', extra);
 
     for (const [entrada, campo] of [
@@ -116,7 +109,6 @@ describe('condomínios', () => {
       [{ ...g(), fuso_horario: '+03:00' }, 'fuso_horario'],
       [{ ...g(), fuso_horario: 'america/sao_paulo' }, 'fuso_horario'],
       [{ ...g(), valor_negociado_centavos: 100 }, 'valor_negociado_centavos'],
-      [{ ...g(), franquia_negociada: 5 }, 'franquia_negociada'],
       [comAdm({ administradora_id: randomUUID() }), 'administradora_id'],
     ] as const) {
       const r = await semGravar(() => cadastrar(entrada));
@@ -124,12 +116,6 @@ describe('condomínios', () => {
       expect(campos(r), campo).toContain(campo);
     }
     for (const [entrada, status, esperado] of [
-      [{ ...g(), plano_codigo: 'essencial' }, 422, 'PLANO_INCOERENTE_COM_MODALIDADE'],
-      [
-        comAdm({ plano_codigo: 'gestao_suporte', administradora_id: adm.id }),
-        422,
-        'PLANO_INCOERENTE_COM_MODALIDADE',
-      ],
       [comAdm({}), 422, 'ADMINISTRADORA_OBRIGATORIA'],
       [{ ...g(), administradora_id: adm.id }, 422, 'ADMINISTRADORA_NAO_PERMITIDA'],
       [comAdm({ administradora_id: fechada.id }), 409, 'ADMINISTRADORA_ESTADO_INVALIDO'],
@@ -142,9 +128,9 @@ describe('condomínios', () => {
   });
 
   test('atualiza nome, documento e fuso; omitido mantém; recusas não gravam', async () => {
-    const outro = entradaDeCondominio('gestao_suporte');
+    const outro = entradaDeCondominio('autogestao_essencial');
     await cadastrar(outro);
-    const id = await novoCondominio('gestao_suporte', { fuso_horario: 'America/Manaus' });
+    const id = await novoCondominio('autogestao_essencial', { fuso_horario: 'America/Manaus' });
     const rota = `${CONDOMINIOS}/${id}`;
     const antes = (await op('ObterCondominio', admin, 'get', rota)).body;
     const atualizar = (corpo: object, alvo = rota) =>
@@ -193,7 +179,7 @@ describe('condomínios', () => {
       await tx`alter table condomifacil.condominio drop constraint condominio_cnpj_obrigatorio,
         drop constraint condominio_modalidade_obrigatoria`;
       await tx`insert into condomifacil.condominio (id, nome, modalidade_gestao)
-        values (${semCnpj}, 'Antigo sem CNPJ', 'gestao_suporte')`;
+        values (${semCnpj}, 'Antigo sem CNPJ', 'autogestao_essencial')`;
       await tx`insert into condomifacil.condominio (id, nome) values (${semModalidade}, 'Antigo sem modalidade')`;
       await tx.unsafe(`alter table condomifacil.condominio
         add constraint condominio_cnpj_obrigatorio check (documento_protegido is not null
@@ -206,7 +192,7 @@ describe('condomínios', () => {
       expect.objectContaining({
         id: semCnpj,
         documento_mascarado: null,
-        plano: { codigo: 'gestao_suporte', nome: 'Gestão + Suporte' },
+        plano: { codigo: 'essencial', nome: 'Essencial' },
       }),
     ]);
     const atualizar = (id: string, corpo: object) =>
@@ -227,7 +213,7 @@ describe('condomínios', () => {
   test('lista com filtros, curingas como texto, ordem e cursor', async () => {
     const nomes = ['Zeta 100% A', 'Zeta 100_ B', 'Zeta 1000 C'];
     const ids: string[] = [];
-    for (const nome of nomes) ids.push(await novoCondominio('gestao_suporte', { nome }));
+    for (const nome of nomes) ids.push(await novoCondominio('autogestao_essencial', { nome }));
     const essencial = await novoCondominio('autogestao_essencial', { nome: 'Zeta Essencial' });
     const busca = async (q: string) =>
       (
@@ -244,11 +230,8 @@ describe('condomínios', () => {
     expect(
       await paginas('ListarCondominios', `${CONDOMINIOS}?busca=Zeta&ordenar=-nome`, 1),
     ).toEqual([...zeta].reverse());
-    const planos = await listar('ListarCondominios', `${CONDOMINIOS}?busca=Zeta&plano=essencial`);
-    expect(planos.dados.map((d) => d.id)).toEqual([essencial]);
 
     for (const [q, campo] of [
-      ['plano=outro', 'plano'],
       ['ordenar=id', 'ordenar'],
       ['busca=a&busca=b', 'busca'],
       ['limite=101', 'limite'],

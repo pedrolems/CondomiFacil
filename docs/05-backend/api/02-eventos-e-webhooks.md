@@ -159,9 +159,9 @@ Sem exemplo de corpo e sem transição de estado. Não são pedidos no webhook; 
 
 **Casos sem regra nos docs (lacuna, nenhuma regra inventada aqui):**
 
-- **Decisão de 12/11/2026 — reserva expirada/cancelada:** registrar recebimento real e pendência para administradora/suporte autorizado; sem recuperar horário, reativar reserva ou devolver automaticamente.
+- **Decisão de 12/11/2026 — reserva expirada/cancelada:** registrar recebimento real e pendência para administradora; sem recuperar horário, reativar reserva ou devolver automaticamente.
 - **Decisão de 12/11/2026 — Emitida paga após vencimento:** classificar Paga com atraso pelo vencimento e instante efetivo, mesmo antes da rotina 16; multa/juros conforme RN-FI-06/08, evitando dupla cobrança com Asaas na PoC.
-- **Decisão de 12/11/2026 — cobrança Cancelada:** registrar recebimento e pendência para administradora/suporte autorizado, sem reativação. Em acordo permanece V2.
+- **Decisão de 12/11/2026 — cobrança Cancelada:** registrar recebimento e pendência para administradora, sem reativação. Em acordo permanece V2.
 
 ## 7. Sequência do pagamento confirmado
 

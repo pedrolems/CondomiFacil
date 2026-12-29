@@ -11,6 +11,7 @@ import {
   moradores,
   plataforma,
   type Usuario,
+  usuario,
 } from '../../db/seeds/fixtures.js';
 import { abrirContexto, amb, BANCO_TESTE, disputar, resultado } from './apoio.js';
 
@@ -21,7 +22,8 @@ const [A, B, CORRIDA] = [cond('a'), cond('b'), cond('corrida')];
 const pessoas = moradores(CENARIO, A, { comBlocos: false });
 const morador = pessoas.usuarios[0]!;
 const P = plataforma(CENARIO, [A, B, CORRIDA]);
-const [admin, revisor, suporte] = P.usuarios as [Usuario, Usuario, Usuario];
+const [admin, revisor, equipe] = P.usuarios as [Usuario, Usuario, Usuario];
+const exAdmin = usuario(CENARIO, 'ex-admin');
 
 const verificacao = conectar(amb, 'app_verificacao', BANCO_TESTE);
 const app = conectar(amb, 'app_user', BANCO_TESTE);
@@ -30,7 +32,24 @@ beforeAll(async () => {
   await carregarCenario(amb, {
     cenario: CENARIO,
     condominios: [A, B, CORRIDA],
-    ...juntar([pessoas, P]),
+    ...juntar([
+      pessoas,
+      P,
+      {
+        usuarios: [exAdmin],
+        atribuicoesPlataforma: [
+          {
+            id: randomUUID(),
+            usuario_id: exAdmin.id,
+            papel: 'admin',
+            inicio: '2026-01-01T00:00:00Z',
+            fim: '2026-02-01T00:00:00Z',
+            concedente_usuario_id: admin.id,
+            concedida_em: '2026-01-01T00:00:00Z',
+          },
+        ],
+      },
+    ]),
   });
 });
 afterAll(() => Promise.all([verificacao.end(), app.end()]));
@@ -137,12 +156,12 @@ const estado = async (tx: Tx, id: string) =>
   )[0].estado;
 const ESTADO_INVALIDO = 'pedido_verificacao_estado';
 
-test('só Admin vigente: sem titular, com suporte ou morador nada aparece nem é gravado', async () => {
+test('só Admin vigente: sem titular, com ex-Admin, pessoa da administradora ou morador nada aparece nem é gravado', async () => {
   await desfeita(async (tx) => {
     const id = await registrar(tx);
     await anexarTodos(tx, id);
     await decidir(tx, id, admin, 'recusada');
-    for (const quem of [undefined, suporte, morador]) {
+    for (const quem of [undefined, exAdmin, equipe, morador]) {
       await como(tx, quem);
       for (const t of [
         'pedido_verificacao',
@@ -189,7 +208,7 @@ test('Admin: sem conteúdo de gestão, CNPJ nem nome de morador; audita só em n
     const ids = (await tx`select id from condomifacil.usuario`).map((u) => u.id);
     expect(ids).toEqual(expect.arrayContaining([admin.id, revisor.id]));
     expect(ids).not.toContain(morador.id);
-    expect(ids).not.toContain(suporte.id);
+    expect(ids).not.toContain(equipe.id);
     for (const c of [
       'select 1 from condomifacil.unidade',
       'select 1 from condomifacil.mandato',

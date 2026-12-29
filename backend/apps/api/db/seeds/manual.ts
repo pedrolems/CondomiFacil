@@ -1,6 +1,6 @@
 // Seed manual mínimo: três condomínios fictícios (RM-25) e os documentos globais fictícios com a
 // versão 1 publicada (RM-20), mais unidades, moradores, mandatos e
-// funcionários (RM-21), e a plataforma: dois Admins, Suporte, administradora e assinaturas (RM-22); o Beta não tem blocos e tem síndico profissional.
+// funcionários (RM-21), e a plataforma: dois Admins, administradora e assinaturas (RM-22); o Beta não tem blocos e tem síndico profissional.
 import {
   condominio,
   documento,
@@ -40,7 +40,7 @@ const BETA = condominio(CENARIO, 'beta', {
 const GAMA = condominio(CENARIO, 'gama', {
   nome: 'Condomínio Residencial Gama (fictício)',
   fuso_horario: 'America/Manaus',
-  modalidade_gestao: 'gestao_suporte',
+  modalidade_gestao: 'autogestao_essencial',
 });
 
 const MORADORES_ALFA = moradores(CENARIO, ALFA, { comBlocos: true });

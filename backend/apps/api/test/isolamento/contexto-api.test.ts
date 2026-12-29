@@ -52,12 +52,6 @@ class RotasDeTeste {
     return r.contexto;
   }
 
-  @Get('suporte')
-  @Exige({ papeis: ['suporte'] })
-  suporte() {
-    return {};
-  }
-
   @Get('admin-plataforma')
   @Exige({ papeis: ['admin_plataforma'] })
   adminPlataforma() {
@@ -573,11 +567,10 @@ describe('guards', () => {
     }
   });
 
-  test('suporte e admin da plataforma: ninguém passa', async () => {
+  test('admin da plataforma: ninguém passa', async () => {
     const g = await gestao('autogestao_essencial', ATIVA);
-    for (const rota of ['/teste/suporte', '/teste/admin-plataforma']) {
-      expect(codigo(await pedir(g.sindico, rota, g.c)), rota).toEqual([403, 'SEM_PERMISSAO']);
-    }
+    const r = await pedir(g.sindico, '/teste/admin-plataforma', g.c);
+    expect(codigo(r)).toEqual([403, 'SEM_PERMISSAO']);
   });
 
   test('a unidade tem de dar o papel da rota', async () => {

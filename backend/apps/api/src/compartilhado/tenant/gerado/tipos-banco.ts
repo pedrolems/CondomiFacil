@@ -35,16 +35,6 @@ export interface Aceite {
   usuario_id: string;
 }
 
-export interface AcessoSuporte {
-  autorizacao_id: string;
-  condominio_id: string;
-  encerrado_em: Timestamp | null;
-  finalidade: string;
-  id: Generated<string>;
-  iniciado_em: Generated<Timestamp>;
-  recurso_acessado: string | null;
-}
-
 export interface AdministracaoCondominio {
   administradora_id: string;
   condominio_id: string;
@@ -79,7 +69,6 @@ export interface AssinaturaCondominio {
   ciclo_dia: number;
   condominio_id: string;
   fim: Timestamp | null;
-  franquia_negociada: number | null;
   id: Generated<string>;
   inicio: Timestamp;
   preco_plano_id: string;
@@ -121,16 +110,6 @@ export interface AuditoriaPlataforma {
   entidade_tipo: string;
   id: Generated<string>;
   registrada_em: Generated<Timestamp>;
-}
-
-export interface AutorizacaoSuporte {
-  atribuicao_plataforma_id: string;
-  concedido_por_id: string;
-  condominio_id: string;
-  fim: Timestamp | null;
-  id: Generated<string>;
-  inicio: Timestamp;
-  usuario_id: string;
 }
 
 export interface Bloco {
@@ -345,8 +324,6 @@ export interface PortariaBloco {
 }
 
 export interface PrecoPlano {
-  extra_centavos: Int8;
-  franquia_solicitacoes: number | null;
   id: Generated<string>;
   origem: string;
   plano_id: string;
@@ -395,7 +372,6 @@ export interface Solicitacao {
   estado: Generated<string>;
   executor_id: string | null;
   id: Generated<string>;
-  importacao_inicial: Generated<boolean>;
   motivo_recusa: string | null;
   solicitante_id: string;
   tipo: string;
@@ -419,7 +395,6 @@ export interface TransicaoGestao {
   acesso_vigente_desde: Generated<Timestamp>;
   administradora_id: string | null;
   autoridade_solicitante: string;
-  comercial_vigente_desde: Timestamp | null;
   condominio_id: string;
   id: Generated<string>;
   modalidade_anterior: string;
@@ -499,7 +474,6 @@ export interface VinculoUnidade {
 
 export interface DB {
   aceite: Aceite;
-  acesso_suporte: AcessoSuporte;
   administracao_condominio: AdministracaoCondominio;
   administradora: Administradora;
   apuracao_condominio: ApuracaoCondominio;
@@ -508,7 +482,6 @@ export interface DB {
   atribuicao_plataforma: AtribuicaoPlataforma;
   auditoria: Auditoria;
   auditoria_plataforma: AuditoriaPlataforma;
-  autorizacao_suporte: AutorizacaoSuporte;
   bloco: Bloco;
   comprovante_verificacao: ComprovanteVerificacao;
   condominio: Condominio;

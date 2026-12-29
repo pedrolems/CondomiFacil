@@ -30,7 +30,7 @@ import { validar } from './validar.js';
 
 @Controller('v1/plataforma/condominios')
 @UseGuards(AutenticadoGuard, PlataformaGuard)
-@ExigePlataforma('admin')
+@ExigePlataforma()
 export class CondominiosPlataformaController {
   constructor(
     @Inject(CondominiosDaPlataformaServico)
@@ -41,7 +41,6 @@ export class CondominiosPlataformaController {
   @Get()
   async listar(@Req() req: RequisicaoAutenticada, @Query() q: Record<string, unknown>) {
     const f = lerFiltros(q, {
-      plano: FORMATOS.um('essencial', 'gestao_suporte'),
       busca: FORMATOS.texto,
       ordenar: FORMATOS.um('nome', '-nome'),
     });

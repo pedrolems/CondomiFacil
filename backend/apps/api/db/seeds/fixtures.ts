@@ -22,7 +22,7 @@ export function uuidV5(nome: string, namespace: string): string {
 
 export const namespaceDoCenario = (cenario: string) => uuidV5(cenario, NAMESPACE_RAIZ);
 
-export type ModalidadeGestao = 'com_administradora' | 'autogestao_essencial' | 'gestao_suporte';
+export type ModalidadeGestao = 'com_administradora' | 'autogestao_essencial';
 
 export interface Condominio {
   id: string;
@@ -189,27 +189,16 @@ export interface AssinaturaCondominio {
   fim: string | null;
   ciclo_dia: number;
   valor_negociado_centavos: number | null;
-  franquia_negociada: number | null;
 }
 
 export interface AtribuicaoPlataforma {
   id: string;
   usuario_id: string;
-  papel: 'admin' | 'suporte';
+  papel: 'admin';
   inicio: string;
   fim: string | null;
   concedente_usuario_id: string | null;
   concedida_em: string;
-}
-
-export interface AutorizacaoSuporte {
-  id: string;
-  condominio_id: string;
-  usuario_id: string;
-  atribuicao_plataforma_id: string;
-  inicio: string;
-  fim: string | null;
-  concedido_por_id: string;
 }
 
 export interface Usuario {
@@ -323,7 +312,6 @@ export interface Manifesto {
   administracoes?: AdministracaoCondominio[];
   assinaturas?: AssinaturaCondominio[];
   atribuicoesPlataforma?: AtribuicaoPlataforma[];
-  autorizacoesSuporte?: AutorizacaoSuporte[];
 }
 
 // Ordem de carga (respeita as FKs) e tabela de cada lista do manifesto. Documento e versão entram
@@ -358,7 +346,6 @@ const TABELAS = [
   ['administracao_condominio', 'administracoes'],
   ['assinatura_condominio', 'assinaturas'],
   ['atribuicao_plataforma', 'atribuicoesPlataforma'],
-  ['autorizacao_suporte', 'autorizacoesSuporte'],
 ] as const;
 
 /** CNPJ fictício derivado de um UUID: o prefixo FIC deixa claro que não é de ninguém. */
@@ -758,46 +745,37 @@ export function governanca(
 }
 
 /** Id da faixa carregada pela migration dos preços (RN 11). */
-export function precoPlanoId(plano: 'essencial' | 'gestao_suporte', unidadesDe = 1): string {
+export function precoPlanoId(unidadesDe = 1): string {
   const h = createHash('md5')
-    .update(`preco_plano:${plano}:${unidadesDe}:202612280002`)
+    .update(`preco_plano:essencial:${unidadesDe}:202612280002`)
     .digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 /**
- * Plataforma (RM-22): dois Admins fictícios (E5; a revisão exige um segundo), uma pessoa do Suporte
- * e uma administradora com uma pessoa na equipe. Cada condomínio ganha a assinatura da primeira faixa
- * do plano da sua modalidade; o `com_administradora`, a administração; o `gestao_suporte`, a
- * autorização da pessoa do Suporte. As listas saem sempre nesta ordem.
+ * Plataforma (RM-22): dois Admins fictícios (E5; a revisão exige um segundo) e uma administradora com
+ * uma pessoa na equipe. Cada condomínio ganha a assinatura da primeira faixa; o `com_administradora`,
+ * a administração. As listas saem sempre nesta ordem.
  */
 export function plataforma(cenario: string, condominios: Condominio[]) {
   const vigente = { inicio: INSTANTE, fim: null };
   const pessoa = (papel: string) => usuario(cenario, papel, { nome: `Pessoa Fictícia ${papel}` });
-  const [admin, revisor, suporte, equipe] = [
+  const [admin, revisor, equipe] = [
     pessoa('admin'),
     pessoa('admin-revisor'),
-    pessoa('suporte'),
     pessoa('equipe-administradora'),
   ];
-  const atribuicao = (
-    u: Usuario,
-    papel: AtribuicaoPlataforma['papel'],
-    concedente: Usuario | null,
-  ): AtribuicaoPlataforma => ({
+  const atribuicao = (u: Usuario, concedente: Usuario | null): AtribuicaoPlataforma => ({
     id: idDe(cenario, 'atribuicao_plataforma', u.id),
     usuario_id: u.id,
-    papel,
+    papel: 'admin',
     ...vigente,
     concedente_usuario_id: concedente?.id ?? null,
     concedida_em: INSTANTE,
   });
-  const atribuicaoSuporte = atribuicao(suporte, 'suporte', admin);
   const administradoraId = idDe(cenario, 'administradora', '1');
-  const da = (modalidade: ModalidadeGestao) =>
-    condominios.filter((c) => c.modalidade_gestao === modalidade);
   return {
-    usuarios: [admin, revisor, suporte, equipe],
+    usuarios: [admin, revisor, equipe],
     administradoras: [
       {
         id: administradoraId,
@@ -814,36 +792,23 @@ export function plataforma(cenario: string, condominios: Condominio[]) {
         ...vigente,
       },
     ],
-    administracoes: da('com_administradora').map((c) => ({
-      id: idDe(cenario, 'administracao_condominio', c.id),
-      condominio_id: c.id,
-      administradora_id: administradoraId,
-      ...vigente,
-    })),
+    administracoes: condominios
+      .filter((c) => c.modalidade_gestao === 'com_administradora')
+      .map((c) => ({
+        id: idDe(cenario, 'administracao_condominio', c.id),
+        condominio_id: c.id,
+        administradora_id: administradoraId,
+        ...vigente,
+      })),
     assinaturas: condominios.map((c) => ({
       id: idDe(cenario, 'assinatura_condominio', c.id),
       condominio_id: c.id,
-      preco_plano_id: precoPlanoId(
-        c.modalidade_gestao === 'gestao_suporte' ? 'gestao_suporte' : 'essencial',
-      ),
+      preco_plano_id: precoPlanoId(),
       ...vigente,
       ciclo_dia: 10,
       valor_negociado_centavos: null,
-      franquia_negociada: null,
     })),
-    atribuicoesPlataforma: [
-      atribuicao(admin, 'admin', null),
-      atribuicao(revisor, 'admin', admin),
-      atribuicaoSuporte,
-    ],
-    autorizacoesSuporte: da('gestao_suporte').map((c) => ({
-      id: idDe(cenario, 'autorizacao_suporte', c.id),
-      condominio_id: c.id,
-      usuario_id: suporte.id,
-      atribuicao_plataforma_id: atribuicaoSuporte.id,
-      ...vigente,
-      concedido_por_id: admin.id,
-    })),
+    atribuicoesPlataforma: [atribuicao(admin, null), atribuicao(revisor, admin)],
   } satisfies Partial<Manifesto>;
 }
 

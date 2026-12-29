@@ -170,8 +170,13 @@ def(RES, 'reserva-pagamento', 'Forma de pagamento', 'Reservas (5.1)', ctx => {
 });
 
 /* Pix e cartão servem para reservas e cobranças: arg = 'reserva-<id>' ou 'cobranca-<id>' */
-function payTarget(arg) {
-  const [kind, id] = arg.split(/-(.+)/);
+/* O proprietário não residente só paga cobranças dele, nunca reserva (nem pelo valor padrão da rota sem argumento) */
+function payTarget(arg, p) {
+  const [kind, id] = arg.split(/-(.+)/), prop = p === 'proprietario';
+  if (prop) {
+    const L = S.cobrancasProp, c = (kind === 'cobranca' && L.find(x => x.id === id)) || L.find(x => (S.prop.desocupada || !x.inq) && ['Emitida', 'Em atraso'].includes(x.estado)) || L[0];
+    return { kind: 'cobranca', obj: c, valor: c.valor, titulo: c.ref, back: 'cobranca/' + c.id };
+  }
   if (kind === 'reserva') { const r = S.reservas.find(x => x.id === id) || S.reservas[1]; return { kind, obj: r, valor: r.valor, titulo: areaOf(r.area).nome + ' · ' + r.dia, back: 'reserva-pagamento/' + r.id }; }
   const c = cobrancaAtual().concat(S.cobrancasProp).find(x => x.id === id) || S.cobrancas[0]; return { kind, obj: c, valor: c.valor, titulo: c.ref, back: 'cobranca/' + c.id };
 }
@@ -199,7 +204,7 @@ function payApproved(p, t) {
   }
 }
 def([...RES, 'proprietario'], 'pix', 'Pagar com Pix', 'Pagamentos', ctx => {
-  const t = payTarget(ctx.arg || 'reserva-r2'), p = ctx.p;
+  const t = payTarget(ctx.arg || 'reserva-r2', ctx.p), p = ctx.p;
   return {
     noTabs: ctx.p === 'proprietario', tab: t.kind === 'reserva' ? 'reservas' : 'menu', top: { title: 'Pagar com Pix', back: p + '/' + t.back },
     body: `<div class="stack center">
@@ -213,7 +218,7 @@ def([...RES, 'proprietario'], 'pix', 'Pagar com Pix', 'Pagamentos', ctx => {
   };
 });
 def([...RES, 'proprietario'], 'cartao', 'Pagar com cartão', 'Pagamentos', ctx => {
-  const t = payTarget(ctx.arg || 'reserva-r2'), p = ctx.p;
+  const t = payTarget(ctx.arg || 'reserva-r2', ctx.p), p = ctx.p;
   return {
     noTabs: ctx.p === 'proprietario', tab: t.kind === 'reserva' ? 'reservas' : 'menu', top: { title: 'Pagar com cartão', back: p + '/' + t.back },
     body: `<div class="stack-5">
@@ -953,6 +958,7 @@ def('proprietario', 'menu', 'Menu', 'Menu', () => ({
 const dbr = s => s ? s.split('-').reverse().join('/') : '—';
 function pedirLocacao(tipo) {
   const P = S.prop, novo = tipo === 'Cadastro de inquilino';
+  if (S.autogestao.ativa) return dialog({ tone: 'info', icon: 'info', title: 'Fale com o síndico', text: `Na autogestão não há administradora. Para pedir ${tipo.toLowerCase()}, fale com o síndico em exercício, que faz o registro.${S.autogestao.semGestor ? ' Não há gestor habilitado agora: o registro aguarda um responsável.' : ''}`, actions: [{ label: 'Entendi' }] });
   sheet(() => `<h2 class="t-title-md">Pedir ${tipo.toLowerCase()}</h2>
     <p class="t-body-sm muted">O pedido vai para a administradora, que atende ou recusa com motivo. Você é avisada do resultado.</p>
     ${tipo === 'Renovação do contrato' ? field('Nova data de fim', input('pnf', { type: 'date', value: FORM.pnf ?? '2028-01-31' })) : ''}
@@ -960,6 +966,7 @@ function pedirLocacao(tipo) {
     ${novo ? field('Nome do inquilino', input('pni', { ph: 'Ex.: Diego Ramos' })) + field('E-mail', input('pne', { type: 'email' })) + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${field('Início do contrato', input('pnini', { type: 'date', value: FORM.pnini ?? '2026-12-01' }))}${field('Fim do contrato', input('pnfim', { type: 'date', value: FORM.pnfim ?? '2027-11-30' }), { help: 'Em branco: prazo indeterminado.' })}</div>` : ''}
     ${field('Observação (opcional)', textarea('pnobs'))}
     ${btn('Enviar pedido', { block: true, on: () => {
+      if (S.autogestao.ativa) { closeLayer(); pedirLocacao(tipo); return; }
       if (novo && !(FORM.pni || '').trim()) { toast('Informe o nome do inquilino.'); return; }
       const ini = FORM.pnini ?? '2026-12-01', fim = FORM.pnfim ?? '2027-11-30';
       if (novo && fim && fim < ini) { toast('A data de fim do contrato não pode ser anterior à de início.'); return; }
@@ -996,7 +1003,7 @@ def('proprietario', 'unidade', 'Minha unidade', 'Unidade (11.10)', () => {
 def('proprietario', 'solicitacoes', 'Solicitações', 'Unidade (11.10)', () => ({
   tab: 'menu', top: { title: 'Solicitações', back: 'proprietario/menu' }, flush: true,
   body: `<div class="list">${S.prop.pedidos.map(q => row({ icon: 'inbox', title: q.tipo, sub: q.det, sub2: 'Enviada em ' + q.data + (q.motivo ? ' · Motivo: ' + q.motivo : ''), right: st(q.estado) })).join('')}</div>
-    <div class="pad">${btn('Simular: a administradora atendeu', { v: 'text', size: 'sm', on: () => { const q = S.prop.pedidos.find(x => x.estado === 'Pendente'); if (!q) { toast('Nenhum pedido pendente.'); return; } q.estado = 'Concluída'; rerender(); toast('A administradora atendeu o seu pedido.'); } })}</div>`,
+    <div class="pad">${S.autogestao.ativa ? banner('info', 'info', 'Na autogestão não há administradora. Para um novo pedido, fale com o síndico em exercício, que faz o registro.', { inline: true }) : btn('Simular: a administradora atendeu', { v: 'text', size: 'sm', on: () => { const q = S.prop.pedidos.find(x => x.estado === 'Pendente'); if (!q) { toast('Nenhum pedido pendente.'); return; } q.estado = 'Concluída'; rerender(); toast('A administradora atendeu o seu pedido.'); } })}</div>`,
 }));
 def('proprietario', 'hospede-novo', 'Cadastrar hóspede de temporada', 'Unidade (11.10)', () => {
   const P = S.prop, back = { title: 'Hóspede de temporada', back: 'proprietario/unidade' };

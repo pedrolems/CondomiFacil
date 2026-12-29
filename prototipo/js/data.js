@@ -11,7 +11,7 @@ const S = {
     auditoria: [], denuncias: [{ id: 'dn1', destinatario: 'sindico', conteudo: 'Texto ofensivo em mensagem de área comum (projeção sem identidades protegidas).', motivo: 'Linguagem ofensiva', resultado: null }, { id: 'dn2', destinatario: 'subsindico', conteudo: 'Conteúdo atribuído à gestão, encaminhado ao julgador alternativo (projeção protegida).', motivo: 'Ofensa pessoal', resultado: null }],
     recebimentos: [], exportacoes: [], eleicao: { estado: 'Não aberta', turno: 1, motivo: '', contagens: null },
     casoOriginal: { saldo: 0, perdaEfetiva: 3, revertido: false, habilitadoTrocado: false, julgadorVigente: true },
-    assinatura: { ciclo: 'novembro de 2026', valor: 499, estado: 'Aguardando tratamento', motivo: '' }
+    assinatura: { ciclo: 'novembro de 2026', valor: 299, estado: 'Aguardando tratamento', motivo: '' }
   },
   theme: savedTheme, online: true, syncing: false, pending: [], vistoriaPend: {} /* id da vistoria -> { estado, form }: tentativa offline, NÃO entra na fila (RN-RE-13) */, relogioDiv: false /* proposta, ADR-014 pendente */, relogioAviso: false, lastSync: '14h32', training: false, termsPending: false,
   user: { nome: 'Ana Lima', email: 'ana.lima@email.com' }, conselho: false,

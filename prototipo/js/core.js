@@ -408,6 +408,7 @@ function renderSide(ctx) {
   if (['sindico', 'subsindico', 'morador', 'proprietario', 'admin'].includes(ctx.p)) {
     sim.push(btn('Essencial · Autogestão: ' + (S.autogestao.ativa ? 'ativa' : 'inativa'), { on: () => { S.autogestao.ativa = !S.autogestao.ativa; rerender(); } }));
     sim.push(btn('Sem gestor habilitado: ' + (S.autogestao.semGestor ? 'sim' : 'não'), { on: cenario(() => { S.autogestao.semGestor = !S.autogestao.semGestor; rerender(); }) }));
+    sim.push(btn('Admin da plataforma: efetivar transição para ' + (S.autogestao.ativa ? 'administradora' : 'autogestão'), { on: cenario(efetivarTransicaoSimulada) }));
     [['sindico', 'Síndico disponível'], ['sub', 'Subsíndico disponível'], ['conselho', 'Conselho disponível'], ['designado', 'Usuário atual designado para esta eleição']].forEach(([k,l]) => sim.push(btn(l + ': ' + (S.eleitoral[k] ? 'sim' : 'não'), { on: () => { S.eleitoral[k] = !S.eleitoral[k]; if (k === 'designado') { S.eleitoral.designadoPerfil = S.eleitoral[k] ? ctx.p : null; S.eleitoral.validade = S.governanca.dia + 30; } rerender(); } })));
   }
   if (['morador', 'sindico', 'subsindico'].includes(ctx.p)) sim.push(`<button class="${S.notif.aparelho ? '' : 'on'}" aria-pressed="${!S.notif.aparelho}" ${cb(() => { S.notif.aparelho = !S.notif.aparelho; rerender(); })}>Notificações do aparelho: ${S.notif.aparelho ? 'ativadas' : 'desativadas'}</button>`);

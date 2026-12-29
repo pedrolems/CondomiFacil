@@ -286,7 +286,7 @@ def(GES, 'solicitacao-nova', 'Nova solicitação', 'Solicitações (4.2)', () =>
       if (!(FORM.snome || '').trim()) { A.sErr = 'Informe o nome.'; rerender(); return; }
       A.sErr = '';
       if (S.autogestao.ativa || !plena()) return;
-      S.solicitacoes.unshift({ id: 's' + uid(), tipo: FORM.stipo || 'Incluir morador', det: FORM.snome + (FORM.sun ? ' · ' + FORM.sun : ''), estado: 'Pendente', data: 'hoje' }); go(R('solicitacoes')); setTimeout(() => toast('Solicitação enviada.'), 50);
+      S.solicitacoes.unshift({ id: 's' + uid(), tipo: FORM.stipo || 'Incluir morador', det: FORM.snome + (FORM.sun ? ' · ' + FORM.sun : ''), estado: 'Pendente', data: 'hoje', por: isSub() ? 'Subsíndico' : 'Síndico' }); go(R('solicitacoes')); setTimeout(() => toast('Solicitação enviada.'), 50);
     } }),
   };
 });

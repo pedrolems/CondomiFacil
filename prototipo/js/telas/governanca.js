@@ -27,6 +27,22 @@ function aprovarContaSimulada() {
   g.conta = 'Troca aprovada por representante independente';
   registrarDecisao('Aprovar troca de conta', 'Validação específica; não concede execução financeira geral.'); return true;
 }
+/* Só o Admin da plataforma efetiva; imediata; muda o acesso, nunca plano nem preço */
+function efetivarTransicaoSimulada() {
+  const paraAutogestao = !S.autogestao.ativa, falta = [];
+  if (!S.online) falta.push('A efetivação exige internet.');
+  if (paraAutogestao) {
+    const n = S.solicitacoes.filter(s => s.estado === 'Pendente').length;
+    if (n) falta.push(`Há ${n} ${n === 1 ? 'solicitação pendente' : 'solicitações pendentes'} na fila da administradora. Conclua ou recuse em Administradora > Solicitações.`);
+    if (!mandatoVigente('Síndico')) falta.push('Não há síndico com mandato vigente.');
+  }
+  if (falta.length) return dialog({ tone: 'warning', icon: 'triangle-alert', title: 'Transição não efetivada', text: falta.join(' '), actions: [{ label: 'Entendi' }] });
+  const destino = paraAutogestao ? 'autogestão' : 'administradora';
+  S.autogestao.ativa = paraAutogestao;
+  S.governanca.transicao = 'Efetivada: ' + destino;
+  registrarDecisao('Admin da plataforma efetiva transição fictícia', 'Gestão por ' + destino + '; acesso anterior revogado, sem mudar plano nem preço.');
+  closeLayer(); rerender(); toast('Transição efetivada: gestão por ' + destino + '. Plano e preço não mudam.');
+}
 function operacaoManualSimulada(tipo, motivo, prova, reautenticado) {
   if (!autogestaoExecuta() || !motivo.trim() || !prova || !reautenticado) return false;
   S.governanca.operacoes.push({ tipo, motivo: motivo.trim() });
@@ -46,7 +62,7 @@ def(['sindico', 'subsindico', 'morador'], 'procedimentos', 'Implantação e proc
     ${card({ icon: 'landmark', title: 'Troca da conta recebedora', badge: badge(g.conta, 'neutral', 'shield-check'), body: 'Solicitação com comprovação, motivo e reautenticação simulados. Subsíndico fora da substituição ou conselho podem apenas aprovar como segundo representante independente. Sem segundo, aguarda; recebimentos seguem na conta vigente.', foot: `<div class="stack-2">${autogestaoExecuta() ? btn('Simular solicitação de troca', { on: () => simular(solicitarContaSimulada) }) : ''}${governancaAprovaConta() ? btn('Aprovar como segundo representante', { disabled: !g.segundo || g.conta !== 'Aguardando segunda aprovação', on: () => simular(aprovarContaSimulada) }) : ''}${btn('Segundo representante: ' + (g.segundo ? 'disponível' : 'ausente'), { v: 'secondary', on: () => simular(() => { g.segundo = !g.segundo; }) })}</div>` })}
     ${card({ icon: 'receipt', title: 'Baixas, cancelamentos e devoluções', body: 'Executor vigente, motivo, comprovante, reautenticação e auditoria. Nenhum pagamento, baixa ou reembolso real é realizado aqui.', foot: autogestaoExecuta() ? `<div class="stack-2">${['Baixa', 'Cancelamento', 'Devolução'].map(t => btn('Simular ' + t.toLowerCase(), { v: 'secondary', on: () => manual(t) })).join('')}</div>` : badge('Sem execução financeira', 'neutral', 'lock') })}
     ${card({ icon: 'scale', title: g.julgador ? 'Julgador elegível disponível' : 'Aguardando julgador elegível', body: 'Sem pessoa imparcial, reclamação/recurso aguarda com aviso; sem punição, julgamento ou encerramento automático pela espera. O Admin da plataforma não acessa reclamações ou scores.', foot: btn('Simular ' + (g.julgador ? 'ausência' : 'disponibilidade') + ' de julgador', { v: 'secondary', on: () => simular(() => { g.julgador = !g.julgador; }) }) })}
-    ${card({ icon: 'replace', title: 'Transição de gestão', badge: badge(g.transicao, 'neutral', 'clock'), body: 'Entre administradora e autogestão ou entre administradoras; imediata, sem mudar plano nem preço. Verificar autoridade solicitante e representação de destino, vigência, filas, arquivos e histórico; revogar acesso anterior na efetivação. Admin apenas verifica com capacidade restrita; gestão local valida entrega. Sem autoridade, recuperar acesso primeiro.', foot: autogestaoExecuta() ? btn('Simular preparação da transição', { v: 'secondary', on: () => simular(() => { g.transicao = 'Aguardando verificação e entrega das pendências'; registrarDecisao('Preparar transição fictícia', 'Nenhuma mudança de gestão ou acesso efetivada.'); }) }) : '' })}
+    ${card({ icon: 'replace', title: 'Transição de gestão', badge: badge(g.transicao, 'neutral', 'clock'), body: 'Entre administradora e autogestão ou entre administradoras; imediata, sem mudar plano nem preço. Verificar autoridade solicitante e representação de destino, vigência, filas, arquivos e histórico; revogar acesso anterior na efetivação. Admin apenas verifica com capacidade restrita; gestão local valida entrega. Sem autoridade, recuperar acesso primeiro. Só o Admin da plataforma efetiva (controle no painel Simular).', foot: autogestaoExecuta() ? btn('Simular preparação da transição', { v: 'secondary', on: () => simular(() => { g.transicao = 'Aguardando verificação e entrega das pendências'; registrarDecisao('Preparar transição fictícia', 'Nenhuma mudança de gestão ou acesso efetivada.'); }) }) : '' })}
     ${card({ icon: 'mail', title: 'Atendimento do Essencial', body: 'E-mail técnico/comercial, separado da administração do condomínio. Responsável e endereço serão definidos antes da operação oficial. Recuperação segue verificação restrita; sem acesso ao condomínio.' })}
     ${g.operacoes.map(o => card({ icon: 'history', title: o.tipo + ' simulada', body: ctx.p === 'morador' ? 'Registro disponível à fiscalização conforme seu acesso.' : esc(o.motivo) })).join('')}
   </div>` };

@@ -1,6 +1,6 @@
 # User Flows — CondomiFacil
 
-04/11/2026 · Atualizado em 27/12/2026 (último dia da substituição, fluxo 4.4, decisão D41; posse marcada e início da substituição, fluxo 4.4, decisões D32 e D33; cancelamento de mandato que ainda não começou, fluxo 4.4, decisão D31; motivos em lista fechada, vacância do síndico, encerramento de mandato e limite do contrato, fluxos 4.3 a 4.5, decisões D28 a D30; convite de primeiro acesso, fluxo 4.1, e datas e limite do contrato de locação, fluxo 4.5, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, fluxo 4.1, e textos de erro aprovados, fluxos 4.1, 4.3 e 4.5, decisões de Pedro de 26/12/2026; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: fluxos 4.1, 4.3 e 4.5; fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
+04/11/2026 · Atualizado em 28/12/2026 (solicitação do síndico, fluxo 4.2, textos e franquia, RM-22); antes, 27/12/2026 (último dia da substituição, fluxo 4.4, decisão D41; posse marcada e início da substituição, fluxo 4.4, decisões D32 e D33; cancelamento de mandato que ainda não começou, fluxo 4.4, decisão D31; motivos em lista fechada, vacância do síndico, encerramento de mandato e limite do contrato, fluxos 4.3 a 4.5, decisões D28 a D30; convite de primeiro acesso, fluxo 4.1, e datas e limite do contrato de locação, fluxo 4.5, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, fluxo 4.1, e textos de erro aprovados, fluxos 4.1, 4.3 e 4.5, decisões de Pedro de 26/12/2026; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: fluxos 4.1, 4.3 e 4.5; fluxos 4.3 e 4.5: mudança de morador, desligamento, carência, renovação e contrato vencido, decisões de Pedro de 25/12/2026; antes, 24/11/2026, fluxos 3.1 e 3.2, pausa de 24 h do código; fluxo 3.4, trocar senha) · @Pedro Lemos
 
 ## 1. Objetivo e como ler
 
@@ -294,17 +294,17 @@ Com administradora ou Gestão + Suporte, o síndico não cadastra diretamente; e
 flowchart TD
     A(["Síndico abre Gestão > Solicitações"]) --> B["Escolhe incluir, alterar ou remover e preenche"]
     B --> C{"Plano Gestão + Suporte?"}
-    C -->|"Sim"| D["Mostra solicitações restantes na franquia do mês"]
+    C -->|"Sim"| D["Mostra: Restam N solicitações na franquia deste mês."]
     D --> D1{"Franquia esgotada?"}
-    D1 -->|"Sim"| D2["Avisa: esta custará R$ 15 na próxima fatura"]
-    D2 --> D3{"Confirma?"}
-    D3 -->|"Não"| E1(["Solicitação não enviada"])
-    D3 -->|"Sim"| F
+    D1 -->|"Sim"| D2["Diálogo: Enviar solicitação extra?"]
+    D2 --> D3{"Enviar por R$ 15,00?"}
+    D3 -->|"Esperar o próximo mês"| E1(["Solicitação não enviada"])
+    D3 -->|"Enviar por R$ 15,00"| F
     D1 -->|"Não"| F
     C -->|"Não"| F["Solicitação pendente"]
-    F --> G{"Administradora atende?"}
-    G -->|"Atende"| H(["Concluída; síndico notificado"])
-    G -->|"Recusa com motivo"| E2(["Recusada; síndico notificado com o motivo; não conta na franquia"])
+    F --> G{"Administradora ou suporte atende?"}
+    G -->|"Atende"| H(["Concluída; síndico vê na lista"])
+    G -->|"Recusa com motivo"| E2(["Recusada; síndico vê o motivo na lista; não conta na franquia"])
     classDef ok fill:#E8F5E9,stroke:#2E7D32,color:#0B1A44
     classDef erro fill:#FDECEC,stroke:#C62828,color:#0B1A44
     class H ok
@@ -313,8 +313,12 @@ flowchart TD
 
 | Situação | O que o usuário vê | Como sai | Regra |
 | --- | --- | --- | --- |
-| Franquia esgotada | "Você já usou as N solicitações do mês. Esta custará R$ 15 na próxima fatura." | Confirma ou espera o próximo mês | RN-PL-05 |
-| Solicitação recusada | Notificação com o motivo | Corrige e envia de novo | RN-CD-06 |
+| Franquia com saldo | "Restam N solicitações na franquia deste mês."; com uma só, "Resta 1 solicitação na franquia deste mês." | Envia em "Enviar solicitação" | RN-PL-05 |
+| Franquia esgotada (atendidas e pendentes) | "As N solicitações do mês já foram usadas ou estão pendentes. Esta pode custar R$ 15 na próxima fatura." Diálogo "Enviar solicitação extra?" | "Enviar por R$ 15,00" ou "Esperar o próximo mês" | RN-PL-05 |
+| Solicitação enviada | Aviso "Solicitação enviada." | Acompanha na lista, com o estado Pendente, Concluída ou Recusada | RF-AD-02 |
+| Lista vazia | "Nenhuma solicitação por aqui." | Envia a primeira | RF-AD-02 |
+| Atendimento (administradora ou suporte) | "Marcar como concluída" e "Recusar", com o campo "Motivo da recusa" | Conclui ou recusa uma única vez | RF-AD-03 |
+| Solicitação recusada | Motivo na lista; a notificação vem com o módulo de notificações | Corrige e envia de novo | RN-CD-06 |
 | Dados incompletos | Campo obrigatório destacado | Preenche | RF-AD-02 |
 
 ### 4.3 Mudança de morador e desligamento de funcionário

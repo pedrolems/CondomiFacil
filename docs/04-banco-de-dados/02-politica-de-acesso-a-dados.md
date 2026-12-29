@@ -2,7 +2,7 @@
 
 **Estado:** Proposta para validação por Pedro Lemos.
 
-**Data:** 12/11/2026. **Atualizado em:** 26/12/2026.
+**Data:** 12/11/2026. **Atualizado em:** 28/12/2026 (RM-22: identidade `app_verificacao`, administradora e equipe, solicitação, suporte por acesso aberto e matriz 5.13); antes, 26/12/2026.
 
 **Natureza:** política documental baseada no MER/DER lógico; não contém SQL executável, migrações nem concessões de acesso implementadas.
 
@@ -113,6 +113,8 @@ RLS controla linhas; não substitui privilégios por operação/coluna, projeç�
 - Administradora multitenant valida seus contratos por condomínio. Painel agregado exige leitura separada por contexto ou exceção revisada que valide cada condomínio; não autoriza junções irrestritas de tenants.
 - `evento_gateway_quarentena` é global e lido só por B e Admin da plataforma, conforme decisão de Pedro no MER P-13. Sua referência de correlação não abre acesso ao `evento_gateway` do tenant.
 
+**Identidade `app_verificacao` (RM-22, plano aprovado por Pedro em 28/12/2026):** sexta identidade de banco ([pacote, seção 3.2](../09-infra/pacote-tecnico-fase-2.md#32-identidades-técnicas-de-banco-proposta-decisão-em-e6)), só para pedidos de verificação e comprovantes (Q-05). Não abre conteúdo de gestão, reclamações nem scores. O `app_user` não lê comprovantes. Como efetivar a aprovação sem dar a essa identidade leitura de gestão será provado antes de implementar.
+
 ## 4. Solicitantes humanos e processos que gravam
 
 | Origem da ação | Quem decide/solicita | Quem grava e limite |
@@ -129,7 +131,7 @@ RLS controla linhas; não substitui privilégios por operação/coluna, projeç�
 
 ## 5. Matrizes e inventário explícito das entidades
 
-As 131 entidades do dicionário MER §4, mais a solicitação de exportação gerencial do apêndice de 14/11/2026 (132 no total), estão nomeadas nas linhas abaixo, organizadas em seus 12 domínios. Nomes e escopos físicos continuam propostas do MER. Cada linha compartilhada aplica suas condições a todas as entidades nela listadas; diferenças constam na própria célula. A coluna Apagar distingue exclusão operacional de anonimização/expurgo da seção 7.
+As 135 entidades do dicionário MER §4 (131 até 27/12/2026, mais as 4 da seção 4.13), mais a solicitação de exportação gerencial do apêndice de 14/11/2026 (136 no total), estão nomeadas nas linhas abaixo, organizadas em seus 13 domínios. Nomes e escopos físicos continuam propostas do MER. Cada linha compartilhada aplica suas condições a todas as entidades nela listadas; diferenças constam na própria célula. A coluna Apagar distingue exclusão operacional de anonimização/expurgo da seção 7.
 
 ### 5.1 Identidade, acesso e aceites — 10 entidades
 
@@ -162,7 +164,7 @@ Fonte: [MER §4.2](01-mer-e-der.md#42-unidades-locação-trabalho-e-gestão); PR
 | `substituicao` / condomínio | A/S e síndico/sub envolvidos e validadores somente na finalidade autorizada | Operadores competentes A/S preservados; titular registra ausência com início/fim. Na autogestão, emergência/vacância exige prova e dois independentes ou Admin restrito se insuficientes/sem acesso; sem autoconcessão | Termina na data ou retorno registrado; B revoga poder. Beneficiário não se autoconcede nem encerra por herança; demais alterações seguem validação independente | Preservar histórico/auditoria |
 | `funcionario`, `lotacao_funcionario`, `funcionario_portaria` / condomínio | A/S: gestão funcional; próprio funcionário: seu contexto; M vê funcionários ativos na pesquisa sem dados privados; portaria e demais projeções só para tarefas autorizadas | A/S por B | A/S cadastra setor/lotação/desligamento; B historiza e devolve chamados à fila | Desligar não apaga notas, conclusões ou autoria |
 | `empresa_manutencao` / condomínio | G acompanha/seleciona no fluxo de manutenção; A/S cadastra; avaliação agregada nos recortes previstos | A/S ou síndico; sub em substituição, por B (RF-AD-14) | Campos de cadastro: nome/serviço/telefone; alterações posteriores de cadastro/estado não detalhadas: NC para concessão adicional. Não alterar conclusões passadas | Exclusão física não especificada: NC; sem login/score |
-| `administradora`, `usuario_administradora`, `administracao_condominio` / global, global e condomínio | B resolve autorização; A acessa seus vínculos/condomínios no painel. Consulta administrativa global adicional: NC | Responsável por cadastrar organização e conceder vínculos não detalhado nas fontes: NC para concessão humana; modelo precisa suportar os vínculos legítimos | B considera vigência/contrato e mudança de plano; executor humano de alterações desses vínculos: NC até definição | Não excluir fatos/contratos históricos; NC operacional |
+| `administradora`, `usuario_administradora`, `administracao_condominio` / global, global e condomínio | B resolve autorização; A acessa seus vínculos/condomínios no painel, só na modalidade com administradora e com administração vigente. Admin consulta no painel da plataforma (RM-22) | Admin cadastra administradora e equipe por B (RM-22, decisão de Pedro de 28/12/2026); a administração nasce no cadastro do condomínio ou pela transição. A administradora gerir a própria equipe fica para depois | Admin encerra administradora e equipe (encerrar a administradora encerra a equipe; recusado com administração vigente); a administração muda só pela transição; B considera a vigência | Não excluir fatos/contratos históricos; NC operacional |
 
 ### 5.3 Planos, solicitações e parâmetros — 12 entidades
 
@@ -173,9 +175,9 @@ Fonte: [MER §4.3](01-mer-e-der.md#43-planos-da-plataforma-solicitações-e-par�
 | `plano`, `preco_plano` / globais | Admin no painel; apresentação comercial aplicável não expõe contratos de outros condomínios | Admin mantém planos/preços por B, nos planos existentes | Novas vigências/faixas, sem recalcular fatura antiga. Não criar novos direitos de acesso pela edição de preço | Preservar versões utilizadas; exclusão física NC |
 | `assinatura_condominio` / condomínio | B valida plano/franquia; Admin no fluxo de gestão do plano, limitado aos dados comerciais necessários. Leitura humana adicional de contrato: NC | B registra contratação no fluxo de plano; detalhamento da formalização comercial permanece pendente | B aplica troca no ciclo previsto; não concede acesso operacional ao Admin | Preservar histórico; NC |
 | `fatura_plataforma`, `item_fatura_plataforma` / condomínio | B apura base comercial; destinatários/telas de consulta humana não especificados: NC | R/B gera base por ciclo e extras de solicitações atendidas | B processa efeitos comerciais definidos; forma de cobrança/liquidação da assinatura não especificada: NC para ações adicionais | Preservar; não apagar fatura para recalcular preço |
-| `solicitacao` / condomínio | Solicitante: seus pedidos; A/S: fila autorizada | G solicita cadastro/alteração/remoção/cobrança extra; P nos pedidos de locação; B registra | A/S atende/recusa com motivo; B registra execução e contagem da franquia, sem permitir solicitante marcar como atendida | Exclusão operacional NC; atendimento/recusa preservados |
-| `autorizacao_suporte` / condomínio | Admin gerencia concessão; B verifica plano/atribuição/vigência; S usa apenas sua autorização | Admin concede por B | Admin encerra concessão; B bloqueia acesso por perda de condições, inclusive mudança para Essencial | Preservar trilha, não apagar para esconder acesso |
-| `acesso_suporte` / condomínio | Admin no painel de acessos; B para auditoria. S não recebe consulta irrestrita ao histórico de outros acessos | B registra cada acesso S | B registra encerramento; S não reescreve finalidade/recurso para apagar rastros | NC operacional; retenção P-09 |
+| `solicitacao` / condomínio | Solicitante: seus pedidos; A/S: fila autorizada | G solicita cadastro/alteração/remoção/cobrança extra; P nos pedidos de locação; B registra. **RM-22:** na autogestão não há fila; o RM-22 aceita só cadastro, alteração e remoção; descrição livre fora de auditoria e log | A/S atende/recusa com motivo; B registra execução e contagem da franquia, sem permitir solicitante marcar como atendida. **RM-22:** só administradora (com administradora) ou suporte com acesso aberto (Gestão + Suporte), uma única vez; quem pediu nunca atende nem recusa, mesmo tendo os dois papéis | Exclusão operacional NC; atendimento/recusa preservados |
+| `autorizacao_suporte` / condomínio | Admin gerencia concessão; B verifica plano/atribuição/vigência; S usa apenas sua autorização. **RM-22:** com autorização vigente o condomínio aparece em `/v1/eu/contextos`, sem dar operação | Admin concede por B. **RM-22:** concessão por e-mail exato | Admin encerra concessão; B bloqueia acesso por perda de condições, inclusive mudança para Essencial | Preservar trilha, não apagar para esconder acesso |
+| `acesso_suporte` / condomínio | Admin no painel de acessos; B para auditoria. S não recebe consulta irrestrita ao histórico de outros acessos. **RM-22:** o suporte só opera com acesso aberto | B registra cada acesso S. **RM-22:** o suporte abre o acesso informando a finalidade | B registra encerramento; S não reescreve finalidade/recurso para apagar rastros. **RM-22:** encerrada a autorização ou saindo do Gestão + Suporte, a requisição seguinte é negada | NC operacional; retenção P-09 |
 | `parametro_definicao` / global | B resolve catálogo; usuários só os parâmetros necessários à ação autorizada | Manutenção humana do catálogo técnico não especificada: NC; não há editor livre de regras | Alterar definição/tipo/faixa não é configurar valor; NC até definição | NC |
 | `parametro_padrao` / global | B resolve padrão; Admin configura padrões da plataforma | Admin publica valor por B conforme RN §13 | Nova vigência imutável, dentro do catálogo e limites | Preservar versões; NC |
 | `parametro_condominio`, `parametro_area` / condomínio | A/S configura; M/G/funcionários recebem regras resolvidas necessárias ao módulo, não segredos ou todas as configurações | A/S por B, no nível permitido | Nova vigência; área precede condomínio e padrão quando permitido; instantâneos antigos não mudam | Preservar versões; NC |
@@ -373,6 +375,19 @@ ADR-007 propõe resposta 404 para recurso de outro condomínio em vez de erro qu
 
 Não inventar decisão para operação de vínculo já encerrado que chega atrasada fora dos casos especificados: registrar lacuna de protocolo e não conceder comando irrestrito por um contexto antigo. P-07 continua aberto para fila/arquivos não enviados em logout/fim do dia; P-04 para desempate/relógio. Servidor não promete apagar imediatamente aparelho desconectado. Cache cliente e salas não podem misturar usuários/tenants na troca de contexto.
 
+### 5.13 Verificação e transição de gestão (RM-22) — 4 entidades
+
+Fonte: [MER §4.13](01-mer-e-der.md#413-verificação-e-transição-de-gestão-rm-22); RF-AD-23 e RF-AD-25; RN-CD-01/3.1, RN-VO-15, RN 11.1; baseline Q-05; decisões de Pedro de 28/12/2026 ([pacote, seção 6.3](../09-infra/pacote-tecnico-fase-2.md#63-plano-do-rm-22-28122026)).
+
+| Entidade / escopo | Ler/consultar | Criar | Atualizar | Apagar |
+| --- | --- | --- | --- | --- |
+| `pedido_verificacao` / condomínio | Só Admin na capacidade de verificação e não interessado, pela identidade `app_verificacao`; suporte, gestão local, administradora e `app_user`: sem acesso | Admin registra em nome do interessado; sem rota pública | B muda o estado: análise ao completar os tipos, complemento, aprovação, recusa, contestação (uma vez, só de recusado) e revisão | NC |
+| `comprovante_verificacao` / condomínio | Só o verificador não interessado; `app_user` não lê; download só por ele | Admin anexa, em pedido ainda aberto ou em revisão | Sem alteração | Sem DELETE operacional; retenção P-09 |
+| `decisao_verificacao` / condomínio | Verificador não interessado; B para auditoria | Admin não interessado decide; revisão por Admin que não decidiu nem é interessado | Imutável | NC |
+| `transicao_gestao` / condomínio | Admin no painel de plataforma; sem conteúdo de gestão | Admin registra por B, com autoridade solicitante e representação em listas fechadas; ninguém concede poder a si mesmo | Imutável; nova mudança é nova transição | NC |
+
+A verificação e a transição não abrem conteúdo de gestão, reclamações nem scores, e não movimentam dinheiro (RN-PL-09). `arquivo` do comprovante herda a mesma barreira (5.12).
+
 ### Complementação de acesso de 12/11/2026
 
 Aplicar as [decisões de Pedro de 12/11/2026](../01-produto/05-decisoes-de-complementacao.md). Cancelar reserva pelo condomínio exige síndico/sub em substituição ou A/S vigente, com motivo/auditoria. Eleição regular abre/encerra somente por A/S vigente; síndico/sub não recebem essa permissão. **Substituída em 13/11/2026 por RN-VO-13/RN-CD-13** (condução em qualquer plano; ver bloco de 13/11/2026 abaixo). Destinatário de denúncia revisa somente projeção protegida e decide sem ação ou ocultação com motivo/histórico, sem score automático; suporte continua excluído de reclamações e scores. Pessoa do episódio original conserva defesa/recurso próprios após mudança, sem acessar a unidade atual; mecanismo/projeção depende de revisão de privacidade. Não conceder função de operador LGPD até definição explícita. Acompanhamento e arquivo de exportação revalidam escopo atual; fila pendente não é cache apagável, e acesso após logout segue sem definição.
@@ -427,7 +442,7 @@ P-01/P-02/P-13/P-14/P-15 resolvidos no MER são respeitados: score por episódio
 
 Estas lacunas não criam novos IDs de requisito ou decisões de produto. Enquanto não especificadas, a operação fica **NC**; a funcionalidade prevista nas fontes não é substituída por permissão ampla.
 
-- Quem provisiona a primeira atribuição de Admin, a organização administradora e seus usuários/contratos, e quais campos podem alterar na identidade global compartilhada.
+- Quem provisiona a primeira atribuição de Admin, a organização administradora e seus usuários/contratos, e quais campos podem alterar na identidade global compartilhada. **Resolvido em parte em 28/12/2026 (RM-22):** o Admin cadastra administradora e equipe, e os contratos vêm do cadastro do condomínio e da transição; a primeira atribuição de Admin (E5) e a alteração da identidade global seguem em aberto.
 - Quem publica documentos globais e mantém catálogos técnicos, incluindo definições de parâmetros, categorias de reclamação e categorias financeiras; ler catálogo não significa editar sua definição.
 - Consulta humana e processamento administrativo não detalhados de faturas/contratos da plataforma, auditorias, logs técnicos, fila/outbox e sessões. O admin gerenciar planos/acessos não basta para conceder todos esses dados.
 - Quem opera pedidos LGPD além do procedimento técnico e alertas de substituição; escopos de consulta administrativa precisam ser definidos sem abrir dados de outros titulares.
@@ -467,7 +482,7 @@ Não são testes implementados nem evidência de banco seguro. São roteiros par
 
 ## 10. Critérios para validar esta proposta
 
-1. Conferir as 131 entidades do dicionário atual do MER contra as 12 matrizes e revisar todas as células NC antes de implementar operações ainda indefinidas.
+1. Conferir as 135 entidades do dicionário atual do MER contra as 13 matrizes e revisar todas as células NC antes de implementar operações ainda indefinidas.
 2. Conferir os 11 perfis, as condições de habilitação/responsabilidade/procuração/julgamento e o papel efetivo na data da ação. Identidade global e função acumulada não somam direitos proibidos em outra projeção.
 3. Confirmar que cada criação/atualização tem solicitante e processo executor distinguíveis, campos/ação delimitados e autoria histórica preservada; não traduzir matriz em CRUD irrestrito.
 4. Validar conjuntamente RLS, privilégios, serviço, DTO, arquivo, exportação, WebSocket, fila, cache, erro e log. Catálogo de RLS e testes propostos no ADR-001/arq. §4.11 devem cobrir leitura e escrita, ausência/vazamento de contexto e exceções.

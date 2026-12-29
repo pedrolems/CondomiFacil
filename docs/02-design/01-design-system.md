@@ -1,6 +1,6 @@
 # Design System — CondomiFacil
 
-04/11/2026 · Atualizado em 28/12/2026 (folha inferior, diálogo e item ativo do Menu do painel no celular, seção 18); antes, 27/12/2026 (último dia da substituição, decisão D41, seção 18; motivos em lista, mandatos e substituição no protótipo, seção 18) · @Pedro Lemos
+04/11/2026 · Atualizado em 28/12/2026 (textos das solicitações e da franquia, RM-22, seção 18; folha inferior, diálogo e item ativo do Menu do painel no celular, seção 18); antes, 27/12/2026 (último dia da substituição, decisão D41, seção 18; motivos em lista, mandatos e substituição no protótipo, seção 18) · @Pedro Lemos
 
 Este documento define os padrões visuais e de interação do CondomiFacil: cores, tipografia, espaçamento, ícones, componentes, padrões de tela, escrita e acessibilidade. Ele vale para o app (Android e iOS) e para a versão web, que saem do mesmo código em React Native.
 
@@ -855,7 +855,8 @@ Para administradora, suporte e síndico (RF-AC-06), na faixa expandida.
 - Navegação lateral com: Visão geral, Unidades e moradores, Funcionários, Áreas e regras, Reclamações, Cobrança, Finanças, Comunicados, Reuniões, Solicitações, Configurações, Relatórios e Exportações (os dois últimos apenas para administradora autorizada, RN-RL-01).
 - Telas de lista usam tabela (10.22); telas de cadastro usam formulário de uma coluna com largura máxima de 640.
 - Configurações mostram, em cada parâmetro, o padrão da plataforma, o valor do condomínio, a faixa permitida e de onde vem o valor ("Herdado do condomínio").
-- No plano Gestão + Suporte, o síndico vê o contador de solicitações antes de enviar ("7 de 10 solicitações usadas este mês. As próximas custam R$ 15,00 cada.") (RN-PL-05).
+- No plano Gestão + Suporte, o síndico vê o contador de solicitações antes de enviar ("Restam N solicitações na franquia deste mês."; com uma só, "Resta 1 solicitação na franquia deste mês."). Sem saldo, contando atendidas e pendentes: "As N solicitações do mês já foram usadas ou estão pendentes. Esta pode custar R$ 15 na próxima fatura.", com o diálogo "Enviar solicitação extra?" ("Enviar por R$ 15,00" e "Esperar o próximo mês") (RN-PL-05).
+- Solicitações: botão "Enviar solicitação", aviso "Solicitação enviada.", estados Pendente, Concluída e Recusada, lista vazia "Nenhuma solicitação por aqui."; no atendimento, "Marcar como concluída", "Recusar" e "Motivo da recusa".
 - Importação por planilha mostra prévia com as linhas com erro destacadas antes de confirmar.
 - O detalhe da unidade mostra o selo da unidade (4.5), o proprietário, o inquilino com as datas do contrato e os botões "Renovar contrato" e "Encerrar contrato", os responsáveis financeiros por tipo (ordinárias e extraordinárias) e a opção "Marcar como desocupada".
 
@@ -1253,6 +1254,7 @@ Em 08/11/2026, Pedro definiu a primeira conclusão offline pelo menor horário r
 
 | Data | Mudança | Motivo |
 | --- | --- | --- |
+| 28/12/2026 | Textos da franquia e da lista de solicitações (RM-22): saldo, excedente que "pode custar" R$ 15, diálogo, envio, estados, lista vazia e atendimento | Decisão de Pedro: pendentes contam para o aviso, mas só as atendidas são cobradas |
 | 28/12/2026 | Folha inferior soma a área segura de baixo; folhas e diálogos sobem com o teclado no iOS; no Menu do painel no celular, a seção ativa ganha `check` à direita, além do fundo; sem cor nem token novo (10.12, 10.13 e 10.15) | Defeitos achados na prova no simulador de iPhone: "Fechar" na área segura, teclado cobrindo opções e botões e item ativo indistinto no tema escuro (contraste de 1,01:1). Correção autorizada por Pedro |
 | 27/12/2026 | Substituição do síndico: o dia do "Fim previsto" conta inteiro, no fuso do condomínio, e o fim pode ser o próprio dia do início; sem componente novo | Decisão D41 de Pedro (fluxo 4.4; RN-CD-12) |
 | 27/12/2026 | Protótipo: motivos em lista fechada (mudança, desligamento, encerramento de contrato e substituição); formulário de encerramento ou cancelamento de mandato com data e motivo; substituição com estados, início, fim previsto e motivo, igual na administradora e no síndico; sem componente novo, só a borda de erro também no `.select` | Alinhar o protótipo às decisões D28 a D34 (fluxos 4.3 a 4.5; RN-CD-12, RN-CD-13, RN-VO-15) |

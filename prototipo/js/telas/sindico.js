@@ -271,26 +271,29 @@ def(GES, 'reuniao-gestao', 'Conduzir reunião', 'Reuniões (11)', ctx => {
 });
 
 /* ---- Solicitações (4.2) ---- */
+// RN-PL-03: só o atendido consome (usadas); o pendente reserva saldo para o aviso de excedente.
+const restantesFranquia = () => Math.max(0, S.franquia.total - S.franquia.usadas - S.solicitacoes.filter(s => s.estado === 'Pendente').length);
+const avisoFranquia = () => restantesFranquia() ? `${restantesFranquia() === 1 ? 'Resta 1 solicitação' : `Restam ${restantesFranquia()} solicitações`} na franquia deste mês.` : `As ${S.franquia.total} solicitações do mês já foram usadas ou estão pendentes. Esta pode custar R$ 15 na próxima fatura.`;
 def(GES, 'solicitacoes', 'Solicitações de cadastro', 'Solicitações (4.2)', () => !plena() ? soSindico('Solicitações') : ({
   tab: 'gestao', top: { title: 'Solicitações', back: R('gestao') }, flush: true,
-  body: `<div class="pad">${banner('info', 'inbox', `${S.franquia.usadas} de ${S.franquia.total} solicitações usadas este mês. As próximas custam R$ 15,00 cada.`, { inline: true })}</div>
-    <div class="list">${S.solicitacoes.map(s => row({ icon: 'inbox', title: s.tipo, sub: s.det, sub2: s.data + (s.motivo ? ' · Motivo: ' + s.motivo : ''), right: st(s.estado) })).join('')}</div>`,
+  body: `<div class="pad">${banner(restantesFranquia() ? 'info' : 'warning', 'inbox', avisoFranquia(), { inline: true })}</div>
+    <div class="list">${S.solicitacoes.map(s => row({ icon: 'inbox', title: s.tipo, sub: s.det, sub2: s.data + (s.motivo ? ' · Motivo: ' + s.motivo : ''), right: st(s.estado) })).join('') || empty('inbox', 'Nenhuma solicitação por aqui.')}</div>`,
   fab: { icon: 'plus', label: 'Nova', aria: 'Nova solicitação', on: () => { resetForm({ stipo: 'Incluir morador' }); go(R('solicitacao-nova')); } },
 }));
 def(GES, 'solicitacao-nova', 'Nova solicitação', 'Solicitações (4.2)', () => {
   if (!plena()) return soSindico('Nova solicitação', 'gestao');
-  const esg = S.franquia.usadas >= S.franquia.total;
+  const esg = !restantesFranquia(), usouTudo = S.franquia.usadas >= S.franquia.total;
   return {
     tab: 'gestao', top: { title: 'Nova solicitação', back: R('solicitacoes') },
     body: `<div class="stack-5"><div class="field"><span class="field-label">O que você precisa?</span><div class="stack-2">${['Incluir morador', 'Alterar dados', 'Remover morador', 'Incluir funcionário', 'Remover funcionário'].map(t => choice('stipo', t, t, { def: 'Incluir morador' })).join('')}</div></div>
       ${field('Nome', input('snome'), { error: A.sErr })}${field('Unidade ou setor', input('sun', { ph: 'Ex.: Bloco A · Apto 101' }))}${field('Detalhes (opcional)', textarea('sdet'))}
-      ${banner(esg ? 'warning' : 'info', esg ? 'triangle-alert' : 'info', esg ? `Você já usou as ${S.franquia.total} solicitações do mês. Esta custará R$ 15 na próxima fatura.` : `Restam ${S.franquia.total - S.franquia.usadas} solicitações na franquia deste mês.`, { inline: true })}
-      ${btn(esg ? 'Voltar a franquia (protótipo)' : 'Simular franquia esgotada', { v: 'text', on: () => { S.franquia.usadas = esg ? 7 : 10; rerender(); } })}</div>`,
+      ${banner(esg ? 'warning' : 'info', esg ? 'triangle-alert' : 'info', avisoFranquia(), { inline: true })}
+      ${btn(usouTudo ? 'Voltar a franquia (protótipo)' : 'Simular franquia esgotada', { v: 'text', on: () => { S.franquia.usadas = usouTudo ? 7 : 10; rerender(); } })}</div>`,
     footer: btn('Enviar solicitação', { block: true, size: 'lg', on: () => {
       if (!(FORM.snome || '').trim()) { A.sErr = 'Informe o nome.'; rerender(); return; }
       A.sErr = '';
-      const send = () => { if (S.autogestao.ativa || !plena()) return; S.solicitacoes.unshift({ id: 's' + uid(), tipo: FORM.stipo || 'Incluir morador', det: FORM.snome + (FORM.sun ? ' · ' + FORM.sun : ''), estado: 'Pendente', data: 'hoje' }); S.franquia.usadas++; go(R('solicitacoes')); setTimeout(() => toast('Solicitação enviada à administradora.'), 50); };
-      if (esg) dialog({ title: 'Enviar solicitação extra?', text: 'Esta solicitação custará R$ 15,00 na próxima fatura do condomínio.', actions: [{ label: 'Enviar por R$ 15,00', on: send }, { label: 'Esperar o próximo mês', v: 'secondary' }] });
+      const send = () => { if (S.autogestao.ativa || !plena()) return; S.solicitacoes.unshift({ id: 's' + uid(), tipo: FORM.stipo || 'Incluir morador', det: FORM.snome + (FORM.sun ? ' · ' + FORM.sun : ''), estado: 'Pendente', data: 'hoje' }); go(R('solicitacoes')); setTimeout(() => toast('Solicitação enviada.'), 50); };
+      if (esg) dialog({ title: 'Enviar solicitação extra?', text: 'Esta solicitação pode custar R$ 15,00 na próxima fatura do condomínio.', actions: [{ label: 'Enviar por R$ 15,00', on: send }, { label: 'Esperar o próximo mês', v: 'secondary' }] });
       else send();
     } }),
   };

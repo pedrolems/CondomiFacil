@@ -1,6 +1,6 @@
 # Histórias de Usuário e Critérios de Aceite — CondomiFacil
 
-04/11/2026 · Atualizado em 27/12/2026 (posse marcada, início da substituição e recontratação, decisões de Pedro de 27/12/2026: US-AD-06, 07 e 09; cancelamento de mandato que ainda não começou, decisão D31: US-AD-06; motivos em lista fechada, vacância do síndico e encerramento de mandato, decisões D28 a D30: US-AD-03, 06, 09 e 10; convite de primeiro acesso, US-AD-01, e datas e limite do contrato, US-AD-10, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, decisões de Pedro de 26/12/2026: US-AD-01; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
+04/11/2026 · Atualizado em 28/12/2026 (RM-22, decisões de Pedro: US-AD-02 e US-PL-01 a 05); antes, 27/12/2026 (posse marcada, início da substituição e recontratação, decisões de Pedro de 27/12/2026: US-AD-06, 07 e 09; cancelamento de mandato que ainda não começou, decisão D31: US-AD-06; motivos em lista fechada, vacância do síndico e encerramento de mandato, decisões D28 a D30: US-AD-03, 06, 09 e 10; convite de primeiro acesso, US-AD-01, e datas e limite do contrato, US-AD-10, decisões de Pedro de 27/12/2026; antes, 26/12/2026, conta no pré-cadastro e proprietário na carência, decisões de Pedro de 26/12/2026: US-AD-01; antes, 25/12/2026, contrato encerrado, datas retroativas e pré-cadastro, decisões de Pedro de 25/12/2026: US-AD-01, US-AD-03 e US-AD-10; contrato vencido, renovação, início da carência e dependentes do proprietário, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-10 e US-AD-11; mudança de inquilino, término antecipado da carência e desligamento sem data futura, decisões de Pedro de 25/12/2026: US-AD-03, US-AD-09 e US-AD-10; encerramento da locação sem data futura e carência, decisão de Pedro de 25/12/2026: US-AD-10; data de saída do morador não pode ser futura, decisão de Pedro de 25/12/2026: US-AD-03; bloco opcional, C21-19, decisão de Pedro de 25/12/2026: US-AD-08; antes, 24/11/2026, US-AC-01 e US-AC-04: teto de 10 códigos errados em 24 h; US-AC-07: trocar senha; decisões de Pedro de 24/11/2026; antes, 20/11/2026, US-AC-04: retry do refresh, ADR-007; antes, 17/11/2026, RM-08: US-PL-03 a US-PL-05 do painel da plataforma, decisão de Pedro de 17/11/2026) · @Pedro Lemos
 
 ## Como ler
 
@@ -126,7 +126,7 @@ Requisitos: RF-AD-02, RF-AD-03 · RN-CD-06, RN-PL-03 a RN-PL-05
 
 - [ ] Dado que sou síndico em condomínio com administradora ou Gestão + Suporte, quando abro a área de cadastros, então só vejo a opção de enviar solicitação, nunca de cadastrar; no Essencial com autogestão, o síndico ou sub em substituição executa conforme RN-PL-08/AG-01 A.
 - [ ] Dado uma solicitação enviada, quando a administradora a atende ou recusa, então sou notificado com o resultado e, se recusada, o motivo.
-- [ ] Dado o plano Gestão + Suporte, quando vou enviar uma solicitação, então vejo quantas restam na franquia do mês e o custo de R$ 15 se ela for excedente.
+- [ ] Dado o plano Gestão + Suporte, quando vou enviar uma solicitação, então vejo quantas restam na franquia do mês (descontadas as atendidas e as pendentes) e, sem saldo, confirmo que ela pode custar R$ 15 na próxima fatura.
 
 ### US-AD-03 — Registrar mudança de morador
 
@@ -820,7 +820,7 @@ Requisitos: RF-AD-16, RF-AD-23 · RN-PL-01, RN-PL-06, RN-PL-07, RN 11.1
 
 - [ ] Dado o número de unidades cadastradas, quando a fatura é gerada, então o valor segue a faixa e o plano (ex.: 120 unidades no Essencial = R$ 299).
 - [ ] Dado que o condomínio muda de faixa, quando isso ocorre, então o novo valor vale a partir do ciclo seguinte.
-- [ ] Dado que um condomínio do Gestão + Suporte contrata uma administradora, quando registrado, então passa ao Essencial no ciclo seguinte e o suporte perde o acesso.
+- [ ] Dado que um condomínio do Gestão + Suporte contrata uma administradora, quando a transição é efetivada, então o suporte perde o acesso na hora, e o plano muda para Essencial no ciclo seguinte.
 - [ ] Dado a revisão anual de preços, quando um novo valor é definido, então o cliente é avisado com 30 dias de antecedência.
 
 - [ ] Assinatura da plataforma no MVP usa cobrança assistida/manual com ciclo/valores registrados, separada do dinheiro e da conta condominial.
@@ -840,6 +840,7 @@ Requisitos: RF-AD-16 · RN-PL-02 a RN-PL-05, RN-CD-16
 - [ ] Dado a faixa do condomínio, quando o mês começa, então a franquia é de 10 (até 150 unidades), 25 (151 a 300) ou 50 (301 a 600); acima de 600, a definida em contrato.
 - [ ] Dado solicitações não usadas, quando o mês termina, então elas não passam para o mês seguinte.
 - [ ] Dado uma solicitação além da franquia, quando é atendida, então R$ 15 entram na fatura seguinte.
+- [ ] Dado pedidos pendentes, quando o síndico envia outro, então eles contam para o aviso e a confirmação de excedente, mas não para o consumo nem para o custo.
 - [ ] Dado a importação inicial na implantação, quando é feita, então não conta na franquia.
 - [ ] Dado um acesso do suporte, quando ocorre, então só é possível em condomínio do Gestão + Suporte e fica registrado.
 
@@ -853,6 +854,8 @@ Requisitos: RF-AD-22 · RN-PL-01, RN-PL-02, RN-PL-08, RN-PL-09
 - [ ] Dado um condomínio com administradora, quando cadastrado, então fica vinculado à administradora, que pode atender vários condomínios.
 - [ ] Dado o número de unidades cadastradas, quando a faixa é calculada, então segue RN-PL-01; a franquia do Gestão + Suporte segue RF-AD-16.
 - [ ] Dado o admin da plataforma, quando acessa um condomínio cadastrado, então não vê conteúdo de gestão, reclamações nem scores.
+- [ ] Dado o cadastro de condomínio ou de administradora, quando o CNPJ falta ou já existe, então o cadastro é recusado.
+- [ ] Dado uma mudança de modalidade, plano ou administradora, quando feita, então é só pela transição, imediata; a validação da entrega das pendências pela gestão competente fica sem operação no RM-22.
 
 ### US-PL-04 — Conceder acesso de suporte
 
@@ -861,8 +864,9 @@ Como admin da plataforma, quero conceder e revogar o acesso da equipe de suporte
 Requisitos: RF-AD-24 · RN-CD-16, RN-PL-02, RN-PL-06, RN-PL-09
 
 - [ ] Dado um condomínio do Gestão + Suporte, quando o acesso de suporte é concedido, então fica registrado.
+- [ ] Dado a concessão, quando o admin informa o e-mail exato da pessoa do suporte, então ela vê o condomínio, mas só opera depois de abrir o acesso informando a finalidade.
 - [ ] Dado um condomínio do Essencial, inclusive em autogestão, quando se tenta conceder acesso de suporte, então a concessão é recusada.
-- [ ] Dado que o condomínio passa ao Essencial, quando a mudança vale, então o suporte perde o acesso.
+- [ ] Dado que a transição tira o condomínio do Gestão + Suporte, quando efetivada, então o suporte perde o acesso na hora, mesmo que o plano só mude no ciclo seguinte.
 - [ ] Dado o acesso de suporte concedido, quando usado, então não inclui reclamações, scores, julgamentos nem os relatórios RF-RL-01 a 11.
 
 ### US-PL-05 — Verificar habilitação em capacidade restrita
@@ -878,6 +882,10 @@ Requisitos: RF-AD-25 · RN-CD-01, RN-CD-12, RN-VO-15, RN 3.1, RN 11.1, RN-PL-09
 - [ ] Dado emergência ou vacância sem dois representantes locais independentes, ou exceção de mandato sem representante elegível, quando há pedido, então a verificação restrita do admin é usada (RN-CD-12, RN-VO-15).
 - [ ] Dado a verificação restrita, quando realizada, então não abre conteúdo de gestão, reclamações nem scores, não usa o perfil Suporte no Essencial e não movimenta dinheiro.
 - [ ] Dado que o operador oficial ainda não foi nomeado, quando a verificação é exercitada, então usa somente dados e atores fictícios; documentos pessoais reais ficam fora do Git (decisão 1C).
+- [ ] Dado um pedido recusado já contestado uma vez, quando há nova contestação, então ela é recusada.
+- [ ] Dado renúncia ou destituição, vacância ou emergência fora da autogestão, quando se registra o pedido, então ele é recusado.
+- [ ] Dado mandato vigente da mesma função, quando se tenta aprovar uma recuperação, então ela é recusada.
+- [ ] Dado a suspensão de poderes e a confirmação por dois representantes locais, então as regras continuam valendo, sem operação nesta fase (RN 3.1).
 
 ## Épico 12 — Notificações e LGPD
 

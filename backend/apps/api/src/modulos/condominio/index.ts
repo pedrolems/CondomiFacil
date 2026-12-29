@@ -41,6 +41,10 @@ export {
   SubstituicaoServico,
   type EntradaDeSubstituicao,
 } from './aplicacao/substituicao.servico.js';
+// Ajudas de validação e de conta que a plataforma reaproveita.
+export { invalido, texto, uuidDoCorpo } from './aplicacao/estrutura.servico.js';
+export { instante } from './aplicacao/datas.js';
+export { acharOuCriarConta, pessoaDoCorpo } from './aplicacao/conta.js';
 export { ConsultasDoTitularServico } from './aplicacao/consultas-do-titular.servico.js';
 export { EnviarConviteDeAcesso } from './eventos/consumidos/enviar-convite.manipulador.js';
 export { CondominioModule } from './condominio.module.js';

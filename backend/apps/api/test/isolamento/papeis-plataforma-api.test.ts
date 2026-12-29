@@ -2,98 +2,39 @@
 // Banco próprio e descartável; a API conecta como app_user. Só dados fictícios.
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { validarComum } from '@condomifacil/shared-types';
 import { validarAdministradora } from '@condomifacil/shared-types/administradora';
 import { validarSindico } from '@condomifacil/shared-types/sindico';
-import argon2 from 'argon2';
 import type { TransactionSql } from 'postgres';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { conectar, senha as senhaDoPapel } from '../../db/scripts/ambiente.js';
+import { conectar } from '../../db/scripts/ambiente.js';
 import { cnpjFicticio, type ModalidadeGestao, precoPlanoId } from '../../db/seeds/fixtures.js';
-import { ApiComBancoModule, configurarApp } from '../../src/api.module.js';
-import { lerConfig } from '../../src/compartilhado/config/config.js';
-import { LoggerJson } from '../../src/compartilhado/logger/index.js';
-import type { OpcoesDoBanco } from '../../src/compartilhado/tenant/index.js';
-import { lerConfigAcesso } from '../../src/modulos/autenticacao/index.js';
-import { amb, bancoMigrado, resultado } from './apoio.js';
+import { ambienteDeApi, type Pessoa } from './apoio-api.js';
+import { amb, resultado } from './apoio.js';
 import { provarRevogacao, type Canal } from './apoio-revogacao.js';
 
 const BANCO = 'condomifacil_teste_papeis_plataforma_api';
-const SENHA = 'senha-correta-123';
 const DESDE = '2025-01-01T00:00:00Z';
 const FUTURO = '2899-01-01T00:00:00Z';
 
-const opcoes = (papel: 'app_user' | 'app_autenticacao'): OpcoesDoBanco => ({
-  host: amb.host,
-  port: amb.porta,
-  database: BANCO,
-  username: papel,
-  password: senhaDoPapel(papel),
-  max: 4,
-});
-
-const fx = conectar(amb, 'fixtures', BANCO);
-const su = conectar(amb, 'postgres', BANCO);
+const ambiente = ambienteDeApi(BANCO);
+const { fx, su, pessoa, atribuir, token, proximo } = ambiente;
 let app: INestApplication;
-let hash: string;
 let admin: Pessoa;
-let n = 0;
 
 beforeAll(async () => {
-  await bancoMigrado(BANCO, { marcar: true });
-  hash = await argon2.hash(SENHA);
-  const logger = new LoggerJson(() => {});
-  const modulo = ApiComBancoModule.registrar({
-    acesso: lerConfigAcesso({
-      JWT_SIGNING_KEY: 'j'.repeat(40),
-      IDENTITY_HMAC_KEY: 'h'.repeat(40),
-      JWT_ISSUER: 'condomifacil-api-teste',
-      JWT_AUDIENCE: 'condomifacil-app-teste',
-      CORS_ALLOWED_ORIGINS: 'http://web.exemplo.test',
-      RATE_LIMIT_IP_PER_MIN: '10000',
-      RATE_LIMIT_EMAIL_PER_MIN: '10000',
-    }),
-    banco: opcoes('app_user'),
-    bancoAutenticacao: opcoes('app_autenticacao'),
-    logger,
-  });
-  app = (await Test.createTestingModule({ imports: [modulo] }).compile()).createNestApplication();
-  configurarApp(
-    app,
-    lerConfig({ APP_ENV: 'dev', PORT: '3000', CORS_ALLOWED_ORIGINS: 'http://web.exemplo.test' }),
-    logger,
-  );
-  await app.init();
+  app = await ambiente.iniciar();
   admin = await pessoa();
   await atribuir(admin, 'admin', null);
 });
-afterAll(async () => {
-  await app.close();
-  await fx.end();
-  await su.end();
-});
+afterAll(() => ambiente.fechar());
 
 // ---- fixtures ----
-interface Pessoa {
-  id: string;
-  email: string;
-  nome: string;
-  token?: string;
-}
-async function pessoa(): Promise<Pessoa> {
-  const email = `papeis${++n}@exemplo.test`;
-  const nome = `Pessoa Ficticia ${n}`;
-  const [u] = await fx<{ id: string }[]>`
-    insert into condomifacil.usuario (nome, email_normalizado, senha_hash, estado)
-    values (${nome}, ${email}, ${hash}, 'ativo') returning id`;
-  return { id: u!.id, email, nome };
-}
 async function condominio(modalidade: ModalidadeGestao) {
   const id = randomUUID();
   await fx`insert into condomifacil.condominio (id, nome, documento_protegido, modalidade_gestao)
-    values (${id}, ${`Condomínio Fictício ${++n}`}, ${cnpjFicticio(id)}, ${modalidade})`;
+    values (${id}, ${`Condomínio Fictício ${proximo()}`}, ${cnpjFicticio(id)}, ${modalidade})`;
   return id;
 }
 async function vinculo(c: string, p: Pessoa) {
@@ -108,7 +49,7 @@ async function morar(c: string, p: Pessoa) {
   await fx.begin(async (tx) => {
     await tx`insert into condomifacil.unidade
         (id, condominio_id, identificacao, situacao_ocupacao, regularizacao_pendente)
-      values (${u}, ${c}, ${`U${++n}`}, 'residida_pelo_proprietario', true)`;
+      values (${u}, ${c}, ${`U${proximo()}`}, 'residida_pelo_proprietario', true)`;
     await tx`insert into condomifacil.vinculo_unidade
         (id, condominio_id, vinculo_condominio_id, unidade_id, tipo, inicio)
       values (${vu}, ${c}, ${v}, ${u}, 'proprietario_representante', ${DESDE})`;
@@ -140,13 +81,6 @@ async function administrado() {
   return { c, adm, p };
 }
 
-async function atribuir(p: Pessoa, papel: 'admin' | 'suporte', concedente: Pessoa | null) {
-  const id = randomUUID();
-  await fx`insert into condomifacil.atribuicao_plataforma
-      (id, usuario_id, papel, inicio, concedente_usuario_id)
-    values (${id}, ${p.id}, ${papel}, ${DESDE}, ${concedente?.id ?? null})`;
-  return id;
-}
 async function suporteNovo() {
   const p = await pessoa();
   return { p, atribuicao: await atribuir(p, 'suporte', admin) };
@@ -237,20 +171,6 @@ async function transitar(
 }
 
 // ---- HTTP ----
-async function token(p: Pessoa) {
-  if (!p.token) {
-    const r = await request(app.getHttpServer())
-      .post('/v1/acesso/entrar')
-      .send({
-        email: p.email,
-        senha: SENHA,
-        dispositivo: { identificador_instalacao: 'inst-teste-fixture', plataforma: 'android' },
-      });
-    expect(r.status).toBe(200);
-    p.token = r.body.token_acesso as string;
-  }
-  return p.token;
-}
 async function pedir(p: Pessoa, rota: string, c?: string, u?: string) {
   const r = request(app.getHttpServer())
     .get(rota)
@@ -721,7 +641,7 @@ describe('demais rotas da administradora por quem não tem vínculo', () => {
       new Date(Date.now() + dias * 86_400_000),
     );
   const nova = () => {
-    const i = ++n;
+    const i = proximo();
     return { nome: `Qwxk Ficticio ${i}`, email: `rota${i}@exemplo.test` };
   };
   const aberto = async (u: string, tipo: string) =>

@@ -6,6 +6,7 @@ import { Test } from '@nestjs/testing';
 import { expect, test } from 'vitest';
 import { ApiComBancoModule, ApiModule } from '../src/api.module.js';
 import { ContextoGuard, Exige } from '../src/modulos/acesso/index.js';
+import { ExigePlataforma, PlataformaGuard } from '../src/modulos/plataforma/index.js';
 import { AutenticadoGuard, lerConfigAcesso } from '../src/modulos/autenticacao/index.js';
 
 /**
@@ -40,6 +41,7 @@ interface Rota {
   rota: string;
   guards: string[];
   papeis: number;
+  plataforma: string | undefined;
 }
 
 /** Controllers de todos os módulos carregados, compilados sem abrir conexão. */
@@ -59,6 +61,8 @@ async function rotasDe(modulo: Parameters<typeof Test.createTestingModule>[0]): 
         );
         const regra = (Reflect.getMetadata('regra_de_acesso', metodo) ??
           Reflect.getMetadata('regra_de_acesso', classe)) as { papeis: unknown[] } | undefined;
+        const plataforma = (Reflect.getMetadata('papel_plataforma', metodo) ??
+          Reflect.getMetadata('papel_plataforma', classe)) as string | undefined;
         for (const base of [Reflect.getMetadata('path', classe) as string | string[]].flat()) {
           for (const fim of [Reflect.getMetadata('path', metodo) as string | string[]].flat()) {
             const caminho = `/${base}/${fim}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1');
@@ -66,6 +70,7 @@ async function rotasDe(modulo: Parameters<typeof Test.createTestingModule>[0]): 
               rota: `${RequestMethod[verbo]} ${caminho}`,
               guards: guards.map((g) => g.name),
               papeis: regra?.papeis.length ?? 0,
+              plataforma,
             });
           }
         }
@@ -80,13 +85,20 @@ function desprotegidas(rotas: Rota[], excecoes: Record<string, string[]>): strin
   const falhas = Object.keys(excecoes)
     .filter((e) => !rotas.some((r) => r.rota === e))
     .map((e) => `${e}: exceção de rota que não existe`);
-  for (const { rota, guards, papeis } of rotas) {
+  for (const { rota, guards, papeis, plataforma } of rotas) {
     const esperados = excecoes[rota];
     if (esperados) {
       if (guards.join() !== esperados.join()) falhas.push(`${rota}: guards [${guards.join()}]`);
       continue;
     }
     const autentica = guards.indexOf(AutenticadoGuard.name);
+    // /v1/plataforma não tem condomínio: atribuição de plataforma no lugar de contexto e papel.
+    if (rota.includes(' /v1/plataforma/')) {
+      if (autentica < 0 || guards.indexOf(PlataformaGuard.name) <= autentica || !plataforma) {
+        falhas.push(`${rota}: guards [${guards.join()}], plataforma ${plataforma}`);
+      }
+      continue;
+    }
     // A ordem importa: o ContextoGuard lê o titular que o AutenticadoGuard grava.
     if (autentica < 0 || guards.indexOf(ContextoGuard.name) <= autentica || !papeis) {
       falhas.push(`${rota}: guards [${guards.join()}], papéis exigidos ${papeis}`);
@@ -142,9 +154,35 @@ class SemProtecao {
   certa() {}
 }
 
+@Controller('v1/plataforma/esquecida')
+class SemProtecaoDaPlataforma {
+  @Get('so-sessao')
+  @UseGuards(AutenticadoGuard)
+  soSessao() {}
+
+  @Get('sem-papel')
+  @UseGuards(AutenticadoGuard, PlataformaGuard)
+  semPapel() {}
+
+  @Get('invertida')
+  @UseGuards(PlataformaGuard, AutenticadoGuard)
+  @ExigePlataforma('admin')
+  invertida() {}
+
+  @Get('guard-de-condominio')
+  @UseGuards(AutenticadoGuard, ContextoGuard)
+  @Exige({ papeis: ['sindico'] })
+  deCondominio() {}
+
+  @Get('certa')
+  @UseGuards(AutenticadoGuard, PlataformaGuard)
+  @ExigePlataforma('suporte')
+  certa() {}
+}
+
 test('a trava acusa controller desprotegido e exceção que sobrou', async () => {
   const modulo = api();
-  modulo.controllers!.push(SemProtecao);
+  modulo.controllers!.push(SemProtecao, SemProtecaoDaPlataforma);
   const falhas = desprotegidas(await rotasDe({ imports: [modulo] }), {
     ...EXCECOES,
     'GET /v1/removida': [],
@@ -155,5 +193,9 @@ test('a trava acusa controller desprotegido e exceção que sobrou', async () =>
     'GET /v1/esquecida/so-sessao',
     'GET /v1/esquecida/sem-papel',
     'GET /v1/esquecida/invertida',
+    'GET /v1/plataforma/esquecida/so-sessao',
+    'GET /v1/plataforma/esquecida/sem-papel',
+    'GET /v1/plataforma/esquecida/invertida',
+    'GET /v1/plataforma/esquecida/guard-de-condominio',
   ]);
 }, 30_000);

@@ -34,6 +34,7 @@ import { OcupacaoAutogestaoController } from './interfaces/http/sindico/ocupacao
 import { PessoasAutogestaoController } from './interfaces/http/sindico/pessoas.controller.js';
 import { SubstituicaoSindicoController } from './interfaces/http/sindico/substituicao.controller.js';
 import { CondominioModule } from './modulos/condominio/index.js';
+import { PlataformaModule } from './modulos/plataforma/index.js';
 
 @Module({ controllers: [SaudeController] })
 export class ApiModule {}
@@ -59,6 +60,7 @@ export class ApiComBancoModule {
         TenantModule.registrar(o.banco),
         AutenticacaoBancoModule.registrar(o.bancoAutenticacao),
         EmailModule,
+        PlataformaModule,
         AutenticacaoModule.registrar(o.acesso, { relogio: o.relogio, logger: o.logger }),
         AcessoModule.registrar({ relogio: o.relogio }),
         CondominioModule.registrar({ relogio: o.relogio }),

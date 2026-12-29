@@ -27,6 +27,7 @@ Migrations SQL versionadas do Flyway 13.12.2 OSS (ADR-008, aceito com ressalvas 
 | `V202612280005__solicitacao.sql` | RM-22: `solicitacao`, com decisão única por quem não pediu; autogestão não tem fila |
 | `V202612280006__assinatura_e_transicao_de_gestao.sql` | RM-22: `assinatura_condominio` (uma por período, agendável) e `transicao_gestao` (imutável); coerência verificada no commit |
 | `V202612280007__verificacao_e_comprovantes.sql` | RM-22: `arquivo`, `pedido_verificacao`, `comprovante_verificacao` e `decisao_verificacao`, só para o `app_verificacao` com titular Admin vigente |
+| `V202612290001__usuario_que_ativou_substituicao.sql` | RM-22: com condomínio aberto, o `app_user` lê em `usuario` também quem ativou uma substituição daquele condomínio, mesmo sem vínculo (administradora e suporte); quem só desativou não aparece |
 
 Exceções sem RLS (ADR-007): só `sessao`, `desafio_acesso` e `controle_login`, listadas em `test/isolamento/apoio.ts`; o `app_user` não tem privilégio nelas.
 

@@ -1,2 +1,2 @@
-// Fachada pública prevista do módulo plataforma.
-// Sem implementação. Fonte: docs/05-backend/01-backend.md, seção 3.
+// Fachada pública do módulo plataforma. Por ora, só as fontes dos papéis de administradora e suporte.
+export { PlataformaModule } from './plataforma.module.js';

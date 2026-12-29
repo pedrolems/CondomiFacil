@@ -26,7 +26,8 @@ export interface ContextoDoCondominio {
   condominioId: string;
   condominioNome: string;
   fusoHorario: string;
-  vinculoCondominioId: string;
+  /** Nulo: administradora ou suporte sem vínculo próprio. */
+  vinculoCondominioId: string | null;
   modalidadeGestao: Modalidade | null;
   papeis: PapelEfetivo[];
   unidades: UnidadeDoContexto[];

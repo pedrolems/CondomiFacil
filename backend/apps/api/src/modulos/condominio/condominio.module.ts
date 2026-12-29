@@ -7,6 +7,7 @@ import { ContratosServico } from './aplicacao/contratos.servico.js';
 import { EstruturaServico } from './aplicacao/estrutura.servico.js';
 import { FuncionariosServico } from './aplicacao/funcionarios.servico.js';
 import { MandatosServico } from './aplicacao/mandatos.servico.js';
+import { PapelDoAtor } from './aplicacao/papel-do-ator.js';
 import { OcupacaoServico } from './aplicacao/ocupacao.servico.js';
 import { PessoasServico } from './aplicacao/pessoas.servico.js';
 import { SubstituicaoServico } from './aplicacao/substituicao.servico.js';
@@ -21,6 +22,7 @@ export class CondominioModule {
       providers: [
         { provide: RELOGIO, useValue: opcoes.relogio ?? relogioDoSistema },
         Idempotencia,
+        PapelDoAtor,
         EstruturaServico,
         PessoasServico,
         OcupacaoServico,

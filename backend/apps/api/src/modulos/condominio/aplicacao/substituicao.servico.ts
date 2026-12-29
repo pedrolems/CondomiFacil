@@ -16,6 +16,7 @@ import { RELOGIO, type Relogio } from '../../autenticacao/index.js';
 import { instante } from './datas.js';
 import { invalido, type Ator } from './estrutura.servico.js';
 import { mandatoVigente, SINDICOS, traduzir } from './mandatos.servico.js';
+import { PapelDoAtor } from './papel-do-ator.js';
 import { ateAgora, momentoDoCondominio, travarVinculos } from './unidade-em-uso.js';
 
 type Esq = ComponentesAdministradora['schemas'];
@@ -32,6 +33,7 @@ export class SubstituicaoServico {
     @Inject(Idempotencia) private readonly idempotencia: Idempotencia,
     @Inject(AuditoriaServico) private readonly auditoria: AuditoriaServico,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    @Inject(PapelDoAtor) private readonly papelDoAtor: PapelDoAtor,
   ) {}
 
   /** A vigente ou, sem ela, a próxima agendada. */
@@ -50,10 +52,7 @@ export class SubstituicaoServico {
     const { corpo } = await this.idempotencia.executar(ator, requisicao, async (tx) => {
       await travarVinculos(tx, c);
       const { agora, fuso } = await momentoDoCondominio(tx, c, this.relogio);
-      // O guard decidiu em outra transação: o mandato pode ter acabado até a trava.
-      if (ator.papel === 'sindico' && !(await this.ehSindico(tx, ator, agora))) {
-        throw new SemPermissao();
-      }
+      await this.exigirPapelAinda(tx, ator, agora);
       // D33: hoje, no fuso do condomínio, ou depois.
       if (pedido && dataLocal(pedido, fuso) < dataLocal(agora, fuso)) throw invalido('inicio');
       const inicio = pedido ?? agora;
@@ -128,9 +127,7 @@ export class SubstituicaoServico {
     await this.idempotencia.executar(ator, requisicao, async (tx) => {
       await travarVinculos(tx, c);
       const agora = this.relogio.agora();
-      if (ator.papel === 'sindico' && !(await this.ehSindico(tx, ator, agora))) {
-        throw new SemPermissao();
-      }
+      await this.exigirPapelAinda(tx, ator, agora);
       const atual = await this.emAberto(tx, c, agora);
       if (!atual) throw nenhumaAtiva();
       const gravado = await tx
@@ -156,6 +153,12 @@ export class SubstituicaoServico {
       return { status: 200, corpo: { id: atual.id } };
     });
     return this.obter(ator);
+  }
+
+  /** O guard decidiu em outra transação: mandato ou acesso podem ter acabado até a trava. */
+  private async exigirPapelAinda(tx: Transacao, ator: Ator, agora: Date) {
+    if (ator.papel !== 'sindico') return this.papelDoAtor.exigirAinda(tx, ator);
+    if (!(await this.ehSindico(tx, ator, agora))) throw new SemPermissao();
   }
 
   private ehSindico(tx: Transacao, ator: Ator, agora: Date) {

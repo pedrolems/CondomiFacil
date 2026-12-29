@@ -13,7 +13,7 @@ import { cnpjFicticio } from '../../db/seeds/fixtures.js';
 import { ApiComBancoModule, configurarApp } from '../../src/api.module.js';
 import { lerConfig } from '../../src/compartilhado/config/config.js';
 import { LoggerJson } from '../../src/compartilhado/logger/index.js';
-import type { OpcoesDoBanco } from '../../src/compartilhado/tenant/index.js';
+import type { OpcoesDoBanco, Transacao } from '../../src/compartilhado/tenant/index.js';
 import { ContextoServico, FONTE_PAPEL_ADMINISTRADORA } from '../../src/modulos/acesso/index.js';
 import { lerConfigAcesso } from '../../src/modulos/autenticacao/index.js';
 import { amb, bancoMigrado } from './apoio.js';
@@ -66,8 +66,15 @@ beforeAll(async () => {
     await Test.createTestingModule({ imports: [modulo] })
       .overrideProvider(FONTE_PAPEL_ADMINISTRADORA)
       .useValue({
-        ehDaAdministradora: (_tx: unknown, usuarioId: string) =>
-          Promise.resolve(daAdministradora.has(usuarioId)),
+        // Como a fonte real, responde por condomínio: aqui, só onde a pessoa tem vínculo.
+        ehDaAdministradora: async (tx: Transacao, usuarioId: string, condominioId: string) =>
+          daAdministradora.has(usuarioId) &&
+          (await tx
+            .selectFrom('vinculo_condominio')
+            .where('condominio_id', '=', condominioId)
+            .where('usuario_id', '=', usuarioId)
+            .select('id')
+            .executeTakeFirst()) !== undefined,
       })
       .compile()
   ).createNestApplication();

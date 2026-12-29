@@ -30,4 +30,9 @@ export {
   FONTE_PAPEL_ADMINISTRADORA,
   type FontePapelAdministradora,
 } from './portas/fonte-papel-administradora.js';
+export {
+  FONTE_PAPEL_SUPORTE,
+  type FontePapelSuporte,
+  type SituacaoDoSuporte,
+} from './portas/fonte-papel-suporte.js';
 export { AcessoModule } from './acesso.module.js';

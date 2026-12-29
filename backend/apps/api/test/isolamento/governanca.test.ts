@@ -12,6 +12,8 @@ import {
   governanca,
   juntar,
   moradores,
+  usuario,
+  type Usuario,
 } from '../../db/seeds/fixtures.js';
 import { amb, BANCO_TESTE } from './apoio.js';
 
@@ -24,6 +26,10 @@ const [mA, mB, mLivre] = [pessoasDe(A), pessoasDe(B), pessoasDe(LIVRE)];
 const gA = governanca(CENARIO, A, mA, { comSubstituicao: true });
 const gB = governanca(CENARIO, B, mB, { comSubstituicao: true });
 const [sindicoA, subA, conselhoA] = gA.mandatos.map((m) => m.id) as [string, string, string];
+// Administradora e suporte: atuam sem vínculo com nenhum condomínio.
+const [ATIVOU, DESATIVOU, ALHEIO] = ['ativou', 'desativou', 'alheio'].map((chave) =>
+  usuario(CENARIO, chave),
+) as [Usuario, Usuario, Usuario];
 const TABELAS = { mandato: 3, substituicao: 1, funcionario: 2 };
 
 // Datas fixas: 2025 e 2026-0x já passaram; 29xx é sempre futuro.
@@ -47,7 +53,15 @@ beforeAll(async () => {
   await carregarCenario(amb, {
     cenario: CENARIO,
     condominios: [A, B, LIVRE, ...vazios],
-    ...juntar([mA, mB, mLivre, ...vazios.map(pessoasDe), gA, gB]),
+    ...juntar([
+      mA,
+      mB,
+      mLivre,
+      ...vazios.map(pessoasDe),
+      gA,
+      gB,
+      { usuarios: [ATIVOU, DESATIVOU, ALHEIO] },
+    ]),
   });
 });
 afterAll(() => app.end());
@@ -397,6 +411,32 @@ test('substituição: o beneficiário não ativa nem desativa', async () => {
       REGRA,
     );
     await falha(tx, '23514', (sp) => retornar(sp, id, T0, subUsuario), REGRA);
+  });
+});
+
+test('substituição: quem ativou, sem vínculo, é lido só no condomínio dela; quem só desativou ou não atuou, não', async () => {
+  const semVinculo = [ATIVOU.id, DESATIVOU.id, ALHEIO.id];
+  const vistos = async (tx: Tx) =>
+    (
+      await tx<{ id: string }[]>`select id from condomifacil.usuario where id in ${tx(semVinculo)}`
+    ).map((l) => l.id);
+  await desfeita(async (tx) => {
+    expect(await vistos(tx)).toEqual([]);
+    const id = randomUUID();
+    await contexto(tx, ATIVOU.id, A.id);
+    await substituir(tx, { id, ativado_por_id: ATIVOU.id });
+    await contexto(tx, sindicoUsuario, A.id);
+    expect(await vistos(tx)).toEqual([ATIVOU.id]);
+
+    await contexto(tx, DESATIVOU.id, A.id);
+    expect((await retornar(tx, id, T0, DESATIVOU.id)).count).toBe(1);
+    await contexto(tx, sindicoUsuario, A.id);
+    expect(await vistos(tx)).toEqual([ATIVOU.id]); // encerrada: segue só quem ativou
+
+    await contexto(tx, usuarioDe(mB, 0), B.id);
+    expect(await vistos(tx)).toEqual([]);
+    await contexto(tx, sindicoUsuario, '');
+    expect(await vistos(tx)).toEqual([]);
   });
 });
 

@@ -14,6 +14,7 @@ import { sql, TenantContext, type Transacao } from '../../../compartilhado/tenan
 import { AuditoriaServico } from '../../auditoria/index.js';
 import { RELOGIO, type Relogio } from '../../autenticacao/index.js';
 import { instante, recusarFuturo } from './datas.js';
+import { PapelDoAtor } from './papel-do-ator.js';
 import { invalido, type Ator, type Pagina } from './estrutura.servico.js';
 import {
   ateAgora,
@@ -86,6 +87,7 @@ export class MandatosServico {
     @Inject(Idempotencia) private readonly idempotencia: Idempotencia,
     @Inject(AuditoriaServico) private readonly auditoria: AuditoriaServico,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    @Inject(PapelDoAtor) private readonly papelDoAtor: PapelDoAtor,
   ) {}
 
   /** Vigentes, passados e futuros, do início mais recente para o mais antigo. */
@@ -136,6 +138,7 @@ export class MandatosServico {
     }
     const { corpo } = await this.idempotencia.executar(ator, requisicao, async (tx) => {
       await travarVinculos(tx, c);
+      await this.papelDoAtor.exigirAinda(tx, ator);
       const vinculo = await tx
         .selectFrom('vinculo_condominio')
         .where('condominio_id', '=', c)
@@ -194,6 +197,7 @@ export class MandatosServico {
     const fim = instante('fim', e.fim);
     await this.idempotencia.executar(ator, requisicao, async (tx) => {
       await travarVinculos(tx, c);
+      await this.papelDoAtor.exigirAinda(tx, ator);
       const { agora } = await momentoDoCondominio(tx, c, this.relogio);
       // Sem FOR UPDATE: a política de alteração esconderia o já terminado (404 em vez de 409).
       const m = await tx

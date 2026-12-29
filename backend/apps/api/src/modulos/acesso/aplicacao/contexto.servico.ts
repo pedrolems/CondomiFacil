@@ -13,6 +13,7 @@ import {
   FONTE_PAPEL_ADMINISTRADORA,
   type FontePapelAdministradora,
 } from '../portas/fonte-papel-administradora.js';
+import { FONTE_PAPEL_SUPORTE, type FontePapelSuporte } from '../portas/fonte-papel-suporte.js';
 
 const CARENCIA = 'locacao.carencia_fim_contrato_dias';
 
@@ -28,7 +29,7 @@ const efetivo = (
 });
 
 /**
- * Vínculos, papéis e unidades do titular hoje. Sem cache, por decisão (E15, revista em 28/12/2026):
+ * Papéis e unidades do titular hoje. Sem cache, por decisão (E15, revista em 28/12/2026):
  * a perda de acesso vale na requisição seguinte.
  */
 @Injectable()
@@ -38,54 +39,76 @@ export class ContextoServico {
     @Inject(RELOGIO) private readonly relogio: Relogio,
     @Inject(FONTE_PAPEL_ADMINISTRADORA)
     private readonly administradora: FontePapelAdministradora,
+    @Inject(FONTE_PAPEL_SUPORTE) private readonly suporte: FontePapelSuporte,
   ) {}
 
-  /** null: sem vínculo vigente, ou nenhum papel nem unidade restou no condomínio. */
+  /** null: nenhum papel no condomínio. É o que o guard usa: suporte só com acesso aberto. */
   resolver(usuarioId: string, condominioId: string): Promise<ContextoDoCondominio | null> {
+    return this.montar(usuarioId, condominioId, false);
+  }
+
+  private montar(
+    usuarioId: string,
+    condominioId: string,
+    suporteSemAcesso: boolean,
+  ): Promise<ContextoDoCondominio | null> {
     const agora = this.relogio.agora();
     return this.tenant.executar({ condominioId, usuarioId }, async (tx) => {
-      const vinculo = await tx
-        .selectFrom('vinculo_condominio as vc')
-        .innerJoin('condominio as c', 'c.id', 'vc.condominio_id')
-        .where('vc.condominio_id', '=', condominioId)
-        .where('vc.usuario_id', '=', usuarioId)
-        .where('vc.inicio', '<=', agora)
-        .where('vc.fim', 'is', null)
-        .select(['vc.id', 'c.nome', 'c.modalidade_gestao', 'c.fuso_horario'])
+      // O vínculo é opcional: administradora e suporte entram sem morar nem trabalhar ali.
+      const c = await tx
+        .selectFrom('condominio as c')
+        .leftJoin('vinculo_condominio as vc', (j) =>
+          j
+            .onRef('vc.condominio_id', '=', 'c.id')
+            .on('vc.usuario_id', '=', usuarioId)
+            .on('vc.inicio', '<=', agora)
+            .on('vc.fim', 'is', null),
+        )
+        .where('c.id', '=', condominioId)
+        .select(['vc.id as vinculo_id', 'c.nome', 'c.modalidade_gestao', 'c.fuso_horario'])
         .executeTakeFirst();
-      if (!vinculo) return null;
+      if (!c) return null;
 
-      const unidades = (await unidadesDosVinculos(tx, [vinculo.id], vinculo.fuso_horario, agora))
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- só sai do resultado
-        .map(({ vinculo_condominio_id, ...u }) => u);
+      const vinculoId = c.vinculo_id;
+      const unidades = vinculoId
+        ? (await unidadesDosVinculos(tx, [vinculoId], c.fuso_horario, agora))
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars -- só sai do resultado
+            .map(({ vinculo_condominio_id, ...u }) => u)
+        : [];
       const papeis: PapelEfetivo[] = [];
       for (const p of ['morador', 'proprietario_nao_residente'] as const) {
         if (unidades.some((u) => u.papel === p)) papeis.push(efetivo(p));
       }
-      const autogestao = vinculo.modalidade_gestao === 'autogestao_essencial';
-      papeis.push(...(await this.mandatos(tx, condominioId, vinculo.id, autogestao, agora)));
+      if (vinculoId) {
+        const autogestao = c.modalidade_gestao === 'autogestao_essencial';
+        papeis.push(...(await this.mandatos(tx, condominioId, vinculoId, autogestao, agora)));
 
-      const funcionario = await tx
-        .selectFrom('funcionario')
-        .where('vinculo_condominio_id', '=', vinculo.id)
-        // Desligamento não aceita data futura (RN-CD-08): preenchido = já saiu.
-        .where('desligado_em', 'is', null)
-        .where(sql<boolean>`admitido_em <= ${dataLocal(agora, vinculo.fuso_horario)}::date`)
-        .select('setor')
-        .executeTakeFirst();
-      if (funcionario?.setor === 'portaria' || funcionario?.setor === 'limpeza') {
-        papeis.push(efetivo(funcionario.setor));
+        const funcionario = await tx
+          .selectFrom('funcionario')
+          .where('vinculo_condominio_id', '=', vinculoId)
+          // Desligamento não aceita data futura (RN-CD-08): preenchido = já saiu.
+          .where('desligado_em', 'is', null)
+          .where(sql<boolean>`admitido_em <= ${dataLocal(agora, c.fuso_horario)}::date`)
+          .select('setor')
+          .executeTakeFirst();
+        if (funcionario?.setor === 'portaria' || funcionario?.setor === 'limpeza') {
+          papeis.push(efetivo(funcionario.setor));
+        }
       }
-      if (await this.administradora.ehDaAdministradora(tx, usuarioId, condominioId)) {
+      if (await this.administradora.ehDaAdministradora(tx, usuarioId, condominioId, agora)) {
         papeis.push(efetivo('administradora'));
+      }
+      const suporte = await this.suporte.situacaoDoSuporte(tx, usuarioId, condominioId, agora);
+      if (suporte === 'com_acesso' || (suporte === 'autorizado' && suporteSemAcesso)) {
+        papeis.push(efetivo('suporte'));
       }
       if (!papeis.length) return null;
       return {
         condominioId,
-        condominioNome: vinculo.nome,
-        fusoHorario: vinculo.fuso_horario,
-        vinculoCondominioId: vinculo.id,
-        modalidadeGestao: vinculo.modalidade_gestao as ContextoDoCondominio['modalidadeGestao'],
+        condominioNome: c.nome,
+        fusoHorario: c.fuso_horario,
+        vinculoCondominioId: vinculoId,
+        modalidadeGestao: c.modalidade_gestao as ContextoDoCondominio['modalidadeGestao'],
         papeis,
         unidades,
       };
@@ -101,20 +124,38 @@ export class ContextoServico {
     limite: number,
     depoisDe?: string,
   ): Promise<ContextoDoCondominio[]> {
-    const vinculos = await this.tenant.executarComoUsuario({ usuarioId }, (tx) => {
-      let q = tx
+    // Só candidatos: quem decide o papel é `montar`. Sem condomínio aberto, a RLS mostra ao titular
+    // as próprias linhas e as administrações vigentes da sua administradora.
+    const candidatos = await this.tenant.executarComoUsuario({ usuarioId }, (tx) => {
+      const agora = this.relogio.agora();
+      const origens = tx
         .selectFrom('vinculo_condominio')
         .where('usuario_id', '=', usuarioId)
-        .where('inicio', '<=', this.relogio.agora())
+        .where('inicio', '<=', agora)
         .where('fim', 'is', null)
         .select('condominio_id')
-        .orderBy('condominio_id');
+        .union(
+          tx
+            .selectFrom('administracao_condominio')
+            .where('inicio', '<=', agora)
+            .where('fim', 'is', null)
+            .select('condominio_id'),
+        )
+        .union(
+          tx
+            .selectFrom('autorizacao_suporte')
+            .where('usuario_id', '=', usuarioId)
+            .where('inicio', '<=', agora)
+            .where('fim', 'is', null)
+            .select('condominio_id'),
+        );
+      let q = tx.selectFrom(origens.as('o')).select('condominio_id').orderBy('condominio_id');
       if (depoisDe) q = q.where('condominio_id', '>', depoisDe);
       return q.execute();
     });
     const itens: ContextoDoCondominio[] = [];
-    for (const { condominio_id } of vinculos) {
-      const c = await this.resolver(usuarioId, condominio_id);
+    for (const { condominio_id } of candidatos) {
+      const c = await this.montar(usuarioId, condominio_id, true);
       if (c?.modalidadeGestao) itens.push(c);
       if (itens.length > limite) break;
     }

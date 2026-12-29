@@ -1,5 +1,5 @@
 import { Body, Get, Inject, Param, Post, Put, Query, Req } from '@nestjs/common';
-import { RequisicaoInvalida } from '../../../compartilhado/erros/index.js';
+import { RequisicaoInvalida, VinculoInvalido } from '../../../compartilhado/erros/index.js';
 import { UUID } from '../../../compartilhado/uuid.js';
 import type { RequisicaoComContexto } from '../../../modulos/acesso/index.js';
 import {
@@ -59,6 +59,12 @@ export const ator = (req: RequisicaoComContexto): Ator => ({
   ...req.contexto,
   correlacao: String(req.res!.getHeader('X-Request-Id')),
 });
+
+/** O papel de unidade já garante o vínculo; o tipo admite nulo por causa da administradora e suporte. */
+export function vinculoDoAtor(req: RequisicaoComContexto): string {
+  if (!req.contexto.vinculoCondominioId) throw new VinculoInvalido();
+  return req.contexto.vinculoCondominioId;
+}
 
 export const requisicao = (req: RequisicaoComContexto) => ({
   chave: lerChaveDeIdempotencia(req),

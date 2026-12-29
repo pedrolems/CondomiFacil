@@ -363,7 +363,7 @@ A referência da PoC P2 é 1,69 ms. Não medidos: inquilino (tem uma consulta a 
 
 ### 6.3 Plano do RM-22 (28/12/2026)
 
-**Plano aprovado por Pedro em 28/12/2026. RM-22 em andamento: etapa 1 (contrato e documentação) concluída em 28/12/2026, contrato no commit `23ff212`; próxima: etapa 2 (banco); etapas 2 a 6 não iniciadas.** Nenhuma migration ou código de produto do RM-22 foi escrito. **Atualização de 29/12/2026:** etapa 2 (banco) concluída no commit `218099a`; próxima: etapa 3; etapas 3 a 6 não iniciadas ([resultado e pendências](#etapa-2-resultado-e-pendências-29122026)). A aprovação do plano não vale para commits: cada etapa pede a sua.
+**Plano aprovado por Pedro em 28/12/2026. RM-22 em andamento: etapa 1 (contrato e documentação) concluída em 28/12/2026, contrato no commit `23ff212`; próxima: etapa 2 (banco); etapas 2 a 6 não iniciadas.** Nenhuma migration ou código de produto do RM-22 foi escrito. **Atualização de 29/12/2026:** etapa 2 (banco) concluída no commit `218099a`; próxima: etapa 3; etapas 3 a 6 não iniciadas ([resultado e pendências](#etapa-2-resultado-e-pendências-29122026)). **Estado em 29/12/2026:** etapa 3 e retirada do Gestão + Suporte concluídas (até `1e5f073`), com CI do GitHub verde nos PRs #15 a #18 e as branches `develop`, `staging`, `main` e `docs/design-system-e-user-flows` no mesmo commit; próxima: etapa 4 ([roteiro](#próximo-passo-etapa-4-solicitações)). A aprovação do plano não vale para commits: cada etapa pede a sua.
 
 #### Decisão de 29/12/2026: retirada do Gestão + Suporte e do perfil Suporte
 
@@ -476,7 +476,7 @@ Cada etapa termina com revisão minha, verificação completa e **pedido de apro
 - Quem pediu nunca atende, mesmo tendo os dois papéis.
 - Sem limite, franquia ou custo.
 - A descrição livre não vai para auditoria nem log.
-- **Próxima etapa.**
+- **Próxima etapa**, não iniciada: [roteiro](#próximo-passo-etapa-4-solicitações).
 
 ##### 5. Verificação e primeira habilitação (`desenvolvedor-backend`)
 - Porta de armazenamento em `modulos/arquivos`, com adaptador em pasta local fora do Git. PDF, JPG e PNG conferidos pelo conteúdo, tamanho limitado, download só pelo verificador.
@@ -519,6 +519,42 @@ Não cobertos pela prova: revisão que aprova, substituição aberta no encerram
 - Lacunas do contrato: unidade com outro proprietário, unidade alugada sem habilitado e bloco inexistente.
 - `verificacao_sem_interessado`, quando vier da revisão, deve virar `REVISOR_NAO_INDEPENDENTE`.
 - O banco deixa o Admin interessado ler o pedido e os metadados dos comprovantes: a recusa da leitura e do download cabe ao serviço.
+
+#### Próximo passo: etapa 4, solicitações
+
+Registrado em 29/12/2026, a pedido de Pedro, para a retomada. Nada desta etapa foi iniciado.
+
+**Antes de começar**
+
+1. Pedro autoriza o início da etapa. O commit pede aprovação própria.
+2. Só para usar a API localmente: recriar o banco local com `pnpm --filter @condomifacil/api db:instalar` e depois `db:seed`. Isso **apaga os dados locais** e depende da aprovação de Pedro. O seed antigo tem dados do Gestão + Suporte, e a `V202612290002` falha nele. Os testes usam banco próprio e não dependem disso.
+
+**O que já existe:** tabela `solicitacao` com RLS, decisão única e recusa de quem pediu (`V202612280005`); contrato e tipos gerados. Nenhuma migration nova é esperada.
+
+**O que falta:** as cinco operações na API.
+
+| Operação | Rota | Quem |
+| --- | --- | --- |
+| `sindicoCriarSolicitacao` | `POST /v1/sindico/solicitacoes` | Síndico, ou subsíndico em substituição |
+| `sindicoListarSolicitacoes` | `GET /v1/sindico/solicitacoes` | Síndico, ou subsíndico em substituição |
+| `administradoraListarSolicitacoesDeCadastro` | `GET /v1/administradora/solicitacoes-de-cadastro` | Administradora |
+| `administradoraAtenderSolicitacaoDeCadastro` | `POST .../{solicitacao_id}/atendimento` | Administradora |
+| `administradoraRecusarSolicitacaoDeCadastro` | `POST .../{solicitacao_id}/recusa` | Administradora |
+
+**Critérios de aceite**
+
+- Só `cadastro`, `alteracao` e `remocao`; `cobranca_extra` e tipos de inquilino respondem `400`; unidade de outro condomínio responde `400` no campo.
+- Na autogestão, as cinco respondem `403 MODALIDADE_NAO_PERMITE_ACAO`. Subsíndico fora da substituição recebe `403`.
+- Quem pediu não decide (`403 SOLICITACAO_PROPRIA`), mesmo com os dois papéis. Pedido já decidido responde `SOLICITACAO_ESTADO_INVALIDO`; duas decisões simultâneas geram uma só.
+- Recusa exige motivo; o síndico o vê na lista. Sem notificação nesta fase.
+- Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual.
+- O papel é reconferido dentro da transação, depois da trava, como nos mandatos e na substituição.
+- Criar pedido durante a transição para a autogestão não deixa pendência na fila: provar a concorrência.
+- Descrição e motivo não vão para auditoria, idempotência nem log.
+
+**Verificação:** `pnpm check`, `pnpm format:check`, `test:banco` e `pnpm e2e`; antes do push, CI local em clone limpo.
+
+**Depois:** a etapa 5 depende da decisão de Pedro sobre a leitura do `app_verificacao` (opções A, B e C, acima; recomendada A). As telas de solicitações ficam na etapa 6.
 
 #### Fora do RM-22
 

@@ -195,7 +195,6 @@ const S = {
     { id: 's3', tipo: 'Remover funcionário', det: 'Pedro Gomes · Portaria', estado: 'Recusada', motivo: 'Desligamento já registrado em 20/10.', data: '21/10', por: 'Síndico' },
     { id: 's4', tipo: 'Cadastrar inquilino', det: 'Bloco C · Apto 102 · Diego Ramos · contrato de 01/12/2026 a 30/11/2027', estado: 'Pendente', data: '05/11', por: 'Proprietária Sílvia Nunes' },
   ],
-  franquia: { usadas: 7, total: 10 },
   inad: [
     { un: 'Bloco C · Apto 504', resp: 'Rafael Costa', valor: 1284.4, dias: 26, cobr: 2 },
     { un: 'Bloco B · Apto 202', resp: 'Carla Mendes', valor: 632.4, dias: 26, cobr: 1 },
@@ -209,7 +208,7 @@ const S = {
   ],
   // Administradora
   condo: 0,
-  condos: [{ nome: 'Residencial Jardim Azul', unidades: 120, plano: 'Gestão + Suporte' }, { nome: 'Edifício Solar das Flores', unidades: 48, plano: 'Gestão' }, { nome: 'Condomínio Vila Verde', unidades: 86, plano: 'Gestão' }],
+  condos: [{ nome: 'Residencial Jardim Azul', unidades: 120, plano: 'Essencial' }, { nome: 'Edifício Solar das Flores', unidades: 48, plano: 'Essencial' }, { nome: 'Condomínio Vila Verde', unidades: 86, plano: 'Essencial' }],
   moradores: [
     { nome: 'Ana Lima', un: 'Bloco A · Apto 101', papel: 'Morador habilitado · Responsável financeiro', email: 'ana.lima@email.com', ativo: true },
     { nome: 'Lucas Lima', un: 'Bloco A · Apto 101', papel: 'Dependente', email: 'lucas.lima@email.com', ativo: true },

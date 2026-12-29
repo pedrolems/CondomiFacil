@@ -1,4 +1,4 @@
-// Factories determinísticas e carga de cenários fictícios (RM-25; tabelas do RM-20 e do RM-21).
+// Factories determinísticas e carga de cenários fictícios (RM-25; tabelas do RM-20 ao RM-22).
 // IDs: UUID v5 de (namespace do cenário, chave lógica). A carga roda como "fixtures" (BYPASSRLS) e
 // só em banco descartável: confere o host permitido antes de conectar e o marcador
 // infra_local.banco_descartavel (gravado pelo provisionamento, inacessível ao app_user) antes de
@@ -22,13 +22,15 @@ export function uuidV5(nome: string, namespace: string): string {
 
 export const namespaceDoCenario = (cenario: string) => uuidV5(cenario, NAMESPACE_RAIZ);
 
+export type ModalidadeGestao = 'com_administradora' | 'autogestao_essencial' | 'gestao_suporte';
+
 export interface Condominio {
   id: string;
   nome: string;
-  documento_protegido: string | null;
+  documento_protegido: string;
   fuso_horario: string;
   criado_em: string;
-  modalidade_gestao: 'com_administradora' | 'autogestao_essencial' | 'gestao_suporte' | null;
+  modalidade_gestao: ModalidadeGestao;
 }
 
 export interface Bloco {
@@ -156,6 +158,60 @@ export interface Funcionario {
   desligado_em: string | null;
 }
 
+export interface Administradora {
+  id: string;
+  nome: string;
+  documento_protegido: string;
+  encerrada_em: string | null;
+}
+
+export interface UsuarioAdministradora {
+  id: string;
+  administradora_id: string;
+  usuario_id: string;
+  inicio: string;
+  fim: string | null;
+}
+
+export interface AdministracaoCondominio {
+  id: string;
+  condominio_id: string;
+  administradora_id: string;
+  inicio: string;
+  fim: string | null;
+}
+
+export interface AssinaturaCondominio {
+  id: string;
+  condominio_id: string;
+  preco_plano_id: string;
+  inicio: string;
+  fim: string | null;
+  ciclo_dia: number;
+  valor_negociado_centavos: number | null;
+  franquia_negociada: number | null;
+}
+
+export interface AtribuicaoPlataforma {
+  id: string;
+  usuario_id: string;
+  papel: 'admin' | 'suporte';
+  inicio: string;
+  fim: string | null;
+  concedente_usuario_id: string | null;
+  concedida_em: string;
+}
+
+export interface AutorizacaoSuporte {
+  id: string;
+  condominio_id: string;
+  usuario_id: string;
+  atribuicao_plataforma_id: string;
+  inicio: string;
+  fim: string | null;
+  concedido_por_id: string;
+}
+
 export interface Usuario {
   id: string;
   nome: string;
@@ -262,6 +318,12 @@ export interface Manifesto {
   mandatos?: Mandato[];
   substituicoes?: Substituicao[];
   funcionarios?: Funcionario[];
+  administradoras?: Administradora[];
+  usuariosAdministradora?: UsuarioAdministradora[];
+  administracoes?: AdministracaoCondominio[];
+  assinaturas?: AssinaturaCondominio[];
+  atribuicoesPlataforma?: AtribuicaoPlataforma[];
+  autorizacoesSuporte?: AutorizacaoSuporte[];
 }
 
 // Ordem de carga (respeita as FKs) e tabela de cada lista do manifesto. Documento e versão entram
@@ -291,7 +353,16 @@ const TABELAS = [
   ['mandato', 'mandatos'],
   ['substituicao', 'substituicoes'],
   ['funcionario', 'funcionarios'],
+  ['administradora', 'administradoras'],
+  ['usuario_administradora', 'usuariosAdministradora'],
+  ['administracao_condominio', 'administracoes'],
+  ['assinatura_condominio', 'assinaturas'],
+  ['atribuicao_plataforma', 'atribuicoesPlataforma'],
+  ['autorizacao_suporte', 'autorizacoesSuporte'],
 ] as const;
+
+/** CNPJ fictício derivado de um UUID: o prefixo FIC deixa claro que não é de ninguém. */
+export const cnpjFicticio = (id: string) => `FIC${id.slice(-9).toUpperCase()}00`;
 
 /** Factory: todas as colunas explícitas (inclusive criado_em) para o estado ser reprodutível. */
 export function condominio(
@@ -299,13 +370,14 @@ export function condominio(
   chave: string,
   dados: Partial<Omit<Condominio, 'id'>> = {},
 ): Condominio {
+  const id = uuidV5(chave, namespaceDoCenario(cenario));
   return {
-    id: uuidV5(chave, namespaceDoCenario(cenario)),
+    id,
     nome: `Condomínio Fictício ${chave}`,
-    documento_protegido: null,
+    documento_protegido: cnpjFicticio(id),
     fuso_horario: 'America/Sao_Paulo',
     criado_em: '2026-01-01T00:00:00.000Z',
-    modalidade_gestao: null,
+    modalidade_gestao: 'com_administradora',
     ...dados,
   };
 }
@@ -685,9 +757,99 @@ export function governanca(
   } satisfies Partial<Manifesto>;
 }
 
+/** Id da faixa carregada pela migration dos preços (RN 11). */
+export function precoPlanoId(plano: 'essencial' | 'gestao_suporte', unidadesDe = 1): string {
+  const h = createHash('md5')
+    .update(`preco_plano:${plano}:${unidadesDe}:202612280002`)
+    .digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/**
+ * Plataforma (RM-22): dois Admins fictícios (E5; a revisão exige um segundo), uma pessoa do Suporte
+ * e uma administradora com uma pessoa na equipe. Cada condomínio ganha a assinatura da primeira faixa
+ * do plano da sua modalidade; o `com_administradora`, a administração; o `gestao_suporte`, a
+ * autorização da pessoa do Suporte. As listas saem sempre nesta ordem.
+ */
+export function plataforma(cenario: string, condominios: Condominio[]) {
+  const vigente = { inicio: INSTANTE, fim: null };
+  const pessoa = (papel: string) => usuario(cenario, papel, { nome: `Pessoa Fictícia ${papel}` });
+  const [admin, revisor, suporte, equipe] = [
+    pessoa('admin'),
+    pessoa('admin-revisor'),
+    pessoa('suporte'),
+    pessoa('equipe-administradora'),
+  ];
+  const atribuicao = (
+    u: Usuario,
+    papel: AtribuicaoPlataforma['papel'],
+    concedente: Usuario | null,
+  ): AtribuicaoPlataforma => ({
+    id: idDe(cenario, 'atribuicao_plataforma', u.id),
+    usuario_id: u.id,
+    papel,
+    ...vigente,
+    concedente_usuario_id: concedente?.id ?? null,
+    concedida_em: INSTANTE,
+  });
+  const atribuicaoSuporte = atribuicao(suporte, 'suporte', admin);
+  const administradoraId = idDe(cenario, 'administradora', '1');
+  const da = (modalidade: ModalidadeGestao) =>
+    condominios.filter((c) => c.modalidade_gestao === modalidade);
+  return {
+    usuarios: [admin, revisor, suporte, equipe],
+    administradoras: [
+      {
+        id: administradoraId,
+        nome: 'Administradora Fictícia',
+        documento_protegido: cnpjFicticio(administradoraId),
+        encerrada_em: null,
+      },
+    ],
+    usuariosAdministradora: [
+      {
+        id: idDe(cenario, 'usuario_administradora', equipe.id),
+        administradora_id: administradoraId,
+        usuario_id: equipe.id,
+        ...vigente,
+      },
+    ],
+    administracoes: da('com_administradora').map((c) => ({
+      id: idDe(cenario, 'administracao_condominio', c.id),
+      condominio_id: c.id,
+      administradora_id: administradoraId,
+      ...vigente,
+    })),
+    assinaturas: condominios.map((c) => ({
+      id: idDe(cenario, 'assinatura_condominio', c.id),
+      condominio_id: c.id,
+      preco_plano_id: precoPlanoId(
+        c.modalidade_gestao === 'gestao_suporte' ? 'gestao_suporte' : 'essencial',
+      ),
+      ...vigente,
+      ciclo_dia: 10,
+      valor_negociado_centavos: null,
+      franquia_negociada: null,
+    })),
+    atribuicoesPlataforma: [
+      atribuicao(admin, 'admin', null),
+      atribuicao(revisor, 'admin', admin),
+      atribuicaoSuporte,
+    ],
+    autorizacoesSuporte: da('gestao_suporte').map((c) => ({
+      id: idDe(cenario, 'autorizacao_suporte', c.id),
+      condominio_id: c.id,
+      usuario_id: suporte.id,
+      atribuicao_plataforma_id: atribuicaoSuporte.id,
+      ...vigente,
+      concedido_por_id: admin.id,
+    })),
+  } satisfies Partial<Manifesto>;
+}
+
 type Listas = Omit<Manifesto, 'cenario' | 'condominios'>;
 
-/** Junta as listas de `moradores` e `governanca` de vários condomínios num só manifesto. */
+/** Junta as listas de `moradores`, `governanca` e `plataforma` de vários condomínios num só manifesto. */
 export function juntar(partes: Listas[]): Listas {
   const campos = new Set(partes.flatMap((p) => Object.keys(p) as (keyof Listas)[]));
   return Object.fromEntries(

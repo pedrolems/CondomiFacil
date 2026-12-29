@@ -10,6 +10,8 @@ const ATRIBUTOS: Record<Exclude<Papel, 'postgres'>, string> = {
   app_user: 'login nosuperuser nobypassrls nocreatedb nocreaterole noreplication noinherit',
   // Módulo autenticacao: grants por coluna dados pelas migrations do RM-20.
   app_autenticacao: 'login nosuperuser nobypassrls nocreatedb nocreaterole noreplication noinherit',
+  // Verificação da plataforma (Q-05, RM-22): só pedidos, comprovantes e decisões.
+  app_verificacao: 'login nosuperuser nobypassrls nocreatedb nocreaterole noreplication noinherit',
   // Carga de fixtures; BYPASSRLS só em banco descartável.
   fixtures: 'login nosuperuser bypassrls nocreatedb nocreaterole noreplication noinherit',
 };
@@ -62,7 +64,8 @@ export async function recriarBanco(
   try {
     await db.unsafe(`
       revoke all on database ${ident(banco)} from public;
-      grant connect on database ${ident(banco)} to app_user, app_autenticacao, fixtures;
+      grant connect on database ${ident(banco)} to app_user, app_autenticacao, app_verificacao,
+        fixtures;
       drop schema public;
 
       create schema condomifacil authorization migrador;
@@ -73,6 +76,9 @@ export async function recriarBanco(
       grant usage on schema condomifacil to fixtures;
       alter default privileges for role migrador in schema condomifacil
         grant select, insert, update, delete on tables to fixtures;
+      -- Funções chamadas por gatilho rodam com os direitos de quem escreve.
+      alter default privileges for role migrador in schema condomifacil
+        grant execute on functions to fixtures;
 
       -- Controle das fixtures, fora da cadeia do Flyway e sem acesso de app_user nem migrador.
       create schema infra_local;

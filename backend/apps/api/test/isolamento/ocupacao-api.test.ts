@@ -10,6 +10,7 @@ import argon2 from 'argon2';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { conectar, senha as senhaDoPapel } from '../../db/scripts/ambiente.js';
+import { cnpjFicticio } from '../../db/seeds/fixtures.js';
 import { ApiComBancoModule, configurarApp } from '../../src/api.module.js';
 import { lerConfig } from '../../src/compartilhado/config/config.js';
 import { LoggerJson } from '../../src/compartilhado/logger/index.js';
@@ -156,8 +157,8 @@ function cliente(perfil: Perfil, c: string, p: Pessoa, alvo = () => app) {
 async function cenario(perfil: Perfil = 'administradora') {
   const c = randomUUID();
   const modalidade = perfil === 'administradora' ? 'com_administradora' : 'autogestao_essencial';
-  await fx`insert into condomifacil.condominio (id, nome, modalidade_gestao)
-    values (${c}, ${`Condomínio Fictício ${++n}`}, ${modalidade})`;
+  await fx`insert into condomifacil.condominio (id, nome, documento_protegido, modalidade_gestao)
+    values (${c}, ${`Condomínio Fictício ${++n}`}, ${cnpjFicticio(c)}, ${modalidade})`;
   const p = await pessoa(c, 'Aaa Gestao Ficticia');
   if (perfil === 'administradora') daAdministradora.add(p.id);
   else {

@@ -31,12 +31,22 @@ test('(a) db:instalar aplica todas as migrations do zero e termina com validate 
       where schemaname = 'condomifacil' order by 1`;
     expect(tabelas.map((t) => t.t)).toEqual([
       'aceite',
+      'acesso_suporte',
+      'administracao_condominio',
+      'administradora',
+      'apuracao_condominio',
+      'arquivo',
+      'assinatura_condominio',
+      'atribuicao_plataforma',
       'auditoria',
       'auditoria_plataforma',
+      'autorizacao_suporte',
       'bloco',
+      'comprovante_verificacao',
       'condominio',
       'contrato_locacao',
       'controle_login',
+      'decisao_verificacao',
       'desafio_acesso',
       'documento',
       'documento_versao',
@@ -48,14 +58,21 @@ test('(a) db:instalar aplica todas as migrations do zero e termina com validate 
       'parametro_condominio',
       'parametro_definicao',
       'parametro_padrao',
+      'pedido_verificacao',
+      'plano',
       'portaria',
       'portaria_bloco',
+      'preco_plano',
       'requisicao_idempotente',
       'sessao',
+      'solicitacao',
       'substituicao',
+      'transicao_gestao',
       'unidade',
       'usuario',
+      'usuario_administradora',
       'versao_locacao',
+      'vigencia_sindico',
       'vinculo_condominio',
       'vinculo_unidade',
     ]);
@@ -89,6 +106,14 @@ test('(g) recriar o banco e recarregar o cenário dá o mesmo inventário', asyn
   expect(primeira['condomifacil.mandato']).toMatch(/^9:/);
   expect(primeira['condomifacil.substituicao']).toMatch(/^1:/);
   expect(primeira['condomifacil.funcionario']).toMatch(/^6:/);
+  // RM-22: dois planos com seis faixas; um condomínio por modalidade.
+  expect(primeira['condomifacil.plano']).toMatch(/^2:/);
+  expect(primeira['condomifacil.preco_plano']).toMatch(/^12:/);
+  expect(primeira['condomifacil.assinatura_condominio']).toMatch(/^3:/);
+  expect(primeira['condomifacil.administracao_condominio']).toMatch(/^1:/);
+  expect(primeira['condomifacil.autorizacao_suporte']).toMatch(/^1:/);
+  expect(primeira['condomifacil.apuracao_condominio']).toMatch(/^3:/);
+  expect(primeira['condomifacil.vigencia_sindico']).toMatch(/^3:/);
   expect(segunda).toEqual(primeira);
   console.log('inventário restaurado:', primeira);
 });

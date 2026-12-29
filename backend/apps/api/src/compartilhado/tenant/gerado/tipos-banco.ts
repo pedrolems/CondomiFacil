@@ -10,6 +10,8 @@ export type Generated<T> =
     ? ColumnType<S, I | undefined, U>
     : ColumnType<T, T | undefined, T>;
 
+export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
+
 export type Json = JsonValue;
 
 export type JsonArray = JsonValue[];
@@ -30,6 +32,67 @@ export interface Aceite {
   aceito_em: Generated<Timestamp>;
   documento_versao_id: string;
   id: Generated<string>;
+  usuario_id: string;
+}
+
+export interface AcessoSuporte {
+  autorizacao_id: string;
+  condominio_id: string;
+  encerrado_em: Timestamp | null;
+  finalidade: string;
+  id: Generated<string>;
+  iniciado_em: Generated<Timestamp>;
+  recurso_acessado: string | null;
+}
+
+export interface AdministracaoCondominio {
+  administradora_id: string;
+  condominio_id: string;
+  fim: Timestamp | null;
+  id: Generated<string>;
+  inicio: Timestamp;
+}
+
+export interface Administradora {
+  documento_protegido: string;
+  encerrada_em: Timestamp | null;
+  id: Generated<string>;
+  nome: string;
+}
+
+export interface ApuracaoCondominio {
+  condominio_id: string;
+  solicitacoes_pendentes: Generated<number>;
+  unidades: Generated<number>;
+}
+
+export interface Arquivo {
+  condominio_id: string;
+  criado_em: Generated<Timestamp>;
+  hash_conteudo: string;
+  id: Generated<string>;
+  tamanho_bytes: number;
+  tipo_midia: string;
+}
+
+export interface AssinaturaCondominio {
+  ciclo_dia: number;
+  condominio_id: string;
+  fim: Timestamp | null;
+  franquia_negociada: number | null;
+  id: Generated<string>;
+  inicio: Timestamp;
+  preco_plano_id: string;
+  valor_negociado_centavos: Int8 | null;
+}
+
+export interface AtribuicaoPlataforma {
+  concedente_usuario_id: string | null;
+  concedida_em: Generated<Timestamp>;
+  fim: Timestamp | null;
+  id: Generated<string>;
+  inicio: Timestamp;
+  papel: string;
   usuario_id: string;
 }
 
@@ -60,10 +123,30 @@ export interface AuditoriaPlataforma {
   registrada_em: Generated<Timestamp>;
 }
 
+export interface AutorizacaoSuporte {
+  atribuicao_plataforma_id: string;
+  concedido_por_id: string;
+  condominio_id: string;
+  fim: Timestamp | null;
+  id: Generated<string>;
+  inicio: Timestamp;
+  usuario_id: string;
+}
+
 export interface Bloco {
   condominio_id: string;
   id: Generated<string>;
   nome: string;
+}
+
+export interface ComprovanteVerificacao {
+  arquivo_id: string;
+  condominio_id: string;
+  enviado_em: Generated<Timestamp>;
+  hash_conteudo: string;
+  id: Generated<string>;
+  pedido_id: string;
+  tipo: string;
 }
 
 export interface Condominio {
@@ -91,6 +174,17 @@ export interface ControleLogin {
   id: Generated<string>;
   janela_iniciada_em: Timestamp | null;
   usuario_id: string | null;
+}
+
+export interface DecisaoVerificacao {
+  condominio_id: string;
+  decidido_em: Generated<Timestamp>;
+  decidido_por_id: string;
+  etapa: string;
+  id: Generated<string>;
+  motivo: string | null;
+  pedido_id: string;
+  resultado: string;
 }
 
 export interface DesafioAcesso {
@@ -208,6 +302,35 @@ export interface ParametroPadrao {
   vigente_desde: Timestamp;
 }
 
+export interface PedidoVerificacao {
+  condominio_id: string;
+  contestado_em: Timestamp | null;
+  encerramento_data: Timestamp | null;
+  encerramento_motivo: string | null;
+  estado: Generated<string>;
+  evento: string;
+  id: Generated<string>;
+  interessado_email: string;
+  interessado_nome: string;
+  mandato_fim: Timestamp | null;
+  mandato_funcao: string | null;
+  mandato_inicio: Timestamp | null;
+  motivo: string | null;
+  motivo_contestacao: string | null;
+  registrado_em: Generated<Timestamp>;
+  registrado_por_id: string;
+  substituicao_fim_previsto: Timestamp | null;
+  substituicao_inicio: Timestamp | null;
+  unidade_bloco_nome: string | null;
+  unidade_identificacao: string | null;
+}
+
+export interface Plano {
+  codigo: string;
+  id: string;
+  nome: string;
+}
+
 export interface Portaria {
   atende_todos_blocos: boolean;
   condominio_id: string;
@@ -219,6 +342,23 @@ export interface PortariaBloco {
   bloco_id: string;
   condominio_id: string;
   portaria_id: string;
+}
+
+export interface PrecoPlano {
+  extra_centavos: Int8;
+  franquia_solicitacoes: number | null;
+  id: Generated<string>;
+  origem: string;
+  plano_id: string;
+  registrado_em: Generated<Timestamp>;
+  registrado_por_id: string | null;
+  sob_consulta: Generated<boolean>;
+  unidades_ate: number | null;
+  unidades_de: number;
+  valor_centavos: Int8 | null;
+  versao_migracao: string | null;
+  vigente_ate: Timestamp | null;
+  vigente_desde: Timestamp;
 }
 
 export interface RequisicaoIdempotente {
@@ -247,6 +387,21 @@ export interface Sessao {
   usuario_id: string;
 }
 
+export interface Solicitacao {
+  atendida_em: Timestamp | null;
+  condominio_id: string;
+  descricao: string;
+  enviada_em: Generated<Timestamp>;
+  estado: Generated<string>;
+  executor_id: string | null;
+  id: Generated<string>;
+  importacao_inicial: Generated<boolean>;
+  motivo_recusa: string | null;
+  solicitante_id: string;
+  tipo: string;
+  unidade_id: string | null;
+}
+
 export interface Substituicao {
   ativado_por_id: string;
   condominio_id: string;
@@ -258,6 +413,19 @@ export interface Substituicao {
   mandato_sindico_id: string;
   mandato_subsindico_id: string;
   motivo: string | null;
+}
+
+export interface TransicaoGestao {
+  acesso_vigente_desde: Generated<Timestamp>;
+  administradora_id: string | null;
+  autoridade_solicitante: string;
+  comercial_vigente_desde: Timestamp | null;
+  condominio_id: string;
+  id: Generated<string>;
+  modalidade_anterior: string;
+  modalidade_nova: string;
+  registrado_por_id: string;
+  representacao_verificada: string;
 }
 
 export interface Unidade {
@@ -281,6 +449,14 @@ export interface Usuario {
   tema_preferido: Generated<string>;
 }
 
+export interface UsuarioAdministradora {
+  administradora_id: string;
+  fim: Timestamp | null;
+  id: Generated<string>;
+  inicio: Timestamp;
+  usuario_id: string;
+}
+
 export interface VersaoLocacao {
   condominio_id: string;
   contrato_locacao_id: string;
@@ -291,6 +467,13 @@ export interface VersaoLocacao {
   numero: number;
   registrado_em: Generated<Timestamp>;
   registrado_por_id: string;
+}
+
+export interface VigenciaSindico {
+  condominio_id: string;
+  fim: Timestamp | null;
+  inicio: Timestamp;
+  mandato_id: string;
 }
 
 export interface VinculoCondominio {
@@ -316,12 +499,22 @@ export interface VinculoUnidade {
 
 export interface DB {
   aceite: Aceite;
+  acesso_suporte: AcessoSuporte;
+  administracao_condominio: AdministracaoCondominio;
+  administradora: Administradora;
+  apuracao_condominio: ApuracaoCondominio;
+  arquivo: Arquivo;
+  assinatura_condominio: AssinaturaCondominio;
+  atribuicao_plataforma: AtribuicaoPlataforma;
   auditoria: Auditoria;
   auditoria_plataforma: AuditoriaPlataforma;
+  autorizacao_suporte: AutorizacaoSuporte;
   bloco: Bloco;
+  comprovante_verificacao: ComprovanteVerificacao;
   condominio: Condominio;
   contrato_locacao: ContratoLocacao;
   controle_login: ControleLogin;
+  decisao_verificacao: DecisaoVerificacao;
   desafio_acesso: DesafioAcesso;
   documento: Documento;
   documento_versao: DocumentoVersao;
@@ -333,14 +526,21 @@ export interface DB {
   parametro_condominio: ParametroCondominio;
   parametro_definicao: ParametroDefinicao;
   parametro_padrao: ParametroPadrao;
+  pedido_verificacao: PedidoVerificacao;
+  plano: Plano;
   portaria: Portaria;
   portaria_bloco: PortariaBloco;
+  preco_plano: PrecoPlano;
   requisicao_idempotente: RequisicaoIdempotente;
   sessao: Sessao;
+  solicitacao: Solicitacao;
   substituicao: Substituicao;
+  transicao_gestao: TransicaoGestao;
   unidade: Unidade;
   usuario: Usuario;
+  usuario_administradora: UsuarioAdministradora;
   versao_locacao: VersaoLocacao;
+  vigencia_sindico: VigenciaSindico;
   vinculo_condominio: VinculoCondominio;
   vinculo_unidade: VinculoUnidade;
 }

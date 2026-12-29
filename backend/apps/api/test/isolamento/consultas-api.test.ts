@@ -9,6 +9,7 @@ import argon2 from 'argon2';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { conectar, senha as senhaDoPapel } from '../../db/scripts/ambiente.js';
+import { cnpjFicticio } from '../../db/seeds/fixtures.js';
 import { ApiComBancoModule, configurarApp } from '../../src/api.module.js';
 import { lerConfig } from '../../src/compartilhado/config/config.js';
 import { LoggerJson } from '../../src/compartilhado/logger/index.js';
@@ -78,8 +79,8 @@ afterAll(async () => {
 // ---- fixtures ----
 async function condominio(fuso = FUSO) {
   const id = randomUUID();
-  await fx`insert into condomifacil.condominio (id, nome, fuso_horario, modalidade_gestao)
-    values (${id}, ${`Condomínio Fictício ${++n}`}, ${fuso}, 'com_administradora')`;
+  await fx`insert into condomifacil.condominio (id, nome, documento_protegido, fuso_horario, modalidade_gestao)
+    values (${id}, ${`Condomínio Fictício ${++n}`}, ${cnpjFicticio(id)}, ${fuso}, 'com_administradora')`;
   return id;
 }
 async function bloco(c: string, nome: string) {

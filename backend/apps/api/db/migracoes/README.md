@@ -20,6 +20,13 @@ Migrations SQL versionadas do Flyway 13.12.2 OSS (ADR-008, aceito com ressalvas 
 | `V202612250006__funcionario.sql` | RM-21: `funcionario` (um por vínculo; `empresa_nome` preenchido = terceirizado); desligado é imutável |
 | `V202612260001__usuario_no_condominio.sql` | RM-21 (D20 e D21): com condomínio aberto, o `app_user` lê em `usuario` quem tem ou teve vínculo com ele e a conta do e-mail exato em `app.email_pre_cadastro` (função `email_pre_cadastro()`), e inclui só conta `pre_cadastrado` com esse e-mail; nenhum UPDATE ou DELETE novo |
 | `V202612270001__funcionario_recontratacao.sql` | RM-21: `funcionario` passa a ter um só registro ativo por vínculo (índice único parcial `funcionario_ativo`, no lugar da restrição que contava os desligados); quem foi desligado pode ser cadastrado de novo, com o registro antigo preservado |
+| `V202612280001__cadastro_do_condominio_pela_plataforma.sql` | RM-22: escopo `plataforma` cria, lê e altera só o cadastro de `condominio`; CNPJ e modalidade obrigatórios (`NOT VALID`: a linha antiga fica legível e só se altera completa) e CNPJ único; projeções por gatilho `apuracao_condominio` e `vigencia_sindico` |
+| `V202612280002__planos_e_precos.sql` | RM-22: `plano` e `preco_plano` com a carga da RN 11 (12 faixas; acima de 600 unidades, sob consulta); só leitura para o `app_user` |
+| `V202612280003__administradoras.sql` | RM-22: `administradora`, `usuario_administradora` e `administracao_condominio` (uma vigente por condomínio); a equipe descobre os próprios condomínios sem condomínio aberto; encerrar a administradora encerra a equipe |
+| `V202612280004__suporte_da_plataforma.sql` | RM-22: `atribuicao_plataforma` (só leitura), `autorizacao_suporte` (só Gestão + Suporte, sem autoconcessão) e `acesso_suporte`; leitura e pré-cadastro de `usuario` pela plataforma |
+| `V202612280005__solicitacao.sql` | RM-22: `solicitacao`, com decisão única por quem não pediu; autogestão não tem fila |
+| `V202612280006__assinatura_e_transicao_de_gestao.sql` | RM-22: `assinatura_condominio` (uma por período, agendável) e `transicao_gestao` (imutável); coerência verificada no commit |
+| `V202612280007__verificacao_e_comprovantes.sql` | RM-22: `arquivo`, `pedido_verificacao`, `comprovante_verificacao` e `decisao_verificacao`, só para o `app_verificacao` com titular Admin vigente |
 
 Exceções sem RLS (ADR-007): só `sessao`, `desafio_acesso` e `controle_login`, listadas em `test/isolamento/apoio.ts`; o `app_user` não tem privilégio nelas.
 
@@ -30,6 +37,14 @@ RM-21, decisões de modelagem:
 - `mandato` e `substituicao` não seguem a regra de vigência acima: `mandato.fim` e `fim_previsto` podem ser futuros, e vigente é agora em `[inicio, fim)`. A sobreposição é recusada por `EXCLUDE` (23P01) em qualquer nível de isolamento. Sem `btree_gist`, a igualdade de uuid é feita com o tipo de intervalo `chave_uuid` (`[x, x]`). Duas inclusões exatamente simultâneas podem terminar em 40P01 para uma delas, que pode ser repetida.
 - `mandato.usuario_id` não está no MER: é cópia do usuário do vínculo, preenchida só por gatilho, para as regras por pessoa.
 - `estado` de `condominio`, `bloco`, `portaria`, `vinculo_condominio` e `contrato_locacao` ficou fora: os valores não estão enumerados na documentação.
+
+RM-22, decisões de modelagem:
+
+- A plataforma não lê gestão. O que ela precisa (quantas unidades e solicitações pendentes, e se há síndico) vem de `apuracao_condominio` e `vigencia_sindico`, mantidas por gatilho e recusadas em escrita direta (`projecao_so_por_gatilho`). Uma view com direitos do dono equivaleria a `SECURITY DEFINER` (E7).
+- Modalidade e administradora só mudam com uma `transicao_gestao` na mesma transação: incluir a transição primeiro (trava o condomínio) e depois os efeitos. `comercial_vigente_desde` é preenchido se, e só se, `gestao_suporte` entra ou sai, porque só aí o plano muda.
+- A transição para a autogestão trava, nesta ordem, `condominio`, `apuracao_condominio` e `vigencia_sindico`. Espera a solicitação, a unidade ou o encerramento de mandato em curso e relê o resultado.
+- `assinatura_condominio.fim` pode ser futuro. Trocar a agendada = cancelar (`fim = inicio`) e incluir outra no mesmo ciclo.
+- Inserir a decisão muda o estado do pedido; o último comprovante exigido leva a `em_analise`. Comprovante e decisão são imutáveis.
 
 ## Regras
 

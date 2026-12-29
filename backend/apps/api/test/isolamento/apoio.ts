@@ -1,7 +1,7 @@
 // Apoio dos testes de banco real (RM-25). Banco principal dos testes: condomifacil_teste,
 // instalado por preparar.ts com o mesmo comando documentado (db:instalar).
-import type { Sql } from 'postgres';
-import { carregarAmbiente, conectar, flyway } from '../../db/scripts/ambiente.js';
+import type { Sql, TransactionSql } from 'postgres';
+import { carregarAmbiente, conectar, flyway, type Papel } from '../../db/scripts/ambiente.js';
 import { recriarBanco } from '../../db/scripts/provisionar.js';
 
 export const BANCO_TESTE = 'condomifacil_teste';
@@ -125,5 +125,73 @@ export async function inventario(banco: string): Promise<Record<string, string>>
     return out;
   } finally {
     await su.end();
+  }
+}
+
+type Tx = TransactionSql;
+export interface Contexto {
+  usuario?: string | undefined;
+  condominio?: string;
+  escopo?: string;
+  email?: string;
+}
+export const abrirContexto = (tx: Tx, c: Contexto) =>
+  tx`select set_config('app.usuario_id', ${c.usuario ?? ''}, true),
+            set_config('app.condominio_id', ${c.condominio ?? ''}, true),
+            set_config('app.escopo', ${c.escopo ?? ''}, true),
+            set_config('app.email_pre_cadastro', ${c.email ?? ''}, true)`;
+
+/** 'ok', ou a restrição violada (o código do erro, quando não há nome). */
+export const resultado = (p: Promise<unknown>): Promise<string> =>
+  p.then(
+    () => 'ok',
+    (e: { code?: string; constraint_name?: string }) => e.constraint_name ?? e.code ?? String(e),
+  );
+
+type Passo = (tx: Tx) => Promise<unknown>;
+type Lado = [Contexto, Passo];
+/**
+ * Duas conexões reais em READ COMMITTED: a primeira escreve e só commita depois que o banco acusa a
+ * segunda esperando por ela. `durante`, se houver, roda na primeira com a segunda já parada.
+ * Devolve o resultado de cada uma.
+ */
+export async function disputar(
+  papel: Papel,
+  primeira: Lado,
+  segunda: Lado,
+  durante?: Passo,
+): Promise<string[]> {
+  const [c1, c2, su] = [papel, papel, 'postgres' as const].map((p) =>
+    conectar(amb, p, BANCO_TESTE, 1),
+  ) as [Sql, Sql, Sql];
+  let depois: Promise<string> | undefined;
+  try {
+    const antes = await resultado(
+      c1.begin(async (t1) => {
+        await abrirContexto(t1, primeira[0]);
+        await primeira[1](t1);
+        let informar!: (pid: number) => void;
+        const pid = new Promise<number>((r) => (informar = r));
+        depois = resultado(
+          c2.begin(async (t2) => {
+            await abrirContexto(t2, segunda[0]);
+            informar((await t2<[{ pid: number }]>`select pg_backend_pid() as pid`)[0].pid);
+            await segunda[1](t2);
+          }),
+        );
+        const alvo = await pid;
+        for (let i = 0; ; i++) {
+          const [r] = await su<[{ espera: boolean }]>`
+            select cardinality(pg_blocking_pids(${alvo}::int)) > 0 as espera`;
+          if (r.espera) break;
+          if (i === 200) throw new Error('a segunda transação não esperou');
+          await new Promise((ok) => setTimeout(ok, 25));
+        }
+        await durante?.(t1);
+      }),
+    );
+    return [antes, (await depois) ?? 'não iniciada'];
+  } finally {
+    await Promise.all([c1.end(), c2.end(), su.end()]);
   }
 }

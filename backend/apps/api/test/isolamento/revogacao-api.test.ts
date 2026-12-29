@@ -9,6 +9,7 @@ import argon2 from 'argon2';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { conectar, senha as senhaDoPapel } from '../../db/scripts/ambiente.js';
+import { cnpjFicticio } from '../../db/seeds/fixtures.js';
 import { ApiComBancoModule, configurarApp } from '../../src/api.module.js';
 import { lerConfig } from '../../src/compartilhado/config/config.js';
 import { LoggerJson } from '../../src/compartilhado/logger/index.js';
@@ -83,8 +84,8 @@ async function pessoa(): Promise<Pessoa> {
 }
 async function condominio() {
   const id = randomUUID();
-  await fx`insert into condomifacil.condominio (id, nome, modalidade_gestao)
-    values (${id}, ${`Condomínio Fictício ${++n}`}, 'autogestao_essencial')`;
+  await fx`insert into condomifacil.condominio (id, nome, documento_protegido, modalidade_gestao)
+    values (${id}, ${`Condomínio Fictício ${++n}`}, ${cnpjFicticio(id)}, 'autogestao_essencial')`;
   return id;
 }
 async function vinculo(c: string, p: Pessoa) {

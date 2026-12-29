@@ -9,6 +9,7 @@ import argon2 from 'argon2';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { conectar, senha as senhaDoPapel } from '../../db/scripts/ambiente.js';
+import { cnpjFicticio } from '../../db/seeds/fixtures.js';
 import { ApiComBancoModule, configurarApp } from '../../src/api.module.js';
 import { lerConfig } from '../../src/compartilhado/config/config.js';
 import { LoggerJson } from '../../src/compartilhado/logger/index.js';
@@ -118,8 +119,8 @@ async function token(p: Pessoa) {
 
 async function cenario(modalidade = 'com_administradora') {
   const c = randomUUID();
-  await fx`insert into condomifacil.condominio (id, nome, modalidade_gestao)
-    values (${c}, ${`Condomínio Fictício ${++n}`}, ${modalidade})`;
+  await fx`insert into condomifacil.condominio (id, nome, documento_protegido, modalidade_gestao)
+    values (${c}, ${`Condomínio Fictício ${++n}`}, ${cnpjFicticio(c)}, ${modalidade})`;
   const p = await pessoa(c, 'Gestao Ficticia');
   daAdministradora.add(p.id);
   return { c, p, ...cliente(c, p, 'administradora') };

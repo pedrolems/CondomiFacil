@@ -1,6 +1,6 @@
 // Seed manual mínimo: três condomínios fictícios (RM-25) e os documentos globais fictícios com a
 // versão 1 publicada (RM-20), mais unidades, moradores, mandatos e
-// funcionários (RM-21); o Beta não tem blocos e tem síndico profissional.
+// funcionários (RM-21), e a plataforma: dois Admins, Suporte, administradora e assinaturas (RM-22); o Beta não tem blocos e tem síndico profissional.
 import {
   condominio,
   documento,
@@ -9,6 +9,7 @@ import {
   juntar,
   type Manifesto,
   moradores,
+  plataforma,
 } from './fixtures.js';
 
 const CENARIO = 'seed-manual';
@@ -58,5 +59,6 @@ export const SEED_MANUAL: Manifesto = {
     governanca(CENARIO, ALFA, MORADORES_ALFA, { comSubstituicao: true }),
     governanca(CENARIO, BETA, MORADORES_BETA, { profissional: true }),
     governanca(CENARIO, GAMA, MORADORES_GAMA),
+    plataforma(CENARIO, [ALFA, BETA, GAMA]),
   ]),
 };

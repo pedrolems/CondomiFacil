@@ -1,4 +1,5 @@
 // Provas (c) catálogo de RLS e privilégios e (d) papel app_user, conectado como app_user real.
+import type { Sql } from 'postgres';
 import { afterAll, expect, test } from 'vitest';
 import { conectar } from '../../db/scripts/ambiente.js';
 import {
@@ -11,9 +12,10 @@ import {
 } from './apoio.js';
 
 const app = conectar(amb, 'app_user', BANCO_TESTE);
+const verificacao = conectar(amb, 'app_verificacao', BANCO_TESTE);
 const CONTROLE = 'condomifacil_teste_catalogo';
 afterAll(async () => {
-  await app.end();
+  await Promise.all([app.end(), verificacao.end()]);
   await removerBanco(CONTROLE);
 });
 
@@ -22,8 +24,9 @@ test('(c) toda tabela de condomifacil passa na auditoria do catálogo; exceçõe
   const [{ n }] = await app<
     [{ n: number }]
   >`select count(*)::int as n from pg_tables where schemaname = 'condomifacil'`;
-  expect(n).toBe(28);
+  expect(n).toBe(45);
   expect(await auditarCatalogo(app)).toEqual([]);
+  expect(await auditarCatalogo(verificacao)).toEqual([]);
 });
 
 test('(c) controle negativo: tabela de tenant criada sem RLS é apontada pela auditoria', async () => {
@@ -63,26 +66,79 @@ test('(c) app_user recebe 42501 ao ler o histórico do Flyway (infra_migracoes) 
   });
 });
 
-test('(d) app_user: não superusuário, sem BYPASSRLS, sem herança e não é dono de nada', async () => {
-  const [r] = await app`
+test('(c) app_verificacao só alcança a verificação e as colunas de apoio; app_user não alcança nada dela', async () => {
+  const privilegios = async (sql: Sql) =>
+    (
+      await sql<{ p: string }[]>`
+        select a.relname || case when a.colunas = '*' then '' else '(' || a.colunas || ')' end
+                 || ' ' || a.priv as p
+        from (
+          select c.relname, p.priv,
+            case when count(*) = (select count(*) from pg_attribute t
+                                  where t.attrelid = c.oid and t.attnum > 0 and not t.attisdropped)
+                 then '*' else string_agg(at.attname, ',' order by at.attname) end as colunas
+          from pg_class c
+          join pg_namespace n on n.oid = c.relnamespace
+          join pg_attribute at on at.attrelid = c.oid and at.attnum > 0 and not at.attisdropped
+          cross join unnest(array['SELECT', 'UPDATE']) p(priv)
+          where n.nspname = 'condomifacil' and c.relkind = 'r'
+            and has_column_privilege(c.oid, at.attnum, p.priv)
+          group by c.oid, c.relname, p.priv) a
+        order by 1`
+    ).map((l) => l.p);
+  const tabelas = [
+    'arquivo',
+    'comprovante_verificacao',
+    'decisao_verificacao',
+    'pedido_verificacao',
+  ];
+  expect(await privilegios(verificacao)).toEqual([
+    'arquivo SELECT',
+    'atribuicao_plataforma(fim,inicio,papel,usuario_id) SELECT',
+    'comprovante_verificacao SELECT',
+    'condominio(fuso_horario,id,modalidade_gestao,nome) SELECT',
+    'decisao_verificacao SELECT',
+    'pedido_verificacao SELECT',
+    'pedido_verificacao(contestado_em,estado,motivo,motivo_contestacao) UPDATE',
+    'usuario(email_normalizado,id,nome) SELECT',
+  ]);
+  const inclusoes = await verificacao<{ t: string }[]>`
+    select c.relname::text as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'condomifacil' and c.relkind = 'r'
+      and has_any_column_privilege(c.oid, 'INSERT') order by 1`;
+  expect(inclusoes.map((l) => l.t)).toEqual([
+    'arquivo',
+    'auditoria_plataforma',
+    ...tabelas.slice(1),
+  ]);
+  for (const t of tabelas)
+    for (const comando of [`select 1 from condomifacil.${t}`, `delete from condomifacil.${t}`])
+      await expect(app.unsafe(comando), comando).rejects.toMatchObject({ code: '42501' });
+});
+
+test.each(['app_user', 'app_verificacao'] as const)(
+  '(d) %s: não superusuário, sem BYPASSRLS, sem herança e não é dono de nada',
+  async (papel) => {
+    const [r] = await (papel === 'app_user' ? app : verificacao)`
     select rolsuper, rolbypassrls, rolinherit, rolcreaterole, rolcreatedb,
       (select count(*) from pg_auth_members where member = r.oid)::int as membro_de,
       (select count(*) from pg_class where relowner = r.oid)::int as relacoes,
       (select count(*) from pg_namespace where nspowner = r.oid)::int as esquemas,
       (select count(*) from pg_proc where proowner = r.oid)::int as funcoes
     from pg_roles r where rolname = current_user`;
-  expect(r).toEqual({
-    rolsuper: false,
-    rolbypassrls: false,
-    rolinherit: false,
-    rolcreaterole: false,
-    rolcreatedb: false,
-    membro_de: 0,
-    relacoes: 0,
-    esquemas: 0,
-    funcoes: 0,
-  });
-});
+    expect(r).toEqual({
+      rolsuper: false,
+      rolbypassrls: false,
+      rolinherit: false,
+      rolcreaterole: false,
+      rolcreatedb: false,
+      membro_de: 0,
+      relacoes: 0,
+      esquemas: 0,
+      funcoes: 0,
+    });
+  },
+);
 
 test('(d) app_user não desliga a RLS, não trunca e row_security=off não contorna a política', async () => {
   await expect(

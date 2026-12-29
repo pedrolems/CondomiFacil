@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { test as base, expect, type Page } from '@playwright/test';
 import argon2 from 'argon2';
 import { carregarAmbiente, conectar } from '../../../db/scripts/ambiente.js';
+import { cnpjFicticio } from '../../../db/seeds/fixtures.js';
 import { BANCO_E2E, PREFIXO_DA_ADMINISTRADORA } from './comum.js';
 
 export { expect };
@@ -39,8 +40,8 @@ async function criarBanco() {
   ): Promise<Condominio> {
     const id = randomUUID();
     const nome = `Residencial Fictício ${curto()}`;
-    await fx`insert into condomifacil.condominio (id, nome, modalidade_gestao, fuso_horario)
-      values (${id}, ${nome}, ${modalidade}, ${fuso})`;
+    await fx`insert into condomifacil.condominio (id, nome, documento_protegido, modalidade_gestao, fuso_horario)
+      values (${id}, ${nome}, ${cnpjFicticio(id)}, ${modalidade}, ${fuso})`;
     return { id, nome, fuso };
   }
 

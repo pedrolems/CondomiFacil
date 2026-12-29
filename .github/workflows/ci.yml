@@ -105,7 +105,7 @@ jobs:
       # Senhas aleatórias só deste job, mascaradas no log.
       - name: Gerar senhas dos papéis do banco
         run: |
-          for v in DB_SENHA_MIGRADOR DB_SENHA_APP DB_SENHA_APP_AUTENTICACAO DB_SENHA_FIXTURES; do
+          for v in DB_SENHA_MIGRADOR DB_SENHA_APP DB_SENHA_APP_AUTENTICACAO DB_SENHA_APP_VERIFICACAO DB_SENHA_FIXTURES; do
             s=$(openssl rand -hex 18)
             echo "::add-mask::$s"
             echo "$v=$s" >> "$GITHUB_ENV"
@@ -170,7 +170,7 @@ jobs:
       # Senhas aleatórias só deste job, mascaradas no log.
       - name: Gerar senhas dos papéis do banco
         run: |
-          for v in DB_SENHA_MIGRADOR DB_SENHA_APP DB_SENHA_APP_AUTENTICACAO DB_SENHA_FIXTURES; do
+          for v in DB_SENHA_MIGRADOR DB_SENHA_APP DB_SENHA_APP_AUTENTICACAO DB_SENHA_APP_VERIFICACAO DB_SENHA_FIXTURES; do
             s=$(openssl rand -hex 18)
             echo "::add-mask::$s"
             echo "$v=$s" >> "$GITHUB_ENV"

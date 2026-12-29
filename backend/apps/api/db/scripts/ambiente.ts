@@ -23,6 +23,7 @@ const SENHAS = {
   migrador: 'DB_SENHA_MIGRADOR',
   app_user: 'DB_SENHA_APP',
   app_autenticacao: 'DB_SENHA_APP_AUTENTICACAO',
+  app_verificacao: 'DB_SENHA_APP_VERIFICACAO',
   fixtures: 'DB_SENHA_FIXTURES',
 } as const;
 export type Papel = keyof typeof SENHAS;

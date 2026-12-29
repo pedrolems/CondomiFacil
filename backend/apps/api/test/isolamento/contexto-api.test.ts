@@ -8,6 +8,7 @@ import argon2 from 'argon2';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { conectar, senha as senhaDoPapel } from '../../db/scripts/ambiente.js';
+import { cnpjFicticio } from '../../db/seeds/fixtures.js';
 import { ApiComBancoModule, configurarApp } from '../../src/api.module.js';
 import { lerConfig } from '../../src/compartilhado/config/config.js';
 import { LoggerJson } from '../../src/compartilhado/logger/index.js';
@@ -156,13 +157,31 @@ async function pessoa() {
 }
 type Pessoa = Awaited<ReturnType<typeof pessoa>>;
 
-async function condominio(
-  modalidade: string | null = 'com_administradora',
-  fuso = 'America/Manaus',
-) {
+async function condominio(modalidade = 'com_administradora', fuso = 'America/Manaus') {
   const id = randomUUID();
-  await fx`insert into condomifacil.condominio (id, nome, fuso_horario, modalidade_gestao)
-    values (${id}, ${`Condomínio Fictício ${++n}`}, ${fuso}, ${modalidade})`;
+  await fx`insert into condomifacil.condominio (id, nome, documento_protegido, fuso_horario, modalidade_gestao)
+    values (${id}, ${`Condomínio Fictício ${++n}`}, ${cnpjFicticio(id)}, ${fuso}, ${modalidade})`;
+  return id;
+}
+/** Linha anterior ao RM-22, sem CNPJ nem modalidade: hoje só existe em banco que já a tinha. */
+async function condominioAntigo() {
+  const id = randomUUID();
+  const su = conectar(amb, 'postgres', BANCO);
+  try {
+    await su.begin(async (tx) => {
+      const restricoes = await tx<{ nome: string; def: string }[]>`
+        select conname::text as nome, pg_get_constraintdef(oid) as def from pg_constraint
+        where conname in ('condominio_cnpj_obrigatorio', 'condominio_modalidade_obrigatoria')`;
+      expect(restricoes).toHaveLength(2);
+      for (const { nome } of restricoes)
+        await tx`alter table condomifacil.condominio drop constraint ${tx(nome)}`;
+      await tx`insert into condomifacil.condominio (id, nome) values (${id}, 'Condomínio Antigo')`;
+      for (const { nome, def } of restricoes)
+        await tx.unsafe(`alter table condomifacil.condominio add constraint ${nome} ${def}`);
+    });
+  } finally {
+    await su.end();
+  }
   return id;
 }
 async function vinculo(c: string, p: Pessoa, fim: string | null = null) {
@@ -591,7 +610,7 @@ describe('guards', () => {
       'MODALIDADE_NAO_PERMITE_ACAO',
     ]);
     expect(codigo(await pedir(adm.sub, '/teste/gestao', adm.c))).toEqual([403, 'SEM_PERMISSAO']);
-    const c = await condominio(null);
+    const c = await condominioAntigo();
     const p = await pessoa();
     await mandato(c, await vinculo(c, p), 'sindico_profissional', p);
     expect(codigo(await pedir(p, '/teste/gestao', c))).toEqual([
@@ -742,7 +761,7 @@ describe('comumListarContextos', () => {
       await naUnidade(c, await vinculo(c, p), await unidade(c));
     }
     await vinculo(await condominio(), p); // sem papel: fora
-    const semModalidade = await condominio(null);
+    const semModalidade = await condominioAntigo();
     await naUnidade(semModalidade, await vinculo(semModalidade, p), await unidade(semModalidade));
     const alheio = await condominio();
     await naUnidade(alheio, await vinculo(alheio, await pessoa()), await unidade(alheio));

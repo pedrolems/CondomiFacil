@@ -6,8 +6,15 @@ import type { ComponentesPlataforma } from '@condomifacil/shared-types/plataform
 import { RecursoNaoEncontrado, RegraDeNegocioViolada } from '../../../compartilhado/erros/index.js';
 import { sql, TenantContext, type Transacao } from '../../../compartilhado/tenant/index.js';
 import { AuditoriaServico } from '../../auditoria/index.js';
-import { invalido, texto, uuidDoCorpo } from '../../condominio/index.js';
-import { administradoraEncerrada, mascarar, traduzir, valorDoCursor } from './comum.js';
+import { invalido, texto } from '../../condominio/index.js';
+import {
+  conferirAdministradora,
+  exigirAdministradoraDaModalidade,
+  mascarar,
+  precoVigente,
+  traduzir,
+  valorDoCursor,
+} from './comum.js';
 
 type Esq = ComponentesPlataforma['schemas'];
 export type CondominioDaPlataforma = Esq['CondominioPlataforma'];
@@ -76,34 +83,12 @@ export class CondominiosDaPlataformaServico {
         'O plano não combina com a forma de gestão escolhida.',
       );
     }
-    const administradora = e.administradora_id
-      ? uuidDoCorpo('administradora_id', e.administradora_id)
-      : null;
-    if (modalidade === 'com_administradora' && !administradora) {
-      throw new RegraDeNegocioViolada(
-        'ADMINISTRADORA_OBRIGATORIA',
-        'Escolha a administradora do condomínio.',
-      );
-    }
-    if (modalidade !== 'com_administradora' && administradora) {
-      throw new RegraDeNegocioViolada(
-        'ADMINISTRADORA_NAO_PERMITIDA',
-        'Só condomínio com administradora informa a administradora.',
-      );
-    }
+    const administradora = exigirAdministradoraDaModalidade(modalidade, e.administradora_id);
     return this.tenant
       .executarComoPlataforma({ usuarioId }, async (tx) => {
         const fuso = e.fuso_horario;
         if (fuso != null) await validarFuso(tx, fuso);
-        if (administradora) {
-          const a = await tx
-            .selectFrom('administradora')
-            .where('id', '=', administradora)
-            .select('encerrada_em')
-            .executeTakeFirst();
-          if (!a) throw invalido('administradora_id');
-          if (a.encerrada_em) throw administradoraEncerrada();
-        }
+        if (administradora) await conferirAdministradora(tx, administradora);
         const id = randomUUID();
         await tx
           .insertInto('condominio')
@@ -115,18 +100,7 @@ export class CondominiosDaPlataformaServico {
             ...(fuso != null && { fuso_horario: fuso }),
           })
           .execute();
-        // Sem unidades vale a primeira faixa.
-        const preco = await tx
-          .selectFrom('preco_plano as pp')
-          .innerJoin('plano as p', 'p.id', 'pp.plano_id')
-          .where('p.codigo', '=', e.plano_codigo)
-          .where('pp.unidades_de', '=', 1)
-          .where('pp.vigente_desde', '<=', sql<Date>`now()`)
-          .where((eb) =>
-            eb.or([eb('pp.vigente_ate', 'is', null), eb('pp.vigente_ate', '>', sql<Date>`now()`)]),
-          )
-          .select('pp.id')
-          .executeTakeFirstOrThrow();
+        const preco = await precoVigente(tx, e.plano_codigo, 0, sql<Date>`now()`);
         const assinatura = await tx
           .insertInto('assinatura_condominio')
           .values({

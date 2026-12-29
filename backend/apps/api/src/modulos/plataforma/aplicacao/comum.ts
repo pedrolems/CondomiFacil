@@ -5,13 +5,87 @@ import {
   ErroDeAplicacao,
   RegraDeNegocioViolada,
 } from '../../../compartilhado/erros/index.js';
+import type { RawBuilder } from 'kysely';
 import { sql, type Transacao } from '../../../compartilhado/tenant/index.js';
-import { invalido } from '../../condominio/index.js';
+import { invalido, uuidDoCorpo } from '../../condominio/index.js';
 
 export const condominioRepetido = () =>
   new Conflito('CONDOMINIO_JA_CADASTRADO', 'Já existe um condomínio com este documento.');
 export const administradoraEncerrada = () =>
   new Conflito('ADMINISTRADORA_ESTADO_INVALIDO', 'Esta administradora já foi encerrada.');
+export function exigirAdministradoraDaModalidade(
+  modalidade: string,
+  id: string | null | undefined,
+): string | null {
+  const administradora = id ? uuidDoCorpo('administradora_id', id) : null;
+  if (modalidade === 'com_administradora' && !administradora) {
+    throw new RegraDeNegocioViolada(
+      'ADMINISTRADORA_OBRIGATORIA',
+      'Escolha a administradora do condomínio.',
+    );
+  }
+  if (modalidade !== 'com_administradora' && administradora) {
+    throw new RegraDeNegocioViolada(
+      'ADMINISTRADORA_NAO_PERMITIDA',
+      'Só condomínio com administradora informa a administradora.',
+    );
+  }
+  return administradora;
+}
+
+/** Inexistente é campo inválido; encerrada, conflito. O banco repete a segunda na escrita. */
+export async function conferirAdministradora(tx: Transacao, id: string) {
+  const a = await tx
+    .selectFrom('administradora')
+    .where('id', '=', id)
+    .select('encerrada_em')
+    .executeTakeFirst();
+  if (!a) throw invalido('administradora_id');
+  if (a.encerrada_em) throw administradoraEncerrada();
+}
+
+/** Preço da faixa de unidades vigente na data; sem unidades vale a primeira faixa. */
+export function precoVigente(
+  tx: Transacao,
+  planoCodigo: string,
+  unidades: number,
+  em: Date | RawBuilder<Date>,
+) {
+  const n = Math.max(1, unidades);
+  return tx
+    .selectFrom('preco_plano as pp')
+    .innerJoin('plano as p', 'p.id', 'pp.plano_id')
+    .where('p.codigo', '=', planoCodigo)
+    .where('pp.unidades_de', '<=', n)
+    .where((eb) => eb.or([eb('pp.unidades_ate', 'is', null), eb('pp.unidades_ate', '>=', n)]))
+    .where('pp.vigente_desde', '<=', em)
+    .where((eb) => eb.or([eb('pp.vigente_ate', 'is', null), eb('pp.vigente_ate', '>', em)]))
+    .select(['pp.id', 'p.nome as plano_nome'])
+    .executeTakeFirstOrThrow();
+}
+
+/**
+ * Próxima meia-noite do dia do ciclo no fuso do condomínio, estritamente depois de `agora` (só os
+ * testes informam o instante).
+ */
+export async function inicioDoProximoCiclo(
+  tx: Transacao,
+  fuso: string,
+  dia: number,
+  agora?: string,
+): Promise<Date> {
+  const instante = agora ? sql`${agora}::timestamptz` : sql`clock_timestamp()`;
+  const { rows } = await sql<{ inicio: Date }>`
+    select inicio from (
+      select (date_trunc('month', ${instante} at time zone ${fuso}::text)
+              + make_interval(months => m, days => ${dia}::int - 1)) at time zone ${fuso}::text
+             as inicio
+      from generate_series(0, 1) as m) as ciclos
+    where inicio > ${instante}
+    order by inicio limit 1`.execute(tx);
+  return rows[0]!.inicio;
+}
+
 export const foraDoPlano = () =>
   new RegraDeNegocioViolada(
     'CONDOMINIO_FORA_DO_PLANO_GESTAO_SUPORTE',
@@ -52,6 +126,16 @@ const POR_CONSTRAINT: Record<string, () => Error> = {
   autorizacao_suporte_atribuicao: semAtribuicaoDeSuporte,
   acesso_suporte_aberto: () =>
     new Conflito('ACESSO_SUPORTE_JA_ABERTO', 'Já existe um acesso aberto para este condomínio.'),
+  transicao_gestao_solicitacoes_pendentes: () =>
+    new RegraDeNegocioViolada(
+      'TRANSICAO_COM_SOLICITACOES_PENDENTES',
+      'Resolva as solicitações pendentes antes de passar para a autogestão.',
+    ),
+  transicao_gestao_sem_sindico: () =>
+    new RegraDeNegocioViolada(
+      'TRANSICAO_SEM_SINDICO',
+      'Para passar à autogestão, o condomínio precisa de síndico com mandato vigente ou habilitação aprovada.',
+    ),
 };
 
 export function traduzir(e: unknown): never {

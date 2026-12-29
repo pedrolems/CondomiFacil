@@ -420,6 +420,8 @@ describe('matriz de papéis', () => {
     ['post', CONDOMINIOS],
     ['get', `${CONDOMINIOS}/${id}`],
     ['put', `${CONDOMINIOS}/${id}`],
+    ['put', `${CONDOMINIOS}/${id}/assinatura`],
+    ['post', `${CONDOMINIOS}/${id}/transicao`],
     ['get', ADMINISTRADORAS],
     ['post', ADMINISTRADORAS],
     ['post', `${ADMINISTRADORAS}/${id}/encerramento`],

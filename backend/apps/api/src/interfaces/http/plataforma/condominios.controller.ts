@@ -17,9 +17,12 @@ import {
 import {
   CondominiosDaPlataformaServico,
   ExigePlataforma,
+  GestaoServico,
   PlataformaGuard,
   type AtualizacaoDeCondominio,
+  type EntradaDeAssinatura,
   type EntradaDeCondominio,
+  type EntradaDeTransicao,
 } from '../../../modulos/plataforma/index.js';
 import { paginar, uuidDaRota } from '../comum/validacao.js';
 import { FORMATOS, lerFiltros } from './filtros.js';
@@ -32,6 +35,7 @@ export class CondominiosPlataformaController {
   constructor(
     @Inject(CondominiosDaPlataformaServico)
     private readonly condominios: CondominiosDaPlataformaServico,
+    @Inject(GestaoServico) private readonly gestao: GestaoServico,
   ) {}
 
   @Get()
@@ -67,5 +71,25 @@ export class CondominiosPlataformaController {
   ) {
     const e = validar<AtualizacaoDeCondominio>('req_plataformaAtualizarCondominio', corpo);
     return this.condominios.atualizar(req.autenticacao.usuarioId, uuidDaRota(id), e);
+  }
+
+  @Put(':condominioId/assinatura')
+  alterarAssinatura(
+    @Req() req: RequisicaoAutenticada,
+    @Param('condominioId') id: string,
+    @Body() corpo: unknown,
+  ) {
+    const e = validar<EntradaDeAssinatura>('req_plataformaAlterarAssinatura', corpo);
+    return this.gestao.alterarAssinatura(req.autenticacao.usuarioId, uuidDaRota(id), e);
+  }
+
+  @Post(':condominioId/transicao')
+  transicionar(
+    @Req() req: RequisicaoAutenticada,
+    @Param('condominioId') id: string,
+    @Body() corpo: unknown,
+  ) {
+    const e = validar<EntradaDeTransicao>('req_plataformaTransicionarGestao', corpo);
+    return this.gestao.transicionar(req.autenticacao.usuarioId, uuidDaRota(id), e);
   }
 }

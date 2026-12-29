@@ -22,4 +22,9 @@ export {
   type FiltrosDeAcesso,
   type FiltrosDeAutorizacao,
 } from './aplicacao/suporte.servico.js';
+export {
+  GestaoServico,
+  type EntradaDeAssinatura,
+  type EntradaDeTransicao,
+} from './aplicacao/gestao.servico.js';
 export { PlataformaModule } from './plataforma.module.js';

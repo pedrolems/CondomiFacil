@@ -95,6 +95,7 @@ export class SuporteServico {
     if (inicio && inicio.getTime() < Date.now()) throw invalido('inicio');
     return this.tenant
       .executarComoPlataforma({ usuarioId }, async (tx) => {
+        await travarSuporte(tx, condominioId);
         // Conta inexistente e conta sem atribuição respondem igual.
         const alvo = await tx
           .selectFrom('usuario as u')

@@ -565,7 +565,7 @@ sequenceDiagram
 
     C->>A: Requisição + JWT + X-Condominio-Id + X-Unidade-Id
     A->>A: Valida JWT e sessão
-    A->>A: Valida vínculo do usuário com condomínio e unidade; resolve papel efetivo
+    A->>A: Valida vínculo do usuário com condomínio e unidade e resolve papel efetivo
     A->>P: Obtém conexão
     A->>D: BEGIN
     A->>D: SELECT set_config('app.condominio_id', $1, true), set_config('app.usuario_id', ..., true), set_config('app.unidade_id', ..., true), set_config('app.papel', ..., true)

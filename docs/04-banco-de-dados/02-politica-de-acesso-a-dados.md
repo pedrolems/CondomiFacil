@@ -2,7 +2,7 @@
 
 **Estado:** Proposta para validação por Pedro Lemos.
 
-**Data:** 12/11/2026. **Atualizado em:** 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte, `V202612290002`: matrizes sem a coluna S, 133 entidades; leitura de `usuario` de quem ativou substituição, `V202612290001`); antes, na mesma data (RM-22: privilégios do banco criado no commit `218099a`, projeções e prova da efetivação); antes, 28/12/2026 (RM-22: identidade `app_verificacao`, administradora e equipe, solicitação, suporte por acesso aberto e matriz 5.13); antes, 26/12/2026.
+**Data:** 12/11/2026. **Atualizado em:** 30/12/2026 (RM-22: janela do `app_verificacao` na aprovação, `V202612300001`, e Admin interessado, seção 5.13); antes, 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte, `V202612290002`: matrizes sem a coluna S, 133 entidades; leitura de `usuario` de quem ativou substituição, `V202612290001`); antes, na mesma data (RM-22: privilégios do banco criado no commit `218099a`, projeções e prova da efetivação); antes, 28/12/2026 (RM-22: identidade `app_verificacao`, administradora e equipe, solicitação, suporte por acesso aberto e matriz 5.13); antes, 26/12/2026.
 
 **Natureza:** política documental baseada no MER/DER lógico; não contém SQL executável, migrações nem concessões de acesso implementadas.
 
@@ -113,7 +113,7 @@ RLS controla linhas; não substitui privilégios por operação/coluna, projeç�
 - Administradora multitenant valida seus contratos por condomínio. Painel agregado exige leitura separada por contexto ou exceção revisada que valide cada condomínio; não autoriza junções irrestritas de tenants.
 - `evento_gateway_quarentena` é global e lido só por B e Admin da plataforma, conforme decisão de Pedro no MER P-13. Sua referência de correlação não abre acesso ao `evento_gateway` do tenant.
 
-**Identidade `app_verificacao` (RM-22, plano aprovado por Pedro em 28/12/2026):** sexta identidade de banco ([pacote, seção 3.2](../09-infra/pacote-tecnico-fase-2.md#32-identidades-técnicas-de-banco-proposta-decisão-em-e6)), só para pedidos de verificação e comprovantes (Q-05). Não abre conteúdo de gestão, reclamações nem scores. O `app_user` não lê comprovantes. Como efetivar a aprovação sem dar a essa identidade leitura de gestão será provado antes de implementar.
+**Identidade `app_verificacao` (RM-22, plano aprovado por Pedro em 28/12/2026):** sexta identidade de banco ([pacote, seção 3.2](../09-infra/pacote-tecnico-fase-2.md#32-identidades-técnicas-de-banco-proposta-decisão-em-e6)), só para pedidos de verificação e comprovantes (Q-05). Não abre conteúdo de gestão, reclamações nem scores. O `app_user` não lê comprovantes. Exceção decidida por Pedro em 30/12/2026: na transação que grava a decisão `aprovada`, essa identidade lê e grava só o necessário para efetivar o caso ([janela, seção 5.13](#513-verificação-e-transição-de-gestão-rm-22--4-entidades)).
 
 **Privilégios criados (29/12/2026, commit `218099a`; modelagem técnica):**
 
@@ -412,6 +412,27 @@ Fonte: [MER §4.13](01-mer-e-der.md#413-verificação-e-transição-de-gestão-r
 A verificação e a transição não abrem conteúdo de gestão, reclamações nem scores, e não movimentam dinheiro (RN-PL-09). `arquivo` do comprovante herda a mesma barreira (5.12).
 
 **Banco (29/12/2026, commit `218099a`):** o banco barra o interessado na decisão, na revisão e no pedido de complemento, e exige revisor diferente de quem decidiu. A leitura **não** é barrada: um Admin que seja o interessado lê, no banco, o pedido e os metadados dos comprovantes; a recusa da leitura e do download cabe ao serviço (etapa 5). `transicao_gestao` é lida e incluída só pela plataforma, sem alteração nem exclusão.
+
+**Admin interessado (decisões de Pedro de 30/12/2026):** não vê, não abre, não registra, não anexa nem contesta o próprio pedido (`403 VERIFICADOR_ENVOLVIDO`). A recusa é do serviço, a implementar a partir da entrega 5b.
+
+**Janela da aprovação (opção A, decisão de Pedro de 30/12/2026; `V202612300001`):** a aprovação efetiva os fatos na mesma transação. Só na transação que gravou a decisão `aprovada`, e só para o titular que decidiu (`aprovacao_em_curso()`, sem `SECURITY DEFINER`), o `app_verificacao` tem o acesso abaixo, por coluna e limitado ao condomínio, à unidade e às pessoas do pedido. Fora dela: zero linhas e nenhuma gravação.
+
+| Tabela | Ler | Incluir | Alterar |
+| --- | --- | --- | --- |
+| `usuario` | Conta do interessado | Pré-cadastrada, sem senha, em pedido de mandato | Não |
+| `bloco` | Nome de todos os do condomínio, se o pedido tem unidade | O do pedido | Não |
+| `unidade` | A do pedido | A do pedido | Ocupação, regularização pendente e versão |
+| `apuracao_condominio` | Projeção, pelo gatilho | Não | Contagem de unidades, pelo gatilho |
+| `vinculo_condominio` | Os do interessado; o do síndico que sai | O do interessado | `fim` do síndico que sai sem unidade nem função |
+| `vinculo_unidade` | Todos os da unidade do pedido; os do síndico que sai | `proprietario_representante` | Não |
+| `habilitacao_unidade`, `episodio_moradia` | Unidade do pedido (episódio: só do interessado) | Sim | Não |
+| `mandato` | Os do interessado; no encerramento e na emergência, síndico e subsíndico (no encerramento, todos os de subsíndico); outros do síndico que sai | Função do pedido | `fim` e motivo do síndico vigente |
+| `vigencia_sindico` | Do condomínio, pelo gatilho | Em pedido de mandato | `fim`, no encerramento |
+| `substituicao` | As do síndico, em pedido sem mandato | Em `emergencia` | `fim` e quem desativou, no encerramento |
+| `funcionario` | Só o do síndico que sai | Não | Não |
+| `evento_saida` | Não | Só o convite do interessado | Não |
+
+Sem acesso a contrato de locação, auditoria do condomínio nem idempotência; a auditoria vai para `auditoria_plataforma`.
 
 ### Complementação de acesso de 12/11/2026
 

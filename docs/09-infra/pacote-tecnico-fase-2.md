@@ -1,6 +1,6 @@
 # Pacote técnico da fase 2 — acesso, condomínio e permissões (RM-20 a RM-25)
 
-**Data:** 20/11/2026. **Atualizado em:** 30/12/2026 (RM-22, etapa 4 implementada, seção 6.3); antes, 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte, seção 6.3, e estado da etapa 3); antes, na mesma data (RM-22, etapa 2 concluída no commit `218099a`, resultado e pendências na seção 6.3); antes, 28/12/2026 (RM-22, etapa 1 concluída: 20 decisões de Pedro, contrato no commit `23ff212`, seção 6.3; antes, na mesma data: plano do RM-22 aprovado; antes, na mesma data: RM-23 executado, seção 6.2, e revisão da E15: papel sem cache; antes, na mesma data: prova do passo 10 no simulador de iPhone, com três correções, e CI no commit `4803736`; antes, na mesma data: prova do passo 10 em emulador Android e três correções no painel de gestão, nota na seção 6.1; antes, 27/12/2026: decisões D42 e D43: substituições agendadas em períodos separados e conferência da reeleição no módulo de eleições; decisões D37 a D41: telas, dados no app, provas de ponta a ponta, três campos na API e último dia da substituição, do passo 10, implementado, com commit e envio aprovados; passo 9 enviado e CI disparado manualmente; decisões D35 e D36: datas do contrato na carência e responsável financeiro, e passo 9 da seção 6.1 implementado; o que falta no RM-21, seção 6.1; decisões D32 a D34: posse marcada, início da substituição e regras de mandato e substituição, texto de `SUBSTITUICAO_SEM_SINDICO` e passo 8 da seção 6.1 implementado; decisão D31: cancelamento de mandato que ainda não começou; decisões D28 a D30: motivos em lista fechada, vacância do síndico com administradora e data de encerramento de mandato; decisões D26 e D27: convite de primeiro acesso e recusa de contrato com início futuro, passos 3 e 4 da seção 6.1; passos 2 a 7 da seção 6.1 implementados; antes, 26/12/2026, próximos passos do RM-21, seção 6.1; decisões D20 a D25: leitura de nome e e-mail, conta no pré-cadastro, pré-cadastro do proprietário na carência, aviso ao titular, lista de vínculos vigentes e limite do pré-cadastro; antes, 25/12/2026, decisões D10 a D14: contrato vencido, renovação, início da carência e dependentes do proprietário; decisões D4 a D9: carência, listar e renovar contratos e data futura no desligamento; encerramento sem data futura, carência no acesso e blocos e portarias no recorte do RM-21; data de saída do morador não pode ser futura; divergência C21-19 do bloco opcional resolvida; antes, 25/11/2026). **Autor do produto e responsável pelas decisões:** Pedro Lemos.
+**Data:** 20/11/2026. **Atualizado em:** 30/12/2026 (RM-22, plano da etapa 5 aprovado e entrega 5a implementada, seção 6.3); antes, na mesma data (RM-22, etapa 4 implementada, seção 6.3); antes, 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte, seção 6.3, e estado da etapa 3); antes, na mesma data (RM-22, etapa 2 concluída no commit `218099a`, resultado e pendências na seção 6.3); antes, 28/12/2026 (RM-22, etapa 1 concluída: 20 decisões de Pedro, contrato no commit `23ff212`, seção 6.3; antes, na mesma data: plano do RM-22 aprovado; antes, na mesma data: RM-23 executado, seção 6.2, e revisão da E15: papel sem cache; antes, na mesma data: prova do passo 10 no simulador de iPhone, com três correções, e CI no commit `4803736`; antes, na mesma data: prova do passo 10 em emulador Android e três correções no painel de gestão, nota na seção 6.1; antes, 27/12/2026: decisões D42 e D43: substituições agendadas em períodos separados e conferência da reeleição no módulo de eleições; decisões D37 a D41: telas, dados no app, provas de ponta a ponta, três campos na API e último dia da substituição, do passo 10, implementado, com commit e envio aprovados; passo 9 enviado e CI disparado manualmente; decisões D35 e D36: datas do contrato na carência e responsável financeiro, e passo 9 da seção 6.1 implementado; o que falta no RM-21, seção 6.1; decisões D32 a D34: posse marcada, início da substituição e regras de mandato e substituição, texto de `SUBSTITUICAO_SEM_SINDICO` e passo 8 da seção 6.1 implementado; decisão D31: cancelamento de mandato que ainda não começou; decisões D28 a D30: motivos em lista fechada, vacância do síndico com administradora e data de encerramento de mandato; decisões D26 e D27: convite de primeiro acesso e recusa de contrato com início futuro, passos 3 e 4 da seção 6.1; passos 2 a 7 da seção 6.1 implementados; antes, 26/12/2026, próximos passos do RM-21, seção 6.1; decisões D20 a D25: leitura de nome e e-mail, conta no pré-cadastro, pré-cadastro do proprietário na carência, aviso ao titular, lista de vínculos vigentes e limite do pré-cadastro; antes, 25/12/2026, decisões D10 a D14: contrato vencido, renovação, início da carência e dependentes do proprietário; decisões D4 a D9: carência, listar e renovar contratos e data futura no desligamento; encerramento sem data futura, carência no acesso e blocos e portarias no recorte do RM-21; data de saída do morador não pode ser futura; divergência C21-19 do bloco opcional resolvida; antes, 25/11/2026). **Autor do produto e responsável pelas decisões:** Pedro Lemos.
 
 **Estado:** fase 2 liberada por Pedro em 20/11/2026. **Pacote aprovado por Pedro em 21/11/2026, com todas as decisões E1 a E22 na opção A (E1, E6, E7 e E17 já aprovadas em A em 20/11/2026; as demais em 21/11/2026; seção 7).** O código de produto da fase 2 está liberado, na ordem RM-25 e RM-24, RM-20 e RM-21, RM-23 e RM-22, na branch `feat/fase-2-acesso`, com commit por pacote RM aprovado um a um por Pedro (E22). O recorte do MER, da política de acesso e do contrato descrito aqui vale pelo aceite em E1 (opção A); o restante desses documentos continua proposta não aceita. Nada aqui libera deploy no Render ou no Supabase, dados reais, integração com o Asaas, commit, push ou merge. O formato segue o [pacote da fase 1](pacote-tecnico-fase-1.md). As fontes são o [roadmap](../roadmap.md) (seções 5.5, 5.6, 5.8 e 7), os [resultados das PoCs P2 a P5](../03-arquitetura/criterios-de-poc.md) e os relatórios em `pocs/rm-16/*/RELATORIO.md`. RM-25 executado em 21/11/2026 (commit `b883ba8`); RM-24 executado em 23/11/2026. RM-20 executado em 24/11/2026 (commit `97a8b93`) e dado como concluído por Pedro em 25/11/2026, depois da prova E21 no iPhone.
 
@@ -363,7 +363,7 @@ A referência da PoC P2 é 1,69 ms. Não medidos: inquilino (tem uma consulta a 
 
 ### 6.3 Plano do RM-22 (28/12/2026)
 
-**Plano aprovado por Pedro em 28/12/2026. RM-22 em andamento: etapa 1 (contrato e documentação) concluída em 28/12/2026, contrato no commit `23ff212`; próxima: etapa 2 (banco); etapas 2 a 6 não iniciadas.** Nenhuma migration ou código de produto do RM-22 foi escrito. **Atualização de 29/12/2026:** etapa 2 (banco) concluída no commit `218099a`; próxima: etapa 3; etapas 3 a 6 não iniciadas ([resultado e pendências](#etapa-2-resultado-e-pendências-29122026)). **Estado em 29/12/2026:** etapa 3 e retirada do Gestão + Suporte concluídas (até `1e5f073`), com CI do GitHub verde nos PRs #15 a #18 e as branches `develop`, `staging`, `main` e `docs/design-system-e-user-flows` no mesmo commit; próxima: etapa 4 ([resultado](#etapa-4-resultado-e-pendências-30122026)). **Estado em 30/12/2026:** etapa 4 (solicitações de cadastro na API) implementada; próxima: etapa 5, que depende da decisão dele sobre a leitura do `app_verificacao` ([resultado e pendências](#etapa-4-resultado-e-pendências-30122026)). A aprovação do plano não vale para commits: cada etapa pede a sua.
+**Plano aprovado por Pedro em 28/12/2026. RM-22 em andamento: etapa 1 (contrato e documentação) concluída em 28/12/2026, contrato no commit `23ff212`; próxima: etapa 2 (banco); etapas 2 a 6 não iniciadas.** Nenhuma migration ou código de produto do RM-22 foi escrito. **Atualização de 29/12/2026:** etapa 2 (banco) concluída no commit `218099a`; próxima: etapa 3; etapas 3 a 6 não iniciadas ([resultado e pendências](#etapa-2-resultado-e-pendências-29122026)). **Estado em 29/12/2026:** etapa 3 e retirada do Gestão + Suporte concluídas (até `1e5f073`), com CI do GitHub verde nos PRs #15 a #18 e as branches `develop`, `staging`, `main` e `docs/design-system-e-user-flows` no mesmo commit; próxima: etapa 4 ([resultado](#etapa-4-resultado-e-pendências-30122026)). **Estado em 30/12/2026:** etapa 4 (solicitações de cadastro na API) implementada; próxima: etapa 5, que depende da decisão dele sobre a leitura do `app_verificacao` ([resultado e pendências](#etapa-4-resultado-e-pendências-30122026)). A aprovação do plano não vale para commits: cada etapa pede a sua. **Atualização de 30/12/2026:** a leitura do `app_verificacao` foi decidida (opção A), o plano da etapa 5 foi aprovado e a entrega 5a foi implementada; próxima: 5b ([resultado](#etapa-5a-resultado-30122026)).
 
 #### Decisão de 29/12/2026: retirada do Gestão + Suporte e do perfil Suporte
 
@@ -504,7 +504,7 @@ Concluída e commitada em `218099a` na `feat/fase-2-acesso`, depois enviada (`or
 - Preço negociado só acima de 600 unidades (regra do serviço).
 - Mudança de faixa sem transição não tem operação no RM-22.
 
-**Antes de começar a etapa 5, Pedro precisa decidir** como o `app_verificacao` lê as linhas do caso durante a aprovação. Prova em banco descartável em 28/12/2026: aprovar e efetivar na mesma transação coube sem mudar tabela; só dentro da transação da aprovação ficaram visíveis 1 de 7 unidades e 2 de 6 mandatos; antes e depois, nenhuma linha.
+**Decidido em 30/12/2026 (opção A; [etapa 5a](#etapa-5a-resultado-30122026)):** como o `app_verificacao` lê as linhas do caso durante a aprovação. Prova em banco descartável em 28/12/2026: aprovar e efetivar na mesma transação coube sem mudar tabela; só dentro da transação da aprovação ficaram visíveis 1 de 7 unidades e 2 de 6 mandatos; antes e depois, nenhuma linha.
 
 | Opção | Como | Observação |
 | --- | --- | --- |
@@ -514,7 +514,7 @@ Concluída e commitada em `218099a` na `feat/fase-2-acesso`, depois enviada (`or
 
 Não cobertos pela prova: revisão que aprova, substituição aberta no encerramento, encerramento com data passada, posse futura, unidade alugada sem habilitado e concorrência. A prova não foi repetida após os ajustes em `0001`, `0002` e `0006`.
 
-**Também para a etapa 5:**
+**Também para a etapa 5** (lacunas resolvidas pelas decisões do [plano](#etapa-5-plano-30122026)):
 
 - Lacunas do contrato: unidade com outro proprietário, unidade alugada sem habilitado e bloco inexistente.
 - `verificacao_sem_interessado`, quando vier da revisão, deve virar `REVISOR_NAO_INDEPENDENTE`.
@@ -553,7 +553,96 @@ Implementada em 30/12/2026. Cinco operações na API, sem migration e sem mudan�
 
 **Banco local:** só para usar a API localmente, recriar o banco com `pnpm --filter @condomifacil/api db:instalar` e depois `db:seed`. Isso **apaga os dados locais** e depende da aprovação de Pedro. O seed antigo tem dados do Gestão + Suporte, e a `V202612290002` falha nele. Os testes usam banco próprio e não dependem disso.
 
-**Próxima etapa:** a 5. Pedro escolheu em 30/12/2026 a opção A para a leitura do `app_verificacao` ([opções](#etapa-2-resultado-e-pendências-29122026)): leitura restrita ao pedido aprovado, só na transação da aprovação.
+**Próxima etapa:** a 5. Pedro escolheu em 30/12/2026 a opção A para a leitura do `app_verificacao` ([opções](#etapa-2-resultado-e-pendências-29122026)): leitura restrita ao pedido aprovado, só na transação da aprovação. O plano está em [Etapa 5: plano](#etapa-5-plano-30122026).
+
+#### Etapa 5: plano (30/12/2026)
+
+**Estado:** plano aprovado por Pedro em 30/12/2026. Entrega 5a implementada em 30/12/2026 ([resultado](#etapa-5a-resultado-30122026)); 5b e 5c não iniciadas. As quatro primeiras decisões abaixo resolvem as lacunas do contrato e a leitura do `app_verificacao` listadas na [etapa 2](#etapa-2-resultado-e-pendências-29122026).
+
+Na autogestão ninguém consegue habilitar o primeiro síndico. O Admin registra um pedido em nome do interessado, anexa comprovantes e outro Admin não envolvido decide; aprovar efetiva tudo numa transação (RN-CD-01, RN 3.1, RN-VO-15, RF-AD-25, US-PL-05). Tabelas, ciclo de vida e independência de quem decide já estão no banco (`V202612280007`); o contrato tem 10 operações sem implementação. Sem telas (E12).
+
+**Decisões de Pedro (30/12/2026)**
+
+- Leitura do `app_verificacao`: opção A, só o caso aprovado e só na transação da aprovação.
+- Unidade com outro proprietário: recusar com `409 UNIDADE_COM_OUTRO_PROPRIETARIO`, "Esta unidade já tem outro proprietário cadastrado."; nada é gravado e o pedido segue em análise.
+- Unidade alugada sem habilitado: o proprietário recebe vínculo e mandato, sem ser habilitado; a unidade segue alugada e com regularização pendente.
+- Bloco inexistente: criado junto com a unidade.
+
+**Aceitas por Pedro com o plano (30/12/2026), como propostas**
+
+- Pedido de emergência sem síndico ou sem subsíndico vigente, e encerramento sem síndico vigente, respondem `422`.
+- O Admin interessado não vê o próprio pedido na lista nem o abre; hoje o contrato só bloqueia o download e a decisão.
+- A API só sobe com a nova variável `DATABASE_VERIFICACAO_URL`, que precisa entrar no ambiente local (a partir da 5b).
+
+**Decisões novas de Pedro (30/12/2026)**
+
+- O Admin interessado também não registra, não anexa nem contesta o próprio pedido (`403 VERIFICADOR_ENVOLVIDO`; no registro, antes do `409 VERIFICACAO_JA_ABERTA`).
+- Ao encerrar o mandato do síndico, fecha-se também o vínculo com o condomínio de quem fica sem unidade nem função, como no encerramento pela administradora.
+- Quem recebe mandato pela aprovação recebe o convite de primeiro acesso por e-mail.
+- Interessado já inquilino ou dependente na unidade: `409 INTERESSADO_COM_OUTRO_VINCULO`, "Esta pessoa já tem outro vínculo com esta unidade."; nada é gravado e o pedido segue no estado em que estava.
+
+##### Entrega 5a. Prova, migration e contrato
+
+1. **Provar antes** (`engenheiro-de-dados`, banco descartável): o que a prova de 28/12/2026 não cobriu, isto é, revisão que aprova, substituição aberta no encerramento, encerramento com data passada, posse futura, unidade alugada e concorrência. Se a opção A não couber, parar e perguntar a Pedro.
+2. **Migration**: função que só é verdadeira na transação que gravou a decisão `aprovada` do titular (`decidido_em = now()`, coluna que o aplicativo não grava). As políticas do `app_verificacao` em bloco, unidade, vínculos, moradia, habilitação, mandato, substituição e usuário dependem dela e se limitam ao condomínio, à unidade e às pessoas do pedido. Sem `SECURITY DEFINER`. Fora da aprovação: zero linhas.
+3. **Contrato** (`desenvolvedor-backend`), com tipos regenerados:
+   - `409 UNIDADE_COM_OUTRO_PROPRIETARIO` na aprovação e na revisão; ressalvas do habilitado e do bloco.
+   - `422 SUBSTITUICAO_SEM_SUBSINDICO` e `SUBSTITUICAO_SEM_SINDICO`, com os textos que já existem, na emergência; o segundo também no encerramento sem síndico vigente.
+   - `403 VERIFICADOR_ENVOLVIDO` também ao detalhar o pedido; na lista, o Admin interessado não vê o próprio.
+
+##### Entrega 5b. Pedido e comprovantes (`desenvolvedor-backend`)
+
+- Conexão própria do `app_verificacao`, no molde de `compartilhado/tenant/autenticacao.ts`; variável `DATABASE_VERIFICACAO_URL`, obrigatória para subir a API.
+- Porta de armazenamento em `modulos/arquivos` e adaptador de pasta local em `integracoes/armazenamento`, fora do Git, só com `APP_ENV=dev`. Objeto guardado pelo id do arquivo; nome original nunca é guardado.
+- Tipo conferido pelos primeiros bytes do conteúdo, limite de 10 MB lido em fluxo, hash SHA-256. Falha no banco apaga o objeto gravado.
+- Sete operações em `modulos/plataforma` e `interfaces/http/plataforma`: registrar, listar, detalhar, anexar, baixar (auditado), pedir complemento e contestar.
+
+##### Entrega 5c. Decisão e efetivação (`desenvolvedor-backend`)
+
+- Aprovar, recusar e revisar. O interessado recebe `VERIFICADOR_ENVOLVIDO`; na revisão, `REVISOR_NAO_INDEPENDENTE`.
+- Efeitos na mesma transação, reaproveitando as funções de `modulos/condominio` (conta, vínculos, habilitação, encerramento de mandato e substituição) e a trava de vínculos:
+  - primeira habilitação, posse e recuperação: conta, bloco e unidade se faltarem, vínculos e mandato;
+  - renúncia, destituição e vacância: encerram o mandato e as substituições abertas;
+  - emergência: registra a substituição.
+- `ContextoServico.mandatos`: na autogestão, o subsíndico passa a assumir na vacância, porque ali o encerramento só ocorre por verificação aprovada. O teste prova que não há outro caminho.
+- Nome, e-mail e motivos ficam fora de auditoria e log.
+
+##### Testes
+
+Por HTTP, com papéis reais do banco e respostas conferidas no contrato: os 6 eventos, nas modalidades permitidas; estados inválidos; falha no meio da efetivação desfaz tudo; interessado e revisor não independente; duas aprovações e aprovação contra transição de gestão; arquivo falso, vazio e acima de 10 MB; leitura do `app_verificacao` antes, durante e depois da aprovação; e a jornada autogestão nova, habilitação, síndico entra e opera.
+
+##### Fora desta etapa
+
+Telas; confirmação por dois representantes locais; suspensão de poderes; armazenamento em nuvem; dados reais; retenção de comprovantes (P-09).
+
+##### Execução
+
+Um subagente por entrega, em sequência; o orquestrador revisa o diff e roda `pnpm check`, `format:check`, `lint:openapi`, `test:banco` e e2e em cada uma. Em 5b e 5c, `especialista-seguranca-lgpd` revisa arquivo, isolamento e efetivação. `documentador` registra o resultado. Cada entrega para num pedido de aprovação de commit; push só depois do CI local.
+
+#### Etapa 5a: resultado (30/12/2026)
+
+Implementada em 30/12/2026: prova, migration e contrato.
+
+- **Prova:** a opção A coube em todos os casos que faltavam: revisão que aprova, substituição aberta no encerramento, data passada, posse futura, unidade alugada, concorrência entre aprovações e contra transição.
+- **Migration:** [`V202612300001__janela_da_aprovacao_de_verificacao.sql`](../../backend/apps/api/db/migracoes/V202612300001__janela_da_aprovacao_de_verificacao.sql), com a função `aprovacao_em_curso()`, sem `SECURITY DEFINER`; fora da aprovação, zero linhas. A janela por tabela está na [política de acesso, seção 5.13](../04-banco-de-dados/02-politica-de-acesso-a-dados.md#513-verificação-e-transição-de-gestão-rm-22--4-entidades). Fora dela ficam contrato de locação, auditoria do condomínio e idempotência; a auditoria vai para `auditoria_plataforma`.
+- **Além do previsto no plano:** leitura do nome de todos os blocos do condomínio; projeções `apuracao_condominio` e `vigencia_sindico` por gatilho; `funcionario` e outros mandatos só do síndico que sai; inclusão do convite na outbox (`evento_saida`), sem leitura; e, no encerramento, todos os mandatos de subsíndico do condomínio, para fechar substituição com subsíndico vencido ou futuro.
+- **Testes:** `test/isolamento/aprovacao-verificacao.test.ts` com 26 testes; `test:banco` com 506 de 506.
+- **Teste intermitente:** "papel perdido na espera da trava não grava" (`solicitacoes-api.test.ts`, etapa 4) falhou uma vez em 30/12/2026 e passou em todas as repetições; causa desconhecida.
+- **Não verificado:** e2e e desempenho com volume. O banco local de Pedro ainda não tem a migration.
+
+**Para a 5c**
+
+- Ordem ao habilitar: decisão; `travarVinculos`; conta e vínculo; bloco; unidade e `travarUnidade`; vínculo da unidade; habilitação, episódio e ocupação; mandato; `registrarConvite`.
+- Ordem ao encerrar: decisão; `travarVinculos`; mandato; substituições; `encerrarSemLaco(tx, c, [{ id, vinculo_condominio_id }], ateAgora(fim), [])`.
+- Mandato visível no encerramento não quer dizer vigente: usar `mandatoVigente`.
+- Se o condomínio tem blocos e o pedido não traz um, recusar antes de criar a unidade; o código de erro desse caso ainda não está no contrato da aprovação.
+- Unidade alugada: não chamar `habilitar` nem `gravarUnidade` (o banco não impede).
+- Usar `meiaNoite(data, fuso)` na data; o motivo `desligamento` vira `desligamento_profissional`.
+- Não usar `abrirUnidade`, `saidasPendentes` nem `terminarLocacao` (`42501`).
+- Não trocar `app.usuario_id` antes do commit. Adaptar o tipo `Transaction<DbApp>`.
+- Ao aprovar profissional, uma transição concorrente para autogestão pode receber `transicao_gestao_sem_sindico`; repetir resolve.
+
+**Para retomar:** começar pela 5b.
 
 #### Fora do RM-22
 

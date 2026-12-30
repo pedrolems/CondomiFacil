@@ -185,13 +185,13 @@ export interface paths {
         };
         /**
          * Lista os pedidos de verificação
-         * @description Sem conteúdo de gestão, reclamações nem scores. Do mais antigo para o mais novo. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
+         * @description Sem conteúdo de gestão, reclamações nem scores. Do mais antigo para o mais novo. O pedido em que o Admin é o interessado não aparece na lista dele (decisão de Pedro de 30/12/2026). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
          */
         get: operations["plataformaListarVerificacoes"];
         put?: never;
         /**
          * Registra um pedido de verificação
-         * @description O Admin registra o pedido em nome do interessado; não há rota pública. Nasce `aguardando_comprovantes` e não dá poder algum. Dados exigidos por evento (ausência ou sobra responde `400` no campo): `primeira_habilitacao`, `posse` e `recuperacao` levam `mandato`, mais `unidade` quando a função é `sindico_morador` ou `subsindico` (síndico profissional não tem unidade); `renuncia_ou_destituicao` e `vacancia` levam `encerramento`; `emergencia` leva `substituicao`. `recuperacao` segue as regras de `posse`: com mandato vigente da mesma função, a aprovação responde `409 MANDATO_VIGENTE_JA_EXISTE`. `renuncia_ou_destituicao`, `vacancia` e `emergencia` só valem com o condomínio em `autogestao_essencial` (`422`); os outros três, em qualquer modalidade (decisão de Pedro de 28/12/2026). Só um pedido em andamento por condomínio e evento. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
+         * @description O Admin registra o pedido em nome do interessado; não há rota pública. O Admin interessado não registra o próprio pedido (`403`, verificado antes do `409 VERIFICACAO_JA_ABERTA`, para não revelar que há pedido em andamento; decisão de Pedro de 30/12/2026). Nasce `aguardando_comprovantes` e não dá poder algum. Dados exigidos por evento (ausência ou sobra responde `400` no campo): `primeira_habilitacao`, `posse` e `recuperacao` levam `mandato`, mais `unidade` quando a função é `sindico_morador` ou `subsindico` (síndico profissional não tem unidade); `renuncia_ou_destituicao` e `vacancia` levam `encerramento`; `emergencia` leva `substituicao`. `recuperacao` segue as regras de `posse`: com mandato vigente da mesma função, a aprovação responde `409 MANDATO_VIGENTE_JA_EXISTE`. `renuncia_ou_destituicao`, `vacancia` e `emergencia` só valem com o condomínio em `autogestao_essencial` (`422`); os outros três, em qualquer modalidade (decisão de Pedro de 28/12/2026). Só um pedido em andamento por condomínio e evento. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
          */
         post: operations["plataformaRegistrarVerificacao"];
         delete?: never;
@@ -209,7 +209,7 @@ export interface paths {
         };
         /**
          * Detalha um pedido de verificação
-         * @description Traz os metadados dos comprovantes, não o conteúdo. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
+         * @description Traz os metadados dos comprovantes, não o conteúdo. O Admin interessado não abre o próprio pedido (`403`; decisão de Pedro de 30/12/2026). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
          */
         get: operations["plataformaObterVerificacao"];
         put?: never;
@@ -231,7 +231,7 @@ export interface paths {
         put?: never;
         /**
          * Anexa um comprovante
-         * @description O corpo é o próprio arquivo (sem multipart e sem nome de arquivo, que poderia ter dado pessoal; decisão de Pedro de 28/12/2026), guardado localmente e só com dados fictícios. PDF, JPG ou PNG conferidos pelo conteúdo; até 10 MB (10485760 bytes; decisão de Pedro de 28/12/2026). Aceito em `aguardando_comprovantes`, `em_analise` e `em_revisao`. Quando, depois de um envio, estão presentes todos os tipos exigidos, o pedido em `aguardando_comprovantes` passa a `em_analise` (decisão de Pedro de 28/12/2026). Exigidos: `identidade_solicitante`, `identificacao_condominio` e `ata_ou_termo`; com `sindico_profissional`, também `contrato` e `prova_autorizacao`. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
+         * @description O corpo é o próprio arquivo (sem multipart e sem nome de arquivo, que poderia ter dado pessoal; decisão de Pedro de 28/12/2026), guardado localmente e só com dados fictícios. O Admin interessado não anexa ao próprio pedido (`403`; decisão de Pedro de 30/12/2026). PDF, JPG ou PNG conferidos pelo conteúdo; até 10 MB (10485760 bytes; decisão de Pedro de 28/12/2026). Aceito em `aguardando_comprovantes`, `em_analise` e `em_revisao`. Quando, depois de um envio, estão presentes todos os tipos exigidos, o pedido em `aguardando_comprovantes` passa a `em_analise` (decisão de Pedro de 28/12/2026). Exigidos: `identidade_solicitante`, `identificacao_condominio` e `ata_ou_termo`; com `sindico_profissional`, também `contrato` e `prova_autorizacao`. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
          */
         post: operations["plataformaAnexarComprovante"];
         delete?: never;
@@ -291,7 +291,7 @@ export interface paths {
         put?: never;
         /**
          * Aprova o pedido e efetiva o evento
-         * @description Sem corpo. Só em `em_analise`, por quem não é o interessado. Se o condomínio saiu da autogestão depois do registro, `renuncia_ou_destituicao`, `vacancia` e `emergencia` respondem `422` (decisão de Pedro de 28/12/2026). Efetiva tudo numa transação: registra ou encerra mandato, ou registra a substituição, e, com síndico morador ou subsíndico, cria a unidade se não existir, os vínculos e o mandato. A pessoa entra como `proprietario_representante` e, se a unidade não tiver morador habilitado, como habilitada (decisão de Pedro de 28/12/2026). Vacância aprovada faz o subsíndico assumir na autogestão (RN-CD-12, RN-CD-13). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
+         * @description Sem corpo. Só em `em_analise`, por quem não é o interessado. Se o condomínio saiu da autogestão depois do registro, `renuncia_ou_destituicao`, `vacancia` e `emergencia` respondem `422` (decisão de Pedro de 28/12/2026). Efetiva tudo numa transação: registra ou encerra mandato, ou registra a substituição, e, com síndico morador ou subsíndico, cria a unidade e o bloco se não existirem, os vínculos e o mandato. A pessoa entra como `proprietario_representante` e, se a unidade não tiver morador habilitado e não estiver alugada, como habilitada; em unidade alugada sem habilitado, recebe vínculo e mandato sem ser habilitada, e a unidade segue alugada e com regularização pendente (decisões de Pedro de 28/12/2026 e 30/12/2026). Nos eventos que registram mandato, a pessoa recebe o convite de primeiro acesso por e-mail. No encerramento, quem fica sem unidade nem função no condomínio tem também o vínculo com o condomínio encerrado (decisão de Pedro de 30/12/2026). Se a unidade já tiver outro proprietário, ou o interessado já for inquilino ou dependente nela (`409`), ou faltar síndico ou subsíndico vigente exigido pelo evento (`422`), nada é gravado e o pedido segue no estado em que estava (decisão de Pedro de 30/12/2026). Vacância aprovada faz o subsíndico assumir na autogestão (RN-CD-12, RN-CD-13). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
          */
         post: operations["plataformaAprovarVerificacao"];
         delete?: never;
@@ -331,7 +331,7 @@ export interface paths {
         put?: never;
         /**
          * Registra a contestação do interessado
-         * @description O Admin registra em nome do interessado. De `recusada` passa a `em_revisao`; uma única vez (decisão de Pedro de 28/12/2026). Aceita novos comprovantes. Sem revisor independente, o pedido aguarda, sem prazo. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
+         * @description O Admin registra em nome do interessado. O Admin interessado não contesta o próprio pedido (`403`; decisão de Pedro de 30/12/2026). De `recusada` passa a `em_revisao`; uma única vez (decisão de Pedro de 28/12/2026). Aceita novos comprovantes. Sem revisor independente, o pedido aguarda, sem prazo. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
          */
         post: operations["plataformaContestarVerificacao"];
         delete?: never;
@@ -351,7 +351,7 @@ export interface paths {
         put?: never;
         /**
          * Revisa um pedido contestado
-         * @description Só em `em_revisao`, por Admin diferente de quem decidiu e do interessado. `aprovada` efetiva como a aprovação, com a mesma exigência de modalidade (`422`); `recusada` é final. `motivo` é obrigatório na recusa (sem ele, `400` no campo). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
+         * @description Só em `em_revisao`, por Admin diferente de quem decidiu e do interessado. `aprovada` efetiva como a aprovação, com as mesmas exigências (`409` e `422`; se recusada a efetivação, nada é gravado e o pedido segue em revisão, decisão de Pedro de 30/12/2026); `recusada` é final. `motivo` é obrigatório na recusa (sem ele, `400` no campo). Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
          */
         post: operations["plataformaRevisarVerificacao"];
         delete?: never;

@@ -209,10 +209,10 @@ test('Admin: sem conteúdo de gestão, CNPJ nem nome de morador; audita só em n
     expect(ids).toEqual(expect.arrayContaining([admin.id, revisor.id]));
     expect(ids).not.toContain(morador.id);
     expect(ids).not.toContain(equipe.id);
+    // Só na transação que aprova (aprovacao-verificacao.test.ts).
+    for (const t of ['unidade', 'mandato', 'vinculo_condominio'])
+      expect(await tx`select 1 from ${tx(`condomifacil.${t}`)}`, t).toHaveLength(0);
     for (const c of [
-      'select 1 from condomifacil.unidade',
-      'select 1 from condomifacil.mandato',
-      'select 1 from condomifacil.vinculo_condominio',
       'select 1 from condomifacil.solicitacao',
       'select 1 from condomifacil.auditoria',
       'select 1 from condomifacil.auditoria_plataforma',

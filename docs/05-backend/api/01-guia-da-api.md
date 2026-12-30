@@ -1,6 +1,6 @@
 # Guia da API — CondomiFacil
 
-**Estado:** Proposta de 10/11/2026, atualizada em 29/12/2026 (retirada do perfil Suporte, do plano Gestão + Suporte e da franquia de solicitações, decisão de Pedro); antes, 28/12/2026 (códigos, idempotência e comprovante do RM-22, seções 8, 9 e 11); antes, 27/12/2026 (posse marcada e substituição, D32, D33 e `SUBSTITUICAO_SEM_SINDICO`, seções 8 e 9; data de encerramento de mandato, D30, seção 8; datas e limite de pessoas do contrato de locação, seção 8 e seção 10; idempotência nas operações do RM-21, seção 9), em 26/12/2026 (textos de erro e o código `VINCULO_PROPRIETARIO_NAO_RESIDENTE` aprovados; limite de taxa do pré-cadastro, D25), em 25/12/2026 (contrato encerrado, datas retroativas e pré-cadastro, D15 a D19; contrato vencido e renovação depois da carência; códigos do RM-21 para data futura, bloco obrigatório e nome de bloco repetido, com textos aprovados; data futura no desligamento e encerramento anterior ao início do contrato), em 23/11/2026 (propostas de texto para `VINCULO_INVALIDO` e `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` e resposta de erro sem guarda na idempotência) e em 20/11/2026 (inclui o retry do refresh e a guarda de 24 h da idempotência), não aceita pelo Pedro. Este guia é a fonte única das convenções que os arquivos YAML de `openapi/` e `asyncapi/` seguem. Onde o texto diz **Proposta**, a escolha não vem de decisão do Pedro nem do PRD. Onde diz **Decisão do Pedro**, vem do pedido de 10/11/2026.
+**Estado:** Proposta de 10/11/2026, atualizada em 30/12/2026 (códigos da verificação, decisão de Pedro); antes, 29/12/2026 (retirada do perfil Suporte, do plano Gestão + Suporte e da franquia de solicitações, decisão de Pedro); antes, 28/12/2026 (códigos, idempotência e comprovante do RM-22, seções 8, 9 e 11); antes, 27/12/2026 (posse marcada e substituição, D32, D33 e `SUBSTITUICAO_SEM_SINDICO`, seções 8 e 9; data de encerramento de mandato, D30, seção 8; datas e limite de pessoas do contrato de locação, seção 8 e seção 10; idempotência nas operações do RM-21, seção 9), em 26/12/2026 (textos de erro e o código `VINCULO_PROPRIETARIO_NAO_RESIDENTE` aprovados; limite de taxa do pré-cadastro, D25), em 25/12/2026 (contrato encerrado, datas retroativas e pré-cadastro, D15 a D19; contrato vencido e renovação depois da carência; códigos do RM-21 para data futura, bloco obrigatório e nome de bloco repetido, com textos aprovados; data futura no desligamento e encerramento anterior ao início do contrato), em 23/11/2026 (propostas de texto para `VINCULO_INVALIDO` e `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` e resposta de erro sem guarda na idempotência) e em 20/11/2026 (inclui o retry do refresh e a guarda de 24 h da idempotência), não aceita pelo Pedro. Este guia é a fonte única das convenções que os arquivos YAML de `openapi/` e `asyncapi/` seguem. Onde o texto diz **Proposta**, a escolha não vem de decisão do Pedro nem do PRD. Onde diz **Decisão do Pedro**, vem do pedido de 10/11/2026.
 
 ## Índice
 
@@ -576,7 +576,7 @@ Em uso no contrato: `RESERVA_ESTADO_INVALIDO`, `VISITA_ESTADO_INVALIDO`, `ENCOME
 | `CONTRATO_ATIVO_JA_EXISTE` | `409` | A unidade já tem contrato de locação vigente (não vale para contrato vencido nem inquilino na carência, RN-CD-21) | "Esta unidade já tem um contrato de locação ativo." | RN-CD-20 |
 | `CONTRATO_DATAS_INVALIDAS` | `422` | `fim_contratual` anterior a `inicio_contratual`; `encerrado_em` anterior a `inicio_contratual` (texto próprio, aprovado por Pedro em 25/12/2026: "A data de encerramento não pode ser anterior à de início do contrato.") | "A data de fim do contrato não pode ser anterior à de início." | RN-CD-20, RN-CD-21 |
 | `SUBSTITUICAO_PERIODO_INVALIDO` | `422` | `fim_previsto` não posterior a `inicio` | "O fim previsto não pode ser anterior ao início." | RN-CD-12 |
-| `SUBSTITUICAO_SEM_SINDICO` | `422` | A administradora registra ausência em condomínio sem síndico com mandato vigente | "O condomínio não tem síndico com mandato vigente." (aprovado por Pedro em 27/12/2026) | RN-CD-12 |
+| `SUBSTITUICAO_SEM_SINDICO` | `422` | A administradora registra ausência em condomínio sem síndico com mandato vigente; na plataforma, ver a tabela de 30/12/2026 adiante | "O condomínio não tem síndico com mandato vigente." (aprovado por Pedro em 27/12/2026) | RN-CD-12 |
 
 Continuam em `422` por regra violada, e não por estado, `UNIDADE_COM_CONTRATO_ATIVO` e `UNIDADE_COM_INQUILINO_ATIVO` (desocupar ou registrar o retorno sem encerrar o contrato vigente antes; contrato vencido é encerrado pela própria ação, com a data em que venceu, e inquilino na carência não bloqueia, RN-CD-21; o mesmo vale para `CONTRATO_ATIVO_JA_EXISTE` e `UNIDADE_JA_TEM_MORADOR_HABILITADO`, menos no pré-cadastro de outro morador responsável durante a carência, que é recusado): são pré-condições que dizem ao app qual operação oferecer (`administradoraEncerrarContratoDeLocacao`).
 
@@ -632,6 +632,17 @@ Continuam em `422` por regra violada, e não por estado, `UNIDADE_COM_CONTRATO_A
 | `SOLICITACAO_ESTADO_INVALIDO` | `409` | "Esta solicitação já foi atendida ou recusada." |
 | `PARAMETRO_FORA_DA_FAIXA` | `422` | "Valor fora da faixa permitida (o texto informa a faixa do parâmetro)." |
 | `PRECO_FAIXA_SOBREPOSTA` | `422` | "Já existe preço vigente para esta faixa no período." |
+
+**Códigos da verificação na plataforma (decisão de Pedro de 30/12/2026).** Valem na aprovação e na revisão que aprova (`/v1/plataforma/verificacoes`); nada é gravado e o pedido segue no estado em que estava. O registro do pedido não faz essas checagens, porque a situação pode mudar até a efetivação.
+
+| `codigo` | HTTP | Quando | Texto |
+| --- | --- | --- | --- |
+| `UNIDADE_COM_OUTRO_PROPRIETARIO` | `409` | A unidade do pedido já tem outro proprietário cadastrado | "Esta unidade já tem outro proprietário cadastrado." |
+| `INTERESSADO_COM_OUTRO_VINCULO` | `409` | O interessado já é inquilino ou dependente na unidade do pedido | "Esta pessoa já tem outro vínculo com esta unidade." |
+| `SUBSTITUICAO_SEM_SUBSINDICO` | `422` | `emergencia` sem subsíndico com mandato vigente | "O condomínio não tem subsíndico com mandato vigente." |
+| `SUBSTITUICAO_SEM_SINDICO` | `422` | `emergencia`, `renuncia_ou_destituicao` ou `vacancia` sem síndico com mandato vigente | "O condomínio não tem síndico com mandato vigente." |
+
+O Admin interessado também recebe `403 VERIFICADOR_ENVOLVIDO` ao registrar, abrir, anexar e contestar o próprio pedido (no registro, antes do `409 VERIFICACAO_JA_ABERTA`), e o pedido não aparece na lista dele (decisão de Pedro de 30/12/2026).
 
 ## 9. Idempotência
 

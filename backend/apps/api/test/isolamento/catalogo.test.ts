@@ -66,7 +66,7 @@ test('(c) app_user recebe 42501 ao ler o histórico do Flyway (infra_migracoes) 
   });
 });
 
-test('(c) app_verificacao só alcança a verificação e as colunas de apoio; app_user não alcança nada dela', async () => {
+test('(c) app_verificacao só alcança a verificação, as colunas de apoio e as da aprovação; app_user não alcança nada dela', async () => {
   const privilegios = async (sql: Sql) =>
     (
       await sql<{ p: string }[]>`
@@ -92,15 +92,33 @@ test('(c) app_verificacao só alcança a verificação e as colunas de apoio; ap
     'decisao_verificacao',
     'pedido_verificacao',
   ];
+  // Da V202612300001 em diante, as tabelas de gestão só têm linha na transação que aprova.
   expect(await privilegios(verificacao)).toEqual([
+    'apuracao_condominio(condominio_id,unidades) SELECT',
+    'apuracao_condominio(unidades) UPDATE',
     'arquivo SELECT',
     'atribuicao_plataforma(fim,inicio,papel,usuario_id) SELECT',
+    'bloco SELECT',
     'comprovante_verificacao SELECT',
     'condominio(fuso_horario,id,modalidade_gestao,nome) SELECT',
     'decisao_verificacao SELECT',
+    'episodio_moradia SELECT',
+    'funcionario(desligado_em,vinculo_condominio_id) SELECT',
+    'habilitacao_unidade(condominio_id,fim,id,inicio,unidade_id,vinculo_unidade_id) SELECT',
+    'mandato(condominio_id,encerramento_motivo,fim,funcao,id,inicio,unidade_referencia_id,usuario_id,vinculo_condominio_id) SELECT',
+    'mandato(encerramento_motivo,fim) UPDATE',
     'pedido_verificacao SELECT',
     'pedido_verificacao(contestado_em,estado,motivo,motivo_contestacao) UPDATE',
-    'usuario(email_normalizado,id,nome) SELECT',
+    'substituicao(condominio_id,fim,fim_previsto,id,inicio,mandato_sindico_id,mandato_subsindico_id) SELECT',
+    'substituicao(desativado_por_id,fim) UPDATE',
+    'unidade(bloco_id,condominio_id,id,identificacao,regularizacao_pendente,situacao_ocupacao,versao) SELECT',
+    'unidade(regularizacao_pendente,situacao_ocupacao,versao) UPDATE',
+    'usuario(anonimizado_em,email_normalizado,id,nome) SELECT',
+    'vigencia_sindico(condominio_id,inicio,mandato_id) SELECT',
+    'vigencia_sindico(fim) UPDATE',
+    'vinculo_condominio SELECT',
+    'vinculo_condominio(fim) UPDATE',
+    'vinculo_unidade(condominio_id,fim,id,inicio,tipo,unidade_id,vinculo_condominio_id) SELECT',
   ]);
   const inclusoes = await verificacao<{ t: string }[]>`
     select c.relname::text as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -109,7 +127,20 @@ test('(c) app_verificacao só alcança a verificação e as colunas de apoio; ap
   expect(inclusoes.map((l) => l.t)).toEqual([
     'arquivo',
     'auditoria_plataforma',
-    ...tabelas.slice(1),
+    'bloco',
+    'comprovante_verificacao',
+    'decisao_verificacao',
+    'episodio_moradia',
+    'evento_saida',
+    'habilitacao_unidade',
+    'mandato',
+    'pedido_verificacao',
+    'substituicao',
+    'unidade',
+    'usuario',
+    'vigencia_sindico',
+    'vinculo_condominio',
+    'vinculo_unidade',
   ]);
   for (const t of tabelas)
     for (const comando of [`select 1 from condomifacil.${t}`, `delete from condomifacil.${t}`])

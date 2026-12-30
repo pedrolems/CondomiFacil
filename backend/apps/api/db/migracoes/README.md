@@ -29,6 +29,7 @@ Migrations SQL versionadas do Flyway 13.12.2 OSS (ADR-008, aceito com ressalvas 
 | `V202612280007__verificacao_e_comprovantes.sql` | RM-22: `arquivo`, `pedido_verificacao`, `comprovante_verificacao` e `decisao_verificacao`, só para o `app_verificacao` com titular Admin vigente |
 | `V202612290001__usuario_que_ativou_substituicao.sql` | RM-22: com condomínio aberto, o `app_user` lê em `usuario` também quem ativou uma substituição daquele condomínio, mesmo sem vínculo (administradora e suporte); quem só desativou não aparece |
 | `V202612290002__retirar_gestao_suporte.sql` | RM-22: retira o plano Gestão + Suporte e o perfil Suporte (decisão de Pedro de 29/12/2026): `autorizacao_suporte`, `acesso_suporte`, franquia, custo extra, data comercial da transição, importação inicial e os valores `gestao_suporte`, `suporte` e `contrato_gestao_suporte`. Falha, sem mudar nada, se houver dado do que sai |
+| `V202612300001__janela_da_aprovacao_de_verificacao.sql` | RM-22 (etapa 5, opção A): função `aprovacao_em_curso()`, verdadeira só na transação que gravou a decisão `aprovada` do titular, e políticas e grants por coluna do `app_verificacao` que dependem dela, limitados ao condomínio, à unidade e às pessoas do pedido; inclui fechar o vínculo do síndico que sai sem unidade nem função e registrar na outbox só o convite do interessado; fora da aprovação, zero linhas e nenhuma gravação |
 
 Exceções sem RLS (ADR-007): só `sessao`, `desafio_acesso` e `controle_login`, listadas em `test/isolamento/apoio.ts`; o `app_user` não tem privilégio nelas.
 

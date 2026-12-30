@@ -1,0 +1,4 @@
+{
+  // O Live Preview observa o repositório inteiro: qualquer arquivo gravado recarregava o protótipo.
+  "livePreview.autoRefreshPreview": "Never"
+}

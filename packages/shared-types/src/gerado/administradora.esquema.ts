@@ -2140,6 +2140,9 @@ export const esquemaAdministradora = {
     "res_administradoraAtenderSolicitacaoDeCadastro_409": {
       "$ref": "#/$defs/Erro"
     },
+    "res_administradoraAtenderSolicitacaoDeCadastro_422": {
+      "$ref": "#/$defs/Erro"
+    },
     "res_administradoraAtenderSolicitacaoDeCadastro_426": {
       "$ref": "#/$defs/Erro"
     },
@@ -2171,6 +2174,9 @@ export const esquemaAdministradora = {
       "$ref": "#/$defs/Erro"
     },
     "res_administradoraRecusarSolicitacaoDeCadastro_409": {
+      "$ref": "#/$defs/Erro"
+    },
+    "res_administradoraRecusarSolicitacaoDeCadastro_422": {
       "$ref": "#/$defs/Erro"
     },
     "res_administradoraRecusarSolicitacaoDeCadastro_426": {

@@ -544,16 +544,16 @@ Implementada em 30/12/2026. Cinco operações na API, sem migration e sem mudan�
 - `solicitante.papel` vem do registro `solicitacao.criar` da auditoria, porque a tabela não guarda o papel.
 - Descrição e motivo ficam fora da auditoria, da guarda de idempotência e do log.
 
-**Verificação (30/12/2026):** `pnpm check` com 19 de 19 tarefas; `format:check` sem diferença; `test:banco` com 480 testes em 31 arquivos (20 novos); `e2e` com 13 de 13. O CI local em clone limpo e o CI do GitHub ainda não rodaram.
+**Verificação (30/12/2026):** `pnpm check` com 19 de 19 tarefas; `format:check` sem diferença; `test:banco` com 480 testes em 31 arquivos (20 novos); `e2e` com 13 de 13. Commit `e7d6be0`, com o CI local em clone limpo e o CI do GitHub ([execução 52680742727](https://github.com/pedrolems/CondomiFacil/actions/runs/52680742727)) verdes.
 
 **Pendências**
 
-- O contrato de atendimento e recusa não lista o `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`, que a API responde quando a mesma chave vem com outro corpo. Pedro decide se o contrato ganha o `422`.
+- Resolvida em 30/12/2026: o contrato de atendimento e recusa passou a listar o `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`, que a API já respondia (decisão de Pedro).
 - A modalidade declarada nas rotas da administradora não tem teste próprio, porque o guard responde `VINCULO_INVALIDO` antes.
 
 **Banco local:** só para usar a API localmente, recriar o banco com `pnpm --filter @condomifacil/api db:instalar` e depois `db:seed`. Isso **apaga os dados locais** e depende da aprovação de Pedro. O seed antigo tem dados do Gestão + Suporte, e a `V202612290002` falha nele. Os testes usam banco próprio e não dependem disso.
 
-**Próxima etapa:** a 5, que depende da decisão de Pedro sobre a leitura do `app_verificacao` (opções A, B e C, [acima](#etapa-2-resultado-e-pendências-29122026); recomendada A).
+**Próxima etapa:** a 5. Pedro escolheu em 30/12/2026 a opção A para a leitura do `app_verificacao` ([opções](#etapa-2-resultado-e-pendências-29122026)): leitura restrita ao pedido aprovado, só na transação da aprovação.
 
 #### Fora do RM-22
 

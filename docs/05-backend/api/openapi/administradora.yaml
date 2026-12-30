@@ -2641,6 +2641,8 @@ paths:
                     codigo: SOLICITACAO_ESTADO_INVALIDO
                     mensagem: Esta solicitação já foi atendida ou recusada.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          $ref: '#/components/responses/Erro422Solicitacao'
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -2726,6 +2728,8 @@ paths:
                     codigo: SOLICITACAO_ESTADO_INVALIDO
                     mensagem: Esta solicitação já foi atendida ou recusada.
                     request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+        '422':
+          $ref: '#/components/responses/Erro422Solicitacao'
         '426':
           $ref: ./componentes/comum.yaml#/components/responses/Erro426
         '429':
@@ -9077,6 +9081,22 @@ components:
               value:
                 codigo: VINCULO_INVALIDO
                 mensagem: Esta área não está disponível para o seu acesso.
+                request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
+    Erro422Solicitacao:
+      description: Solicitação fora da regra.
+      headers:
+        X-Request-Id:
+          $ref: ./componentes/comum.yaml#/components/headers/XRequestId
+      content:
+        application/json:
+          schema:
+            $ref: ./componentes/comum.yaml#/components/schemas/Erro
+          examples:
+            idempotenciaReutilizada:
+              summary: Mesma Idempotency-Key com corpo diferente (E17; texto Proposta, a validar)
+              value:
+                codigo: CHAVE_DE_IDEMPOTENCIA_REUTILIZADA
+                mensagem: Esta chave de idempotência já foi usada com outros dados.
                 request_id: req_01JD9ZQ3K8M2T7V5W0X4Y6A1BC
   securitySchemes:
     bearerJwt:

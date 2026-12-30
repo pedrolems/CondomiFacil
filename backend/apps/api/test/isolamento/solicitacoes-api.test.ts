@@ -459,16 +459,15 @@ describe('idempotência', () => {
     const daRecusa = randomUUID();
     expect((await recusar(c, b, { motivo: 'Um' }, adm.p, daRecusa)).status).toBe(200);
     expect((await recusar(c, b, { motivo: 'Um' }, adm.p, daRecusa)).body.motivo_recusa).toBe('Um');
-    // O contrato da recusa não lista o 422: sem conferência de esquema.
-    const outro = await pedir(
-      adm.p,
-      'post',
-      `${FILA}/${b}/recusa`,
-      c,
-      { motivo: 'Dois' },
-      daRecusa,
-    );
-    expect(codigo(outro)).toEqual([422, 'CHAVE_DE_IDEMPOTENCIA_REUTILIZADA']);
+    expect(codigo(await recusar(c, b, { motivo: 'Dois' }, adm.p, daRecusa))).toEqual([
+      422,
+      'CHAVE_DE_IDEMPOTENCIA_REUTILIZADA',
+    ]);
+    // A mesma chave noutro ato também é recusada.
+    expect(codigo(await atender(c, b, adm.p, daRecusa))).toEqual([
+      422,
+      'CHAVE_DE_IDEMPOTENCIA_REUTILIZADA',
+    ]);
   });
 });
 

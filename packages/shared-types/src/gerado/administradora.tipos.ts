@@ -1141,6 +1141,16 @@ export interface components {
                 "application/json": components["schemas"]["Erro"];
             };
         };
+        /** @description Solicitação fora da regra. */
+        Erro422Solicitacao: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Erro"];
+            };
+        };
     };
     parameters: {
         /**
@@ -2784,6 +2794,7 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            422: components["responses"]["Erro422Solicitacao"];
             426: components["responses"]["Erro426"];
             429: components["responses"]["Erro429"];
             500: components["responses"]["Erro500"];
@@ -2867,6 +2878,7 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            422: components["responses"]["Erro422Solicitacao"];
             426: components["responses"]["Erro426"];
             429: components["responses"]["Erro429"];
             500: components["responses"]["Erro500"];

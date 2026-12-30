@@ -638,14 +638,14 @@ Implementada em 30/12/2026: prova, migration e contrato.
 - Ordem ao habilitar: decisão; `travarVinculos`; conta e vínculo; bloco; unidade e `travarUnidade`; vínculo da unidade; habilitação, episódio e ocupação; mandato; `registrarConvite`.
 - Ordem ao encerrar: decisão; `travarVinculos`; mandato; substituições; `encerrarSemLaco(tx, c, [{ id, vinculo_condominio_id }], ateAgora(fim), [])`.
 - Mandato visível no encerramento não quer dizer vigente: usar `mandatoVigente`.
-- Se o condomínio tem blocos e o pedido não traz um, recusar antes de criar a unidade; o código de erro desse caso ainda não está no contrato da aprovação.
+- Se o condomínio tem blocos e o pedido não traz um, recusar antes de criar a unidade com `422 UNIDADE_BLOCO_OBRIGATORIO`, "Escolha o bloco da unidade." (decisão de Pedro de 30/12/2026, opção A); nada é gravado e o pedido segue no estado em que estava. Falta incluir no contrato da aprovação e da revisão.
 - Unidade alugada: não chamar `habilitar` nem `gravarUnidade` (o banco não impede).
 - Usar `meiaNoite(data, fuso)` na data; o motivo `desligamento` vira `desligamento_profissional`.
 - Não usar `abrirUnidade`, `saidasPendentes` nem `terminarLocacao` (`42501`).
 - Não trocar `app.usuario_id` antes do commit. Adaptar o tipo `Transaction<DbApp>`.
 - Ao aprovar profissional, uma transição concorrente para autogestão pode receber `transicao_gestao_sem_sindico`; repetir resolve.
 
-**Para retomar:** começar pela 5c (a 5b está [implementada](#etapa-5b-resultado-30122026)).
+**Para retomar:** começar pela 5c, quando Pedro liberar; ver o que está em aberto no [resultado da 5b](#etapa-5b-resultado-30122026).
 
 #### Etapa 5b: resultado (30/12/2026)
 
@@ -666,7 +666,16 @@ Implementada em 30/12/2026: sete operações de `/v1/plataforma/verificacoes` (r
 - `guardar` e `ler` rodam dentro da transação, a rever no adaptador S3.
 - A sondagem de pedido em andamento com outro e-mail segue possível, por causa da unicidade.
 
-**Ambiente de Pedro:** incluir `DATABASE_VERIFICACAO_URL` no `.env` da API. O banco local precisa das migrations novas e, com o seed antigo, de ser recriado, o que **apaga os dados** e depende da aprovação dele.
+**Entrega:** 5a e 5b enviadas até `ee94fce`, com CI do GitHub verde; PRs #19 a #22 concluídos por fast-forward em 30/12/2026, com `develop`, `staging`, `main` e `docs/design-system-e-user-flows` no mesmo commit.
+
+**Em aberto (30/12/2026)**
+
+| Item | O que falta | Depende de |
+| --- | --- | --- |
+| Entrega 5c | Não iniciada, a pedido de Pedro. Aprovar, recusar e revisar, com a lista [Para a 5c](#etapa-5a-resultado-30122026) | Pedro liberar o início |
+| `.env` da API | Incluir `DATABASE_VERIFICACAO_URL=postgres://app_verificacao:<senha>@127.0.0.1:54320/condomifacil`, com a senha `DB_SENHA_APP_VERIFICACAO` de `backend/apps/api/db/.env`. Sem ela a API não sobe | Pedro |
+| Banco local | Recriar com `pnpm --filter @condomifacil/api db:instalar` e depois `db:seed`: faltam as migrations novas, e a `V202612290002` falha com o seed antigo. **Apaga os dados locais** | Aprovação de Pedro |
+| Protótipo recarregando sozinho | Causa provável: a extensão Live Preview do VS Code, que recarrega a página a cada arquivo gravado no repositório. Recarga automática desligada em `.vscode/settings.json` (`ee94fce`); depois de editar o protótipo, recarregar a página à mão | Pedro reabrir a aba e confirmar se parou |
 
 #### Fora do RM-22
 

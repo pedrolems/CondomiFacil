@@ -413,7 +413,7 @@ A verificação e a transição não abrem conteúdo de gestão, reclamações n
 
 **Banco (29/12/2026, commit `218099a`):** o banco barra o interessado na decisão, na revisão e no pedido de complemento, e exige revisor diferente de quem decidiu. A leitura **não** é barrada: um Admin que seja o interessado lê, no banco, o pedido e os metadados dos comprovantes; a recusa da leitura e do download cabe ao serviço (etapa 5). `transicao_gestao` é lida e incluída só pela plataforma, sem alteração nem exclusão.
 
-**Admin interessado (decisões de Pedro de 30/12/2026):** não vê, não abre, não registra, não anexa nem contesta o próprio pedido (`403 VERIFICADOR_ENVOLVIDO`). A recusa é do serviço, a implementar a partir da entrega 5b.
+**Admin interessado (decisões de Pedro de 30/12/2026):** não vê, não abre, não registra, não anexa nem contesta o próprio pedido (`403 VERIFICADOR_ENVOLVIDO`). A recusa é do serviço: implementada na entrega 5b (30/12/2026) para essas ações.
 
 **Janela da aprovação (opção A, decisão de Pedro de 30/12/2026; `V202612300001`):** a aprovação efetiva os fatos na mesma transação. Só na transação que gravou a decisão `aprovada`, e só para o titular que decidiu (`aprovacao_em_curso()`, sem `SECURITY DEFINER`), o `app_verificacao` tem o acesso abaixo, por coluna e limitado ao condomínio, à unidade e às pessoas do pedido. Fora dela: zero linhas e nenhuma gravação.
 

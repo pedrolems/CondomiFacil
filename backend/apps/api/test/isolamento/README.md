@@ -30,3 +30,5 @@ Testes contra o PostgreSQL 17 real, conectados como os papéis reais (`app_user`
 | `fixtures.test.ts`               | (f) carga recusada fora de banco descartável (host e marcador) e com namespace repetido                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 `apoio.ts` reúne a auditoria do catálogo, o inventário, a criação de bancos temporários e a disputa entre duas conexões (`disputar`).
+
+RM-22, etapa 5b: `verificacoes-api.test.ts` cobre por HTTP as sete operações de pedido e comprovante, com `app_verificacao` e armazenamento em pasta temporária.

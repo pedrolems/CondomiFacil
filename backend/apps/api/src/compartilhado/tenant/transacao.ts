@@ -1,9 +1,10 @@
 import { sql, type Transaction } from 'kysely';
 import type { Banco } from './banco.js';
-import type { DbApp, DbAutenticacao } from './tipos.js';
+import type { DbApp, DbAutenticacao, DbVerificacao } from './tipos.js';
 
 export type Transacao = Transaction<DbApp>;
 export type TransacaoAutenticacao = Transaction<DbAutenticacao>;
+export type TransacaoVerificacao = Transaction<DbVerificacao>;
 
 /** Valores de app.* de uma transação; vazio vira NULL em condominio_atual() e escopo_atual(). */
 export interface ValoresDeContexto {

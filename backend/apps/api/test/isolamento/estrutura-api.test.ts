@@ -21,7 +21,7 @@ import { amb, bancoMigrado } from './apoio.js';
 const BANCO = 'condomifacil_teste_estrutura_api';
 const SENHA = 'senha-correta-123';
 
-const opcoes = (papel: 'app_user' | 'app_autenticacao'): OpcoesDoBanco => ({
+const opcoes = (papel: 'app_user' | 'app_autenticacao' | 'app_verificacao'): OpcoesDoBanco => ({
   host: amb.host,
   port: amb.porta,
   database: BANCO,
@@ -175,6 +175,7 @@ beforeAll(async () => {
     }),
     banco: opcoes('app_user'),
     bancoAutenticacao: opcoes('app_autenticacao'),
+    bancoVerificacao: opcoes('app_verificacao'),
     logger: new LoggerJson(() => {}),
   });
   app = (

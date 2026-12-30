@@ -5,6 +5,7 @@ import { validarPlataforma } from '@condomifacil/shared-types/plataforma';
 import request from 'supertest';
 import { expect } from 'vitest';
 import { cnpjFicticio } from '../../db/seeds/fixtures.js';
+import type { ArmazenamentoDeObjetos } from '../../src/modulos/arquivos/index.js';
 import { ambienteDeApi, type Pessoa } from './apoio-api.js';
 
 export const DESDE = '2025-01-01T00:00:00Z';
@@ -16,8 +17,12 @@ export const MANDATOS = '/v1/administradora/mandatos';
 export type Verbo = 'get' | 'post' | 'put';
 
 /** Chamar no topo do arquivo de teste; `iniciar` no beforeAll devolve a API e o Admin. */
-export function ambienteDaPlataforma(banco: string, aoLogar?: (linha: string) => void) {
-  const ambiente = ambienteDeApi(banco, aoLogar);
+export function ambienteDaPlataforma(
+  banco: string,
+  aoLogar?: (linha: string) => void,
+  armazenamento?: ArmazenamentoDeObjetos,
+) {
+  const ambiente = ambienteDeApi(banco, aoLogar, armazenamento);
   const { fx, su, pessoa, atribuir, token, proximo, fechar } = ambiente;
   let app: INestApplication;
   let admin: Pessoa;

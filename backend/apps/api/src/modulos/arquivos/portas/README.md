@@ -2,4 +2,4 @@
 
 Contratos exigidos pelo módulo, implementados por adaptadores.
 
-Estrutura sem implementação. Fonte: docs/05-backend/01-backend.md, seção 3 e atualizações.
+`armazenamento.ts`: porta `ArmazenamentoDeObjetos` (guardar, ler, apagar), usada pela verificação da plataforma (RM-22). O resto do módulo segue sem implementação.

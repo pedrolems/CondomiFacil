@@ -119,6 +119,7 @@ const api = () =>
     }),
     banco: semBanco,
     bancoAutenticacao: semBanco,
+    bancoVerificacao: semBanco,
   });
 
 test('toda rota da API real exige sessão, contexto e papel, salvo as exceções', async () => {

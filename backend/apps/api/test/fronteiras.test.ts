@@ -81,3 +81,13 @@ test('ExecutorDeAutenticacao não sai pelo index do tenant e só o módulo auten
   expect(donos.every((f) => f.startsWith('modulos/autenticacao/'))).toBe(true);
   expect(donos.length).toBeGreaterThan(0);
 }, 60_000);
+
+test('ExecutorDeVerificacao não sai pelo index do tenant e só o módulo plataforma o importa', async () => {
+  const tenant = await import('../src/compartilhado/tenant/index.js');
+  expect(tenant).not.toHaveProperty('ExecutorDeVerificacao');
+  const donos = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => f.replaceAll(path.sep, '/'))
+    .filter((f) => /tenant\/verificacao\.js/.test(readFileSync(path.join(SRC, f), 'utf8')));
+  expect(donos).toEqual(['modulos/plataforma/aplicacao/verificacoes.servico.ts']);
+}, 60_000);

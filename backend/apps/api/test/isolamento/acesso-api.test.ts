@@ -41,7 +41,10 @@ const logger = new LoggerJson((l) => linhasDeLog.push(l));
 // Tudo o que é dado pessoal ou segredo nos testes: nenhum pode aparecer no log.
 const sensiveis = new Set<string>();
 
-const opcoes = (usuario: string, papel: 'app_user' | 'app_autenticacao'): OpcoesDoBanco => ({
+const opcoes = (
+  usuario: string,
+  papel: 'app_user' | 'app_autenticacao' | 'app_verificacao',
+): OpcoesDoBanco => ({
   host: amb.host,
   port: amb.porta,
   database: BANCO,
@@ -69,6 +72,7 @@ async function criarApp(extra: Record<string, string> = {}): Promise<INestApplic
         acesso: configDoAcesso(extra),
         banco: opcoes('app_user', 'app_user'),
         bancoAutenticacao: opcoes('app_autenticacao', 'app_autenticacao'),
+        bancoVerificacao: opcoes('app_verificacao', 'app_verificacao'),
         relogio,
         logger,
       }),

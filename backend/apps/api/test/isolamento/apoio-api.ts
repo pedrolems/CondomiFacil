@@ -9,6 +9,7 @@ import { ApiComBancoModule, configurarApp } from '../../src/api.module.js';
 import { lerConfig } from '../../src/compartilhado/config/config.js';
 import { LoggerJson } from '../../src/compartilhado/logger/index.js';
 import type { OpcoesDoBanco } from '../../src/compartilhado/tenant/index.js';
+import type { ArmazenamentoDeObjetos } from '../../src/modulos/arquivos/index.js';
 import { lerConfigAcesso } from '../../src/modulos/autenticacao/index.js';
 import { amb, BANCO_TESTE, bancoMigrado } from './apoio.js';
 
@@ -38,7 +39,11 @@ export interface Pessoa {
 const SENHA = 'senha-correta-123';
 
 /** Banco próprio e descartável, a API real por cima dele e as pessoas fictícias que entram nela. */
-export function ambienteDeApi(banco: string, aoLogar: (linha: string) => void = () => {}) {
+export function ambienteDeApi(
+  banco: string,
+  aoLogar: (linha: string) => void = () => {},
+  armazenamento?: ArmazenamentoDeObjetos,
+) {
   const fx = conectar(amb, 'fixtures', banco);
   const su = conectar(amb, 'postgres', banco);
   let app: INestApplication;
@@ -50,7 +55,7 @@ export function ambienteDeApi(banco: string, aoLogar: (linha: string) => void = 
     await bancoMigrado(banco, { marcar: true });
     hash = await argon2.hash(SENHA);
     const logger = new LoggerJson(aoLogar);
-    const opcoes = (papel: 'app_user' | 'app_autenticacao') => ({
+    const opcoes = (papel: 'app_user' | 'app_autenticacao' | 'app_verificacao') => ({
       ...opcoesApp(undefined, 4),
       database: banco,
       username: papel,
@@ -68,6 +73,8 @@ export function ambienteDeApi(banco: string, aoLogar: (linha: string) => void = 
       }),
       banco: opcoes('app_user'),
       bancoAutenticacao: opcoes('app_autenticacao'),
+      bancoVerificacao: opcoes('app_verificacao'),
+      armazenamento,
       logger,
     });
     app = (await Test.createTestingModule({ imports: [modulo] }).compile()).createNestApplication();

@@ -21,7 +21,7 @@ const BANCO = 'condomifacil_teste_mandatos_api';
 const SENHA = 'senha-correta-123';
 const DESDE = '2025-01-01T00:00:00Z';
 
-const opcoes = (papel: 'app_user' | 'app_autenticacao'): OpcoesDoBanco => ({
+const opcoes = (papel: 'app_user' | 'app_autenticacao' | 'app_verificacao'): OpcoesDoBanco => ({
   host: amb.host,
   port: amb.porta,
   database: BANCO,
@@ -58,6 +58,7 @@ beforeAll(async () => {
     }),
     banco: opcoes('app_user'),
     bancoAutenticacao: opcoes('app_autenticacao'),
+    bancoVerificacao: opcoes('app_verificacao'),
     relogio: { agora: () => instante ?? new Date() },
     logger,
   });

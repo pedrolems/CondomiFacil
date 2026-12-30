@@ -91,7 +91,25 @@ export const autoconcessao = () =>
     'Você não pode conceder acesso a si mesmo.',
   );
 
+export const verificadorEnvolvido = () =>
+  new ErroDeAplicacao(
+    403,
+    'VERIFICADOR_ENVOLVIDO',
+    'Quem está envolvido no pedido não pode verificá-lo.',
+  );
+export const verificacaoEmEstadoInvalido = () =>
+  new Conflito('VERIFICACAO_ESTADO_INVALIDO', 'Este pedido não permite esta ação no estado atual.');
+
 const POR_CONSTRAINT: Record<string, () => Error> = {
+  pedido_verificacao_em_andamento: () =>
+    new Conflito(
+      'VERIFICACAO_JA_ABERTA',
+      'Já existe um pedido em andamento para este condomínio e este evento.',
+    ),
+  pedido_verificacao_estado: verificacaoEmEstadoInvalido,
+  comprovante_verificacao_repetido: () =>
+    new Conflito('COMPROVANTE_JA_ANEXADO', 'Este arquivo já foi anexado ao pedido.'),
+  verificacao_sem_interessado: verificadorEnvolvido,
   condominio_cnpj_unico: condominioRepetido,
   // Só a linha antiga, sem CNPJ, chega aqui: a alteração precisa completá-la.
   condominio_cnpj_obrigatorio: () => invalido('documento'),

@@ -13,3 +13,5 @@ Implementado (RM-22):
   administradora; não mexe em plano nem preço) e ajuste do valor negociado, que vale no ciclo seguinte.
 
 O restante segue sem implementação. Fonte: docs/05-backend/01-backend.md, seção 3 e atualizações.
+
+- `aplicacao/verificacoes.servico.ts` (`VerificacaoModule`, só na API): pedidos e comprovantes, pela conexão do `app_verificacao`; o Admin interessado é recusado aqui, porque o banco o deixa ler.

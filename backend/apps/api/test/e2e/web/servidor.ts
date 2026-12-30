@@ -17,7 +17,7 @@ exigirHostDescartavel(amb.host);
 const porta = process.env.E2E_API_PORT as string;
 const web = process.env.E2E_WEB_URL as string;
 
-const opcoes = (papel: 'app_user' | 'app_autenticacao'): OpcoesDoBanco => ({
+const opcoes = (papel: 'app_user' | 'app_autenticacao' | 'app_verificacao'): OpcoesDoBanco => ({
   host: amb.host,
   port: amb.porta,
   database: BANCO_E2E,
@@ -40,6 +40,7 @@ const modulo = ApiComBancoModule.registrar({
   }),
   banco: opcoes('app_user'),
   bancoAutenticacao: opcoes('app_autenticacao'),
+  bancoVerificacao: opcoes('app_verificacao'),
 });
 
 const app = (

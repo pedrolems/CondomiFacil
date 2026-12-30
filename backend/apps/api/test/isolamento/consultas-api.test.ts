@@ -28,7 +28,7 @@ const dia = (n: number) => somarDias(dataLocal(AGORA, FUSO), n);
 /** Início do dia em Manaus (UTC-4, sem horário de verão). */
 const meiaNoite = (d: string) => `${d}T04:00:00Z`;
 
-const opcoes = (papel: 'app_user' | 'app_autenticacao'): OpcoesDoBanco => ({
+const opcoes = (papel: 'app_user' | 'app_autenticacao' | 'app_verificacao'): OpcoesDoBanco => ({
   host: amb.host,
   port: amb.porta,
   database: BANCO,
@@ -59,6 +59,7 @@ beforeAll(async () => {
     }),
     banco: opcoes('app_user'),
     bancoAutenticacao: opcoes('app_autenticacao'),
+    bancoVerificacao: opcoes('app_verificacao'),
     relogio: { agora: () => AGORA },
     logger,
   });

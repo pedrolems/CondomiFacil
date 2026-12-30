@@ -90,7 +90,7 @@ beforeEach(() => {
   instante = null;
 });
 
-const opcoes = (papel: 'app_user' | 'app_autenticacao'): OpcoesDoBanco => ({
+const opcoes = (papel: 'app_user' | 'app_autenticacao' | 'app_verificacao'): OpcoesDoBanco => ({
   host: amb.host,
   port: amb.porta,
   database: BANCO,
@@ -119,6 +119,7 @@ async function criarApp(administradoraDeTeste: boolean) {
     }),
     banco: opcoes('app_user'),
     bancoAutenticacao: opcoes('app_autenticacao'),
+    bancoVerificacao: opcoes('app_verificacao'),
     relogio,
     logger: new LoggerJson(() => {}),
   });

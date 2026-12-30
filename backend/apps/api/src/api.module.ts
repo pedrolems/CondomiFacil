@@ -6,8 +6,10 @@ import { LoggerJson } from './compartilhado/logger/index.js';
 import {
   AutenticacaoBancoModule,
   TenantModule,
+  VerificacaoBancoModule,
   type OpcoesDoBanco,
 } from './compartilhado/tenant/index.js';
+import { armazenamentoIndisponivel } from './integracoes/armazenamento/pasta-local.armazenamento.js';
 import { EmailModule } from './integracoes/email/email.module.js';
 import { EstruturaAdministradoraController } from './interfaces/http/administradora/estrutura.controller.js';
 import { FuncionariosAdministradoraController } from './interfaces/http/administradora/funcionarios.controller.js';
@@ -19,6 +21,7 @@ import { SubstituicaoAdministradoraController } from './interfaces/http/administ
 import { ConsultasMoradorController } from './interfaces/http/morador/consultas.controller.js';
 import { AdministradorasPlataformaController } from './interfaces/http/plataforma/administradoras.controller.js';
 import { CondominiosPlataformaController } from './interfaces/http/plataforma/condominios.controller.js';
+import { VerificacoesPlataformaController } from './interfaces/http/plataforma/verificacoes.controller.js';
 import { ConsultasProprietarioNaoResidenteController } from './interfaces/http/proprietario-nao-residente/consultas.controller.js';
 import { AcessoController } from './interfaces/http/comum/acesso.controller.js';
 import { EuController } from './interfaces/http/comum/eu.controller.js';
@@ -38,7 +41,8 @@ import { PessoasAutogestaoController } from './interfaces/http/sindico/pessoas.c
 import { SolicitacoesSindicoController } from './interfaces/http/sindico/solicitacoes.controller.js';
 import { SubstituicaoSindicoController } from './interfaces/http/sindico/substituicao.controller.js';
 import { CondominioModule } from './modulos/condominio/index.js';
-import { PlataformaModule } from './modulos/plataforma/index.js';
+import type { ArmazenamentoDeObjetos } from './modulos/arquivos/index.js';
+import { PlataformaModule, VerificacaoModule } from './modulos/plataforma/index.js';
 
 @Module({ controllers: [SaudeController] })
 export class ApiModule {}
@@ -49,11 +53,15 @@ export interface OpcoesDaApi {
   banco: OpcoesDoBanco;
   /** app_autenticacao (módulo autenticacao). */
   bancoAutenticacao: OpcoesDoBanco;
+  /** app_verificacao (verificações da plataforma). */
+  bancoVerificacao: OpcoesDoBanco;
+  /** Objetos dos comprovantes; sem ele, anexar e baixar respondem 503. */
+  armazenamento?: ArmazenamentoDeObjetos;
   relogio?: Relogio;
   logger?: LoggerJson;
 }
 
-/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação, funcionários, mandatos, substituição e consultas do morador e do proprietário não residente), solicitações (RM-22) e plataforma (RM-22: condomínios, administradoras e equipes). `ApiModule` sozinho segue sem banco (testes de saúde). */
+/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação, funcionários, mandatos, substituição e consultas do morador e do proprietário não residente), solicitações (RM-22) e plataforma (RM-22: condomínios, administradoras, equipes e verificações). `ApiModule` sozinho segue sem banco (testes de saúde). */
 @Module({})
 export class ApiComBancoModule {
   static registrar(o: OpcoesDaApi): DynamicModule {
@@ -64,7 +72,9 @@ export class ApiComBancoModule {
         TenantModule.registrar(o.banco),
         AutenticacaoBancoModule.registrar(o.bancoAutenticacao),
         EmailModule,
+        VerificacaoBancoModule.registrar(o.bancoVerificacao),
         PlataformaModule,
+        VerificacaoModule.registrar(o.armazenamento ?? armazenamentoIndisponivel, o.logger),
         AutenticacaoModule.registrar(o.acesso, { relogio: o.relogio, logger: o.logger }),
         AcessoModule.registrar({ relogio: o.relogio }),
         CondominioModule.registrar({ relogio: o.relogio }),
@@ -89,6 +99,7 @@ export class ApiComBancoModule {
         ConsultasProprietarioNaoResidenteController,
         CondominiosPlataformaController,
         AdministradorasPlataformaController,
+        VerificacoesPlataformaController,
       ],
     };
   }

@@ -331,7 +331,7 @@ export interface paths {
         put?: never;
         /**
          * Registra a contestação do interessado
-         * @description O Admin registra em nome do interessado. O Admin interessado não contesta o próprio pedido (`403`; decisão de Pedro de 30/12/2026). De `recusada` passa a `em_revisao`; uma única vez (decisão de Pedro de 28/12/2026). Aceita novos comprovantes. Sem revisor independente, o pedido aguarda, sem prazo. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
+         * @description O Admin registra em nome do interessado. O Admin interessado não contesta o próprio pedido (`403`; decisão de Pedro de 30/12/2026). De `recusada` passa a `em_revisao`; uma única vez (decisão de Pedro de 28/12/2026). Se já houver outro pedido em andamento do mesmo evento no condomínio, responde `409 VERIFICACAO_JA_ABERTA` e o pedido segue `recusada` (decisão de Pedro de 30/12/2026). Aceita novos comprovantes. Sem revisor independente, o pedido aguarda, sem prazo. Só o Admin da plataforma. Rota da plataforma: não leva `X-Condominio-Id` nem `X-Unidade-Id`.
          */
         post: operations["plataformaContestarVerificacao"];
         delete?: never;

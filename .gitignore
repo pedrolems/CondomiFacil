@@ -5,6 +5,8 @@ node_modules/
 .turbo/
 dist/
 storybook-static/
+# Comprovantes do armazenamento local (RM-22, só dev).
+.armazenamento/
 
 # Segredos locais (SEG-02); só o modelo sem valores vai para o Git.
 .env

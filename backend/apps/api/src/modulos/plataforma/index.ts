@@ -18,3 +18,10 @@ export {
   type EntradaDeTransicao,
 } from './aplicacao/gestao.servico.js';
 export { PlataformaModule } from './plataforma.module.js';
+export {
+  VerificacoesServico,
+  type EntradaDeVerificacao,
+  type TipoDeComprovante,
+} from './aplicacao/verificacoes.servico.js';
+export { extensaoDe, LIMITE_DO_COMPROVANTE } from './dominio/comprovante.js';
+export { VerificacaoModule } from './verificacao.module.js';

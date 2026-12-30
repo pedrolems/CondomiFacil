@@ -25,7 +25,13 @@ export {
   somarDias,
   ultimoDiaDeAcesso,
 } from './dominio/carencia.js';
-export type { ContextoDoCondominio, Modalidade, Papel, RegraDeAcesso } from './dominio/contexto.js';
+export {
+  papelAceito,
+  type ContextoDoCondominio,
+  type Modalidade,
+  type Papel,
+  type RegraDeAcesso,
+} from './dominio/contexto.js';
 export {
   FONTE_PAPEL_ADMINISTRADORA,
   type FontePapelAdministradora,

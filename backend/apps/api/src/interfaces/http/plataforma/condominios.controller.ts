@@ -25,7 +25,7 @@ import {
   type EntradaDeTransicao,
 } from '../../../modulos/plataforma/index.js';
 import { paginar, uuidDaRota } from '../comum/validacao.js';
-import { FORMATOS, lerFiltros } from './filtros.js';
+import { FORMATOS, lerFiltros } from '../comum/filtros.js';
 import { validar } from './validar.js';
 
 @Controller('v1/plataforma/condominios')

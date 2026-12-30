@@ -48,6 +48,16 @@ export class SemPermissao extends ErroDeAplicacao {
   }
 }
 
+export class ForaDaSubstituicao extends ErroDeAplicacao {
+  constructor() {
+    super(
+      403,
+      'SEM_PERMISSAO',
+      'Esta função é do síndico. Você passa a ter acesso quando a substituição pelo subsíndico estiver ativa.',
+    );
+  }
+}
+
 export class VinculoInvalido extends ErroDeAplicacao {
   constructor() {
     super(403, 'VINCULO_INVALIDO', 'Esta área não está disponível para o seu acesso.');

@@ -8,6 +8,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import {
+  ForaDaSubstituicao,
   ModalidadeNaoPermiteAcao,
   RequisicaoInvalida,
   SemPermissao,
@@ -76,7 +77,10 @@ export class ContextoGuard implements CanActivate {
     const c = await this.contextos.resolver(usuarioId, condominioId);
     if (!c) throw new VinculoInvalido();
     let papel = regra && papelAceito(regra, c.papeis);
-    if (!regra || !papel) throw new SemPermissao();
+    if (!regra || !papel) {
+      const avisar = regra?.avisaSubsindico && c.papeis.some((p) => p.papel === 'subsindico');
+      throw avisar ? new ForaDaSubstituicao() : new SemPermissao();
+    }
     if (
       regra.modalidades &&
       !(c.modalidadeGestao && regra.modalidades.includes(c.modalidadeGestao))

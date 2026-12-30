@@ -38,7 +38,7 @@ export interface Pessoa {
 const SENHA = 'senha-correta-123';
 
 /** Banco próprio e descartável, a API real por cima dele e as pessoas fictícias que entram nela. */
-export function ambienteDeApi(banco: string) {
+export function ambienteDeApi(banco: string, aoLogar: (linha: string) => void = () => {}) {
   const fx = conectar(amb, 'fixtures', banco);
   const su = conectar(amb, 'postgres', banco);
   let app: INestApplication;
@@ -49,7 +49,7 @@ export function ambienteDeApi(banco: string) {
   async function iniciar(): Promise<INestApplication> {
     await bancoMigrado(banco, { marcar: true });
     hash = await argon2.hash(SENHA);
-    const logger = new LoggerJson(() => {});
+    const logger = new LoggerJson(aoLogar);
     const opcoes = (papel: 'app_user' | 'app_autenticacao') => ({
       ...opcoesApp(undefined, 4),
       database: banco,

@@ -14,6 +14,7 @@ import { FuncionariosAdministradoraController } from './interfaces/http/administ
 import { MandatosAdministradoraController } from './interfaces/http/administradora/mandatos.controller.js';
 import { OcupacaoAdministradoraController } from './interfaces/http/administradora/ocupacao.controller.js';
 import { PessoasAdministradoraController } from './interfaces/http/administradora/pessoas.controller.js';
+import { SolicitacoesAdministradoraController } from './interfaces/http/administradora/solicitacoes.controller.js';
 import { SubstituicaoAdministradoraController } from './interfaces/http/administradora/substituicao.controller.js';
 import { ConsultasMoradorController } from './interfaces/http/morador/consultas.controller.js';
 import { AdministradorasPlataformaController } from './interfaces/http/plataforma/administradoras.controller.js';
@@ -34,6 +35,7 @@ import { EstruturaAutogestaoController } from './interfaces/http/sindico/estrutu
 import { FuncionariosAutogestaoController } from './interfaces/http/sindico/funcionarios.controller.js';
 import { OcupacaoAutogestaoController } from './interfaces/http/sindico/ocupacao.controller.js';
 import { PessoasAutogestaoController } from './interfaces/http/sindico/pessoas.controller.js';
+import { SolicitacoesSindicoController } from './interfaces/http/sindico/solicitacoes.controller.js';
 import { SubstituicaoSindicoController } from './interfaces/http/sindico/substituicao.controller.js';
 import { CondominioModule } from './modulos/condominio/index.js';
 import { PlataformaModule } from './modulos/plataforma/index.js';
@@ -51,7 +53,7 @@ export interface OpcoesDaApi {
   logger?: LoggerJson;
 }
 
-/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação, funcionários, mandatos, substituição e consultas do morador e do proprietário não residente) e plataforma (RM-22: condomínios, administradoras e equipes). `ApiModule` sozinho segue sem banco (testes de saúde). */
+/** API com banco: saúde, acesso (RM-20) e condomínio (RM-21: estrutura, pessoas, ocupação, funcionários, mandatos, substituição e consultas do morador e do proprietário não residente), solicitações (RM-22) e plataforma (RM-22: condomínios, administradoras e equipes). `ApiModule` sozinho segue sem banco (testes de saúde). */
 @Module({})
 export class ApiComBancoModule {
   static registrar(o: OpcoesDaApi): DynamicModule {
@@ -81,6 +83,8 @@ export class ApiComBancoModule {
         MandatosAdministradoraController,
         SubstituicaoAdministradoraController,
         SubstituicaoSindicoController,
+        SolicitacoesAdministradoraController,
+        SolicitacoesSindicoController,
         ConsultasMoradorController,
         ConsultasProprietarioNaoResidenteController,
         CondominiosPlataformaController,

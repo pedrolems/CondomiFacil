@@ -1,4 +1,4 @@
-// Fachada pública do módulo condominio: blocos, portarias, unidades e pessoas, ocupação, contratos, funcionários, mandatos, substituição e consultas do titular (RM-21).
+// Fachada pública do módulo condominio: blocos, portarias, unidades e pessoas, ocupação, contratos, funcionários, mandatos, substituição e consultas do titular (RM-21) e solicitações (RM-22).
 export {
   EstruturaServico,
   type Ator,
@@ -41,6 +41,14 @@ export {
   SubstituicaoServico,
   type EntradaDeSubstituicao,
 } from './aplicacao/substituicao.servico.js';
+export {
+  SolicitacoesServico,
+  SOLICITACOES_DO_SINDICO,
+  type EntradaDeRecusa,
+  type EntradaDeSolicitacao,
+  type FiltrosDeSolicitacao,
+  type Solicitacao,
+} from './aplicacao/solicitacoes.servico.js';
 // Ajudas de validação e de conta que a plataforma reaproveita.
 export { invalido, texto, uuidDoCorpo } from './aplicacao/estrutura.servico.js';
 export { instante } from './aplicacao/datas.js';

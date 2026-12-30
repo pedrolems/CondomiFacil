@@ -1,7 +1,7 @@
-// Leitura dos parâmetros de consulta das listagens da plataforma.
+// Leitura dos parâmetros de consulta das listagens.
 import { RequisicaoInvalida } from '../../../compartilhado/erros/index.js';
 import { UUID } from '../../../compartilhado/uuid.js';
-import { lerPaginacao } from '../comum/validacao.js';
+import { lerPaginacao } from './validacao.js';
 
 const data = (v: string) => {
   const d = new Date(`${v}T00:00:00Z`);
@@ -18,6 +18,11 @@ export const FORMATOS = {
     (...validos: string[]) =>
     (v: string) =>
       validos.includes(v),
+  /** Um ou mais, separados por vírgula. */
+  lista:
+    (...validos: string[]) =>
+    (v: string) =>
+      v.split(',').every((x) => validos.includes(x)),
 };
 
 /** Paginação mais os filtros pedidos; todos os inválidos saem juntos no 400. */

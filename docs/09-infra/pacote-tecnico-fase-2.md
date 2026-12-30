@@ -1,6 +1,6 @@
 # Pacote técnico da fase 2 — acesso, condomínio e permissões (RM-20 a RM-25)
 
-**Data:** 20/11/2026. **Atualizado em:** 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte, seção 6.3, e estado da etapa 3); antes, na mesma data (RM-22, etapa 2 concluída no commit `218099a`, resultado e pendências na seção 6.3); antes, 28/12/2026 (RM-22, etapa 1 concluída: 20 decisões de Pedro, contrato no commit `23ff212`, seção 6.3; antes, na mesma data: plano do RM-22 aprovado; antes, na mesma data: RM-23 executado, seção 6.2, e revisão da E15: papel sem cache; antes, na mesma data: prova do passo 10 no simulador de iPhone, com três correções, e CI no commit `4803736`; antes, na mesma data: prova do passo 10 em emulador Android e três correções no painel de gestão, nota na seção 6.1; antes, 27/12/2026: decisões D42 e D43: substituições agendadas em períodos separados e conferência da reeleição no módulo de eleições; decisões D37 a D41: telas, dados no app, provas de ponta a ponta, três campos na API e último dia da substituição, do passo 10, implementado, com commit e envio aprovados; passo 9 enviado e CI disparado manualmente; decisões D35 e D36: datas do contrato na carência e responsável financeiro, e passo 9 da seção 6.1 implementado; o que falta no RM-21, seção 6.1; decisões D32 a D34: posse marcada, início da substituição e regras de mandato e substituição, texto de `SUBSTITUICAO_SEM_SINDICO` e passo 8 da seção 6.1 implementado; decisão D31: cancelamento de mandato que ainda não começou; decisões D28 a D30: motivos em lista fechada, vacância do síndico com administradora e data de encerramento de mandato; decisões D26 e D27: convite de primeiro acesso e recusa de contrato com início futuro, passos 3 e 4 da seção 6.1; passos 2 a 7 da seção 6.1 implementados; antes, 26/12/2026, próximos passos do RM-21, seção 6.1; decisões D20 a D25: leitura de nome e e-mail, conta no pré-cadastro, pré-cadastro do proprietário na carência, aviso ao titular, lista de vínculos vigentes e limite do pré-cadastro; antes, 25/12/2026, decisões D10 a D14: contrato vencido, renovação, início da carência e dependentes do proprietário; decisões D4 a D9: carência, listar e renovar contratos e data futura no desligamento; encerramento sem data futura, carência no acesso e blocos e portarias no recorte do RM-21; data de saída do morador não pode ser futura; divergência C21-19 do bloco opcional resolvida; antes, 25/11/2026). **Autor do produto e responsável pelas decisões:** Pedro Lemos.
+**Data:** 20/11/2026. **Atualizado em:** 30/12/2026 (RM-22, etapa 4 implementada, seção 6.3); antes, 29/12/2026 (retirada do plano Gestão + Suporte e do perfil Suporte, seção 6.3, e estado da etapa 3); antes, na mesma data (RM-22, etapa 2 concluída no commit `218099a`, resultado e pendências na seção 6.3); antes, 28/12/2026 (RM-22, etapa 1 concluída: 20 decisões de Pedro, contrato no commit `23ff212`, seção 6.3; antes, na mesma data: plano do RM-22 aprovado; antes, na mesma data: RM-23 executado, seção 6.2, e revisão da E15: papel sem cache; antes, na mesma data: prova do passo 10 no simulador de iPhone, com três correções, e CI no commit `4803736`; antes, na mesma data: prova do passo 10 em emulador Android e três correções no painel de gestão, nota na seção 6.1; antes, 27/12/2026: decisões D42 e D43: substituições agendadas em períodos separados e conferência da reeleição no módulo de eleições; decisões D37 a D41: telas, dados no app, provas de ponta a ponta, três campos na API e último dia da substituição, do passo 10, implementado, com commit e envio aprovados; passo 9 enviado e CI disparado manualmente; decisões D35 e D36: datas do contrato na carência e responsável financeiro, e passo 9 da seção 6.1 implementado; o que falta no RM-21, seção 6.1; decisões D32 a D34: posse marcada, início da substituição e regras de mandato e substituição, texto de `SUBSTITUICAO_SEM_SINDICO` e passo 8 da seção 6.1 implementado; decisão D31: cancelamento de mandato que ainda não começou; decisões D28 a D30: motivos em lista fechada, vacância do síndico com administradora e data de encerramento de mandato; decisões D26 e D27: convite de primeiro acesso e recusa de contrato com início futuro, passos 3 e 4 da seção 6.1; passos 2 a 7 da seção 6.1 implementados; antes, 26/12/2026, próximos passos do RM-21, seção 6.1; decisões D20 a D25: leitura de nome e e-mail, conta no pré-cadastro, pré-cadastro do proprietário na carência, aviso ao titular, lista de vínculos vigentes e limite do pré-cadastro; antes, 25/12/2026, decisões D10 a D14: contrato vencido, renovação, início da carência e dependentes do proprietário; decisões D4 a D9: carência, listar e renovar contratos e data futura no desligamento; encerramento sem data futura, carência no acesso e blocos e portarias no recorte do RM-21; data de saída do morador não pode ser futura; divergência C21-19 do bloco opcional resolvida; antes, 25/11/2026). **Autor do produto e responsável pelas decisões:** Pedro Lemos.
 
 **Estado:** fase 2 liberada por Pedro em 20/11/2026. **Pacote aprovado por Pedro em 21/11/2026, com todas as decisões E1 a E22 na opção A (E1, E6, E7 e E17 já aprovadas em A em 20/11/2026; as demais em 21/11/2026; seção 7).** O código de produto da fase 2 está liberado, na ordem RM-25 e RM-24, RM-20 e RM-21, RM-23 e RM-22, na branch `feat/fase-2-acesso`, com commit por pacote RM aprovado um a um por Pedro (E22). O recorte do MER, da política de acesso e do contrato descrito aqui vale pelo aceite em E1 (opção A); o restante desses documentos continua proposta não aceita. Nada aqui libera deploy no Render ou no Supabase, dados reais, integração com o Asaas, commit, push ou merge. O formato segue o [pacote da fase 1](pacote-tecnico-fase-1.md). As fontes são o [roadmap](../roadmap.md) (seções 5.5, 5.6, 5.8 e 7), os [resultados das PoCs P2 a P5](../03-arquitetura/criterios-de-poc.md) e os relatórios em `pocs/rm-16/*/RELATORIO.md`. RM-25 executado em 21/11/2026 (commit `b883ba8`); RM-24 executado em 23/11/2026. RM-20 executado em 24/11/2026 (commit `97a8b93`) e dado como concluído por Pedro em 25/11/2026, depois da prova E21 no iPhone.
 
@@ -363,7 +363,7 @@ A referência da PoC P2 é 1,69 ms. Não medidos: inquilino (tem uma consulta a 
 
 ### 6.3 Plano do RM-22 (28/12/2026)
 
-**Plano aprovado por Pedro em 28/12/2026. RM-22 em andamento: etapa 1 (contrato e documentação) concluída em 28/12/2026, contrato no commit `23ff212`; próxima: etapa 2 (banco); etapas 2 a 6 não iniciadas.** Nenhuma migration ou código de produto do RM-22 foi escrito. **Atualização de 29/12/2026:** etapa 2 (banco) concluída no commit `218099a`; próxima: etapa 3; etapas 3 a 6 não iniciadas ([resultado e pendências](#etapa-2-resultado-e-pendências-29122026)). **Estado em 29/12/2026:** etapa 3 e retirada do Gestão + Suporte concluídas (até `1e5f073`), com CI do GitHub verde nos PRs #15 a #18 e as branches `develop`, `staging`, `main` e `docs/design-system-e-user-flows` no mesmo commit; próxima: etapa 4 ([roteiro](#próximo-passo-etapa-4-solicitações)). A aprovação do plano não vale para commits: cada etapa pede a sua.
+**Plano aprovado por Pedro em 28/12/2026. RM-22 em andamento: etapa 1 (contrato e documentação) concluída em 28/12/2026, contrato no commit `23ff212`; próxima: etapa 2 (banco); etapas 2 a 6 não iniciadas.** Nenhuma migration ou código de produto do RM-22 foi escrito. **Atualização de 29/12/2026:** etapa 2 (banco) concluída no commit `218099a`; próxima: etapa 3; etapas 3 a 6 não iniciadas ([resultado e pendências](#etapa-2-resultado-e-pendências-29122026)). **Estado em 29/12/2026:** etapa 3 e retirada do Gestão + Suporte concluídas (até `1e5f073`), com CI do GitHub verde nos PRs #15 a #18 e as branches `develop`, `staging`, `main` e `docs/design-system-e-user-flows` no mesmo commit; próxima: etapa 4 ([resultado](#etapa-4-resultado-e-pendências-30122026)). **Estado em 30/12/2026:** etapa 4 (solicitações de cadastro na API) implementada; próxima: etapa 5, que depende da decisão dele sobre a leitura do `app_verificacao` ([resultado e pendências](#etapa-4-resultado-e-pendências-30122026)). A aprovação do plano não vale para commits: cada etapa pede a sua.
 
 #### Decisão de 29/12/2026: retirada do Gestão + Suporte e do perfil Suporte
 
@@ -476,7 +476,7 @@ Cada etapa termina com revisão minha, verificação completa e **pedido de apro
 - Quem pediu nunca atende, mesmo tendo os dois papéis.
 - Sem limite, franquia ou custo.
 - A descrição livre não vai para auditoria nem log.
-- **Próxima etapa**, não iniciada: [roteiro](#próximo-passo-etapa-4-solicitações).
+- **Estado (30/12/2026):** implementada ([resultado e pendências](#etapa-4-resultado-e-pendências-30122026)).
 
 ##### 5. Verificação e primeira habilitação (`desenvolvedor-backend`)
 - Porta de armazenamento em `modulos/arquivos`, com adaptador em pasta local fora do Git. PDF, JPG e PNG conferidos pelo conteúdo, tamanho limitado, download só pelo verificador.
@@ -520,18 +520,9 @@ Não cobertos pela prova: revisão que aprova, substituição aberta no encerram
 - `verificacao_sem_interessado`, quando vier da revisão, deve virar `REVISOR_NAO_INDEPENDENTE`.
 - O banco deixa o Admin interessado ler o pedido e os metadados dos comprovantes: a recusa da leitura e do download cabe ao serviço.
 
-#### Próximo passo: etapa 4, solicitações
+#### Etapa 4: resultado e pendências (30/12/2026)
 
-Registrado em 29/12/2026, a pedido de Pedro, para a retomada. Nada desta etapa foi iniciado.
-
-**Antes de começar**
-
-1. Pedro autoriza o início da etapa. O commit pede aprovação própria.
-2. Só para usar a API localmente: recriar o banco local com `pnpm --filter @condomifacil/api db:instalar` e depois `db:seed`. Isso **apaga os dados locais** e depende da aprovação de Pedro. O seed antigo tem dados do Gestão + Suporte, e a `V202612290002` falha nele. Os testes usam banco próprio e não dependem disso.
-
-**O que já existe:** tabela `solicitacao` com RLS, decisão única e recusa de quem pediu (`V202612280005`); contrato e tipos gerados. Nenhuma migration nova é esperada.
-
-**O que falta:** as cinco operações na API.
+Implementada em 30/12/2026. Cinco operações na API, sem migration e sem mudança de contrato; as telas ficam na etapa 6.
 
 | Operação | Rota | Quem |
 | --- | --- | --- |
@@ -541,20 +532,28 @@ Registrado em 29/12/2026, a pedido de Pedro, para a retomada. Nada desta etapa f
 | `administradoraAtenderSolicitacaoDeCadastro` | `POST .../{solicitacao_id}/atendimento` | Administradora |
 | `administradoraRecusarSolicitacaoDeCadastro` | `POST .../{solicitacao_id}/recusa` | Administradora |
 
-**Critérios de aceite**
+**Decisões de Pedro (30/12/2026)**
 
-- Só `cadastro`, `alteracao` e `remocao`; `cobranca_extra` e tipos de inquilino respondem `400`; unidade de outro condomínio responde `400` no campo.
-- Na autogestão, as cinco respondem `403 MODALIDADE_NAO_PERMITE_ACAO`. Subsíndico fora da substituição recebe `403`.
-- Quem pediu não decide (`403 SOLICITACAO_PROPRIA`), mesmo com os dois papéis. Pedido já decidido responde `SOLICITACAO_ESTADO_INVALIDO`; duas decisões simultâneas geram uma só.
-- Recusa exige motivo; o síndico o vê na lista. Sem notificação nesta fase.
-- Repetir a `Idempotency-Key` não repete o efeito e devolve o estado atual.
-- O papel é reconferido dentro da transação, depois da trava, como nos mandatos e na substituição.
-- Criar pedido durante a transição para a autogestão não deixa pendência na fila: provar a concorrência.
-- Descrição e motivo não vão para auditoria, idempotência nem log.
+- Na autogestão, quem era da administradora recebe `403 VINCULO_INVALIDO`, como nas demais rotas, e o síndico recebe `403 MODALIDADE_NAO_PERMITE_ACAO` nas duas rotas dele. Isso ressalva o critério de aceite "as cinco respondem `MODALIDADE_NAO_PERMITE_ACAO`". A modalidade segue declarada nas cinco, como segunda barreira.
+- O subsíndico fora da substituição recebe o texto do contrato só nas rotas de solicitações do síndico; as demais rotas do síndico seguem com o texto genérico.
 
-**Verificação:** `pnpm check`, `pnpm format:check`, `test:banco` e `pnpm e2e`; antes do push, CI local em clone limpo.
+**Escolhas técnicas**
 
-**Depois:** a etapa 5 depende da decisão de Pedro sobre a leitura do `app_verificacao` (opções A, B e C, acima; recomendada A). As telas de solicitações ficam na etapa 6.
+- Papel e modalidade são reconferidos na transação, depois da trava de vínculos, pela mesma regra do guard (`ContextoServico.resolverEm`).
+- A corrida com a transição para a autogestão é resolvida pelo gatilho do banco.
+- `solicitante.papel` vem do registro `solicitacao.criar` da auditoria, porque a tabela não guarda o papel.
+- Descrição e motivo ficam fora da auditoria, da guarda de idempotência e do log.
+
+**Verificação (30/12/2026):** `pnpm check` com 19 de 19 tarefas; `format:check` sem diferença; `test:banco` com 480 testes em 31 arquivos (20 novos); `e2e` com 13 de 13. O CI local em clone limpo e o CI do GitHub ainda não rodaram.
+
+**Pendências**
+
+- O contrato de atendimento e recusa não lista o `422 CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`, que a API responde quando a mesma chave vem com outro corpo. Pedro decide se o contrato ganha o `422`.
+- A modalidade declarada nas rotas da administradora não tem teste próprio, porque o guard responde `VINCULO_INVALIDO` antes.
+
+**Banco local:** só para usar a API localmente, recriar o banco com `pnpm --filter @condomifacil/api db:instalar` e depois `db:seed`. Isso **apaga os dados locais** e depende da aprovação de Pedro. O seed antigo tem dados do Gestão + Suporte, e a `V202612290002` falha nele. Os testes usam banco próprio e não dependem disso.
+
+**Próxima etapa:** a 5, que depende da decisão de Pedro sobre a leitura do `app_verificacao` (opções A, B e C, [acima](#etapa-2-resultado-e-pendências-29122026); recomendada A).
 
 #### Fora do RM-22
 

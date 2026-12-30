@@ -42,63 +42,72 @@ export class ContextoServico {
 
   /** null: nenhum papel no condomínio. */
   resolver(usuarioId: string, condominioId: string): Promise<ContextoDoCondominio | null> {
+    return this.tenant.executar({ condominioId, usuarioId }, (tx) =>
+      this.resolverEm(tx, usuarioId, condominioId),
+    );
+  }
+
+  /** `resolver` numa transação já aberta, para o ato reconferir o papel depois de esperar a trava. */
+  async resolverEm(
+    tx: Transacao,
+    usuarioId: string,
+    condominioId: string,
+  ): Promise<ContextoDoCondominio | null> {
     const agora = this.relogio.agora();
-    return this.tenant.executar({ condominioId, usuarioId }, async (tx) => {
-      // O vínculo é opcional: a administradora entra sem morar nem trabalhar ali.
-      const c = await tx
-        .selectFrom('condominio as c')
-        .leftJoin('vinculo_condominio as vc', (j) =>
-          j
-            .onRef('vc.condominio_id', '=', 'c.id')
-            .on('vc.usuario_id', '=', usuarioId)
-            .on('vc.inicio', '<=', agora)
-            .on('vc.fim', 'is', null),
-        )
-        .where('c.id', '=', condominioId)
-        .select(['vc.id as vinculo_id', 'c.nome', 'c.modalidade_gestao', 'c.fuso_horario'])
+    // O vínculo é opcional: a administradora entra sem morar nem trabalhar ali.
+    const c = await tx
+      .selectFrom('condominio as c')
+      .leftJoin('vinculo_condominio as vc', (j) =>
+        j
+          .onRef('vc.condominio_id', '=', 'c.id')
+          .on('vc.usuario_id', '=', usuarioId)
+          .on('vc.inicio', '<=', agora)
+          .on('vc.fim', 'is', null),
+      )
+      .where('c.id', '=', condominioId)
+      .select(['vc.id as vinculo_id', 'c.nome', 'c.modalidade_gestao', 'c.fuso_horario'])
+      .executeTakeFirst();
+    if (!c) return null;
+
+    const vinculoId = c.vinculo_id;
+    const unidades = vinculoId
+      ? (await unidadesDosVinculos(tx, [vinculoId], c.fuso_horario, agora))
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars -- só sai do resultado
+          .map(({ vinculo_condominio_id, ...u }) => u)
+      : [];
+    const papeis: PapelEfetivo[] = [];
+    for (const p of ['morador', 'proprietario_nao_residente'] as const) {
+      if (unidades.some((u) => u.papel === p)) papeis.push(efetivo(p));
+    }
+    if (vinculoId) {
+      const autogestao = c.modalidade_gestao === 'autogestao_essencial';
+      papeis.push(...(await this.mandatos(tx, condominioId, vinculoId, autogestao, agora)));
+
+      const funcionario = await tx
+        .selectFrom('funcionario')
+        .where('vinculo_condominio_id', '=', vinculoId)
+        // Desligamento não aceita data futura (RN-CD-08): preenchido = já saiu.
+        .where('desligado_em', 'is', null)
+        .where(sql<boolean>`admitido_em <= ${dataLocal(agora, c.fuso_horario)}::date`)
+        .select('setor')
         .executeTakeFirst();
-      if (!c) return null;
-
-      const vinculoId = c.vinculo_id;
-      const unidades = vinculoId
-        ? (await unidadesDosVinculos(tx, [vinculoId], c.fuso_horario, agora))
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars -- só sai do resultado
-            .map(({ vinculo_condominio_id, ...u }) => u)
-        : [];
-      const papeis: PapelEfetivo[] = [];
-      for (const p of ['morador', 'proprietario_nao_residente'] as const) {
-        if (unidades.some((u) => u.papel === p)) papeis.push(efetivo(p));
+      if (funcionario?.setor === 'portaria' || funcionario?.setor === 'limpeza') {
+        papeis.push(efetivo(funcionario.setor));
       }
-      if (vinculoId) {
-        const autogestao = c.modalidade_gestao === 'autogestao_essencial';
-        papeis.push(...(await this.mandatos(tx, condominioId, vinculoId, autogestao, agora)));
-
-        const funcionario = await tx
-          .selectFrom('funcionario')
-          .where('vinculo_condominio_id', '=', vinculoId)
-          // Desligamento não aceita data futura (RN-CD-08): preenchido = já saiu.
-          .where('desligado_em', 'is', null)
-          .where(sql<boolean>`admitido_em <= ${dataLocal(agora, c.fuso_horario)}::date`)
-          .select('setor')
-          .executeTakeFirst();
-        if (funcionario?.setor === 'portaria' || funcionario?.setor === 'limpeza') {
-          papeis.push(efetivo(funcionario.setor));
-        }
-      }
-      if (await this.administradora.ehDaAdministradora(tx, usuarioId, condominioId, agora)) {
-        papeis.push(efetivo('administradora'));
-      }
-      if (!papeis.length) return null;
-      return {
-        condominioId,
-        condominioNome: c.nome,
-        fusoHorario: c.fuso_horario,
-        vinculoCondominioId: vinculoId,
-        modalidadeGestao: c.modalidade_gestao as ContextoDoCondominio['modalidadeGestao'],
-        papeis,
-        unidades,
-      };
-    });
+    }
+    if (await this.administradora.ehDaAdministradora(tx, usuarioId, condominioId, agora)) {
+      papeis.push(efetivo('administradora'));
+    }
+    if (!papeis.length) return null;
+    return {
+      condominioId,
+      condominioNome: c.nome,
+      fusoHorario: c.fuso_horario,
+      vinculoCondominioId: vinculoId,
+      modalidadeGestao: c.modalidade_gestao as ContextoDoCondominio['modalidadeGestao'],
+      papeis,
+      unidades,
+    };
   }
 
   /**

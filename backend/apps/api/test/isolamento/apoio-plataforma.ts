@@ -16,8 +16,8 @@ export const MANDATOS = '/v1/administradora/mandatos';
 export type Verbo = 'get' | 'post' | 'put';
 
 /** Chamar no topo do arquivo de teste; `iniciar` no beforeAll devolve a API e o Admin. */
-export function ambienteDaPlataforma(banco: string) {
-  const ambiente = ambienteDeApi(banco);
+export function ambienteDaPlataforma(banco: string, aoLogar?: (linha: string) => void) {
+  const ambiente = ambienteDeApi(banco, aoLogar);
   const { fx, su, pessoa, atribuir, token, proximo, fechar } = ambiente;
   let app: INestApplication;
   let admin: Pessoa;

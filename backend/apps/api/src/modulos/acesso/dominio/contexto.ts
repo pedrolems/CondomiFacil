@@ -40,6 +40,8 @@ export interface RegraDeAcesso {
   modalidades?: readonly Modalidade[];
   /** Sem declarar, `X-Unidade-Id` é ignorado. */
   unidade?: 'obrigatoria' | 'opcional';
+  /** Ao subsíndico recusado, diz que o acesso vem com a substituição. */
+  avisaSubsindico?: boolean;
 }
 
 /** Papel com que o titular passa na rota, ou undefined (recusado). */
